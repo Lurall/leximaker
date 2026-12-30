@@ -32,6 +32,23 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Levenshtein edit distance for forgiving Active Typing typo detection
+function editDistance(a, b) {
+  const m = a.length;
+  const n = b.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = a[i - 1] === b[j - 1]
+        ? dp[i - 1][j - 1]
+        : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
+}
+
 export class GameController {
   constructor(stageEl, callbacks) {
     this.stage = stageEl;
@@ -62,6 +79,8 @@ export class GameController {
     else if (mode === 'rain') this._renderRain(langData, level, words);
     else if (mode === 'listen') this._renderListen(langData, level, words);
     else if (mode === 'boss') this._renderBoss(langData, level, words);
+    else if (mode === 'type') this._renderType(langData, level, words);
+    else if (mode === 'memory') this._renderMemory(langData, level, words);
   }
 
   // =========================================================================
@@ -178,7 +197,21 @@ export class GameController {
         renderCard();
       };
 
-      document.getElementById('book-leaf-slot').addEventListener('click', (e) => {
+      const slot = document.getElementById('book-leaf-slot');
+      let dragStartX = null;
+      slot.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
+        dragStartX = e.clientX;
+      });
+      slot.addEventListener('pointerup', (e) => {
+        if (dragStartX === null) return;
+        const dx = e.clientX - dragStartX;
+        dragStartX = null;
+        if (Math.abs(dx) > 42) {
+          toggleFlip();
+        }
+      });
+      slot.addEventListener('click', (e) => {
         if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
         toggleFlip();
       });
@@ -193,7 +226,7 @@ export class GameController {
       document.getElementById('book-speak-ex').addEventListener('click', (e) => {
         e.stopPropagation();
         sfx.tick(740);
-        sfx.speak(item.ex, langData.speechLang);
+        sfx.speakExample(item.ex, langData.speechLang, item.id);
       });
       document.getElementById('book-autospeak').addEventListener('click', () => {
         autoSpeak = !autoSpeak;
@@ -755,7 +788,7 @@ export class GameController {
       `;
 
       document.getElementById('sent-speak').addEventListener('click', () => {
-        sfx.speak(item.ex, langData.speechLang);
+        sfx.speakExample(item.ex, langData.speechLang, item.id);
       });
 
       document.getElementById('sent-options').addEventListener('click', (e) => {
@@ -776,7 +809,7 @@ export class GameController {
           score++;
           const rect = btn.getBoundingClientRect();
           this.cb.onReward(40, item.id, rect.left + rect.width / 2, rect.top, 4);
-          sfx.speak(item.ex, langData.speechLang);
+          sfx.speakExample(item.ex, langData.speechLang, item.id);
         } else {
           btn.classList.add('is-wrong');
           this.cb.onMiss(item.id);
@@ -1177,5 +1210,263 @@ export class GameController {
     window.addEventListener('keydown', onKey);
     this.cleanup = () => window.removeEventListener('keydown', onKey);
     renderStep();
+  }
+
+  // =========================================================================
+  // 09. YAZAR MODU (Active Typing Recall + Fuzzy Typo Tolerance + Virtual Keys)
+  // =========================================================================
+  _renderType(langData, level, words) {
+    const queue = shuffle(words).slice(0, Math.min(8, words.length));
+    let idx = 0;
+    let score = 0;
+    let locked = false;
+
+    const specialKeys = {
+      de: ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'],
+      ru: ['а','б','в','г','д','е','ё','ж','з','и','й','к','л','м','н','о','п','р','с','т','у','ф','х','ц','ч','ш','щ','ъ','ы','ь','э','ю','я'],
+      en: [],
+    };
+
+    const renderStep = () => {
+      if (idx >= queue.length) {
+        sfx.fanfare();
+        this.stage.innerHTML = `
+          <div class="result-card">
+            <span class="micro-tag">YAZAR MODU TAMAMLANDI · ${langData.native} ${level}</span>
+            <h2>${score} / ${queue.length}</h2>
+            <p>Aktif hatırlama (yazarak üretim) uzun süreli hafızayı 3x güçlendirir.</p>
+            <div class="result-actions">
+              <button class="arena-btn-primary" id="type-replay">YENİ SET ↻</button>
+              <button class="arena-btn-outline" id="type-next">SONRAKİ SEVİYE →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('type-replay').addEventListener('click', () => this._renderType(langData, level, words));
+        document.getElementById('type-next').addEventListener('click', () => this.cb.onNextLevel());
+        return;
+      }
+
+      locked = false;
+      const item = queue[idx];
+      const targetBare = (item.bare || item.word).trim();
+      const keys = specialKeys[langData.code] || [];
+
+      this.stage.innerHTML = `
+        <div class="type-arena">
+          <div class="blitz-top">
+            <span class="micro-tag">YAZAR ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
+            <div class="cipher-tools">
+              <button class="arena-btn-outline small" id="type-hint">💡 İLK HARF</button>
+              <button class="arena-btn-outline small" id="type-speak">🔊 DİNLE</button>
+            </div>
+          </div>
+
+          <div class="cipher-clue">
+            <span class="micro-tag">TÜRKÇE ANLAMI · ${langData.trName.toUpperCase()} YAZ</span>
+            <h3>${escapeHtml(item.tr)}</h3>
+            <p class="cipher-sub">
+              ${item.translit ? `<span class="translit-pill">${escapeHtml(item.translit)}</span>` : ''}
+              ${escapeHtml(item.hint || '')} · (${targetBare.length} harf)
+            </p>
+          </div>
+
+          <form class="type-form" id="type-form">
+            <input type="text" id="type-input" class="type-input" placeholder="${langData.trName} kelimeyi yaz (Enter)..." autocomplete="off" spellcheck="false" />
+            <button type="submit" class="arena-btn-primary">KONTROL ET →</button>
+          </form>
+
+          <div class="type-feedback" id="type-feedback"></div>
+
+          ${
+            keys.length
+              ? `<div class="vkeys-wrap" id="vkeys-wrap">
+                  ${keys.map((k) => `<button type="button" class="vkey-btn" data-ch="${k}">${k}</button>`).join('')}
+                </div>`
+              : ''
+          }
+        </div>
+      `;
+
+      const input = document.getElementById('type-input');
+      const feedback = document.getElementById('type-feedback');
+      input.focus();
+
+      document.getElementById('type-speak').addEventListener('click', () => {
+        sfx.speak(item.word, langData.speechLang, item.id);
+      });
+
+      document.getElementById('type-hint').addEventListener('click', () => {
+        const cur = input.value;
+        const nextLen = Math.min(targetBare.length, cur.length + 1);
+        input.value = targetBare.slice(0, nextLen);
+        input.focus();
+        sfx.tick(680);
+      });
+
+      document.getElementById('vkeys-wrap')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.vkey-btn');
+        if (!btn) return;
+        input.value += btn.dataset.ch;
+        input.focus();
+        sfx.tick(540);
+      });
+
+      document.getElementById('type-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (locked) return;
+        const raw = input.value.trim();
+        if (!raw) return;
+        locked = true;
+
+        const normRaw = raw.toLowerCase();
+        const normBare = targetBare.toLowerCase();
+        const normFull = item.word.trim().toLowerCase();
+        const dist = Math.min(editDistance(normRaw, normBare), editDistance(normRaw, normFull));
+
+        if (dist === 0) {
+          score++;
+          feedback.innerHTML = `<span class="tf-ok">✓ MÜKEMMEL! ${formatWordHTML(item.word, langData.code)}</span>`;
+          const rect = input.getBoundingClientRect();
+          this.cb.onReward(50, item.id, rect.left + rect.width / 2, rect.top, 5);
+          sfx.speak(item.word, langData.speechLang, item.id);
+        } else if (dist === 1 && normBare.length >= 4) {
+          score++;
+          feedback.innerHTML = `<span class="tf-near">≈ NEREDEYSE! Doğru yazım: ${formatWordHTML(item.word, langData.code)}</span>`;
+          const rect = input.getBoundingClientRect();
+          this.cb.onReward(30, item.id, rect.left + rect.width / 2, rect.top, 3);
+        } else {
+          feedback.innerHTML = `<span class="tf-bad">✕ Doğrusu: ${formatWordHTML(item.word, langData.code)}</span>`;
+          this.cb.onMiss(item.id);
+        }
+
+        setTimeout(() => {
+          idx++;
+          renderStep();
+        }, 1150);
+      });
+    };
+
+    this.cleanup = () => {};
+    renderStep();
+  }
+
+  // =========================================================================
+  // 10. HAFIZA ZİNCİRİ (3D Face-Down Flip Card Memory Game)
+  // =========================================================================
+  _renderMemory(langData, level, words) {
+    const pairCount = Math.min(6, words.length);
+    const picked = shuffle(words).slice(0, pairCount);
+    const cards = shuffle([
+      ...picked.map((w) => ({
+        pairId: w.id,
+        side: 'src',
+        html: formatWordHTML(w.word, langData.code),
+        sub: w.translit || langData.native,
+        word: w.word,
+      })),
+      ...picked.map((w) => ({
+        pairId: w.id,
+        side: 'tr',
+        html: escapeHtml(w.tr),
+        sub: 'TÜRKÇE',
+        word: w.word,
+      })),
+    ]);
+
+    let first = null;
+    let locked = false;
+    let moves = 0;
+    let matched = 0;
+
+    this.stage.innerHTML = `
+      <div class="memory-arena">
+        <div class="match-meta">
+          <span class="micro-tag">3D HAFIZA KARTLARI · ${langData.native} ${level}</span>
+          <span class="match-timer" id="mem-moves">0 HAMLE</span>
+          <span class="micro-tag" id="mem-left">${pairCount} ÇİFT KALDI</span>
+        </div>
+        <div class="memory-grid" id="memory-grid">
+          ${cards
+            .map(
+              (c, i) => `
+            <button class="mem-card" data-idx="${i}">
+              <div class="mem-inner">
+                <div class="mem-face mem-back">
+                  <span class="mem-sigil">◆</span>
+                  <span class="micro-tag">${String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <div class="mem-face mem-front side-${c.side}">
+                  <span class="mcard-sub">${escapeHtml(c.sub)}</span>
+                  <strong class="mcard-label">${c.html}</strong>
+                </div>
+              </div>
+            </button>`
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('memory-grid').addEventListener('click', (e) => {
+      const btn = e.target.closest('.mem-card');
+      if (!btn || locked || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
+
+      const card = cards[Number(btn.dataset.idx)];
+      btn.classList.add('is-flipped');
+      sfx.pageFlip();
+
+      if (!first) {
+        first = { btn, card };
+        return;
+      }
+
+      moves++;
+      document.getElementById('mem-moves').textContent = `${moves} HAMLE`;
+
+      if (first.card.pairId === card.pairId && first.card.side !== card.side) {
+        const a = first.btn;
+        const b = btn;
+        a.classList.add('is-matched');
+        b.classList.add('is-matched');
+        first = null;
+        matched++;
+        document.getElementById('mem-left').textContent = `${pairCount - matched} ÇİFT KALDI`;
+        const rect = b.getBoundingClientRect();
+        this.cb.onReward(35, card.pairId, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
+
+        if (matched === pairCount) {
+          sfx.fanfare();
+          const stars = moves <= pairCount + 3 ? '★★★' : moves <= pairCount + 7 ? '★★☆' : '★☆☆';
+          setTimeout(() => {
+            this.stage.innerHTML = `
+              <div class="result-card">
+                <span class="micro-tag">3D HAFIZA ZİNCİRİ TAMAMLANDI</span>
+                <h2>${stars} · ${moves} HAMLE</h2>
+                <p>Tüm 3D kart çiftlerini hafızandan eşleştirdin.</p>
+                <div class="result-actions">
+                  <button class="arena-btn-primary" id="mem-replay">YENİ DESTE ↻</button>
+                  <button class="arena-btn-outline" id="mem-next">SONRAKİ SEVİYE →</button>
+                </div>
+              </div>
+            `;
+            document.getElementById('mem-replay').addEventListener('click', () => this._renderMemory(langData, level, words));
+            document.getElementById('mem-next').addEventListener('click', () => this.cb.onNextLevel());
+          }, 550);
+        }
+      } else {
+        locked = true;
+        const a = first.btn;
+        const b = btn;
+        this.cb.onMiss(card.pairId);
+        setTimeout(() => {
+          a.classList.remove('is-flipped');
+          b.classList.remove('is-flipped');
+          first = null;
+          locked = false;
+        }, 720);
+      }
+    });
+
+    this.cleanup = () => {};
   }
 }

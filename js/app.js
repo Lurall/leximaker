@@ -13,7 +13,10 @@ import {
   evaluateQuests,
   formatWordHTML,
   createDefaultState,
+  recordDailyXp,
+  getLast7DaysHeatmap,
 } from './srs.js';
+import { GRAMMAR_GUIDES } from './grammar.js';
 
 const LANGS = { de: DE_DATA, en: EN_DATA, ru: RU_DATA };
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -352,6 +355,22 @@ function updateTelemetryUI() {
       .join('');
   }
 
+  // Update 7-Day Activity Heatmap
+  const hStrip = document.getElementById('heatmap-strip');
+  if (hStrip) {
+    const days = getLast7DaysHeatmap(state);
+    hStrip.innerHTML = days
+      .map(
+        (d) => `
+      <div class="hm-cell hm-lvl-${d.level}" title="${d.key}: +${d.xp} XP">
+        <span class="hm-day">${d.label}</span>
+        <strong class="hm-xp">${d.xp > 0 ? `+${d.xp}` : '0'}</strong>
+      </div>
+    `
+      )
+      .join('');
+  }
+
   // Mark earned Boss Seals on Curtain Panel pills
   Object.keys(LANGS).forEach((code) => {
     LEVELS.forEach((lv) => {
@@ -407,7 +426,7 @@ const gameCtrl = new GameController(arenaStage, {
     const totalGain = xp + bonus;
     sessionXp += totalGain;
     state.xp += totalGain;
-    state.daily.todayXp = (state.daily.todayXp || 0) + totalGain;
+    recordDailyXp(state, totalGain);
     state.daily.todayWords = (state.daily.todayWords || 0) + 1;
     if (sessionStreak > (state.daily.todayBestCombo || 0)) state.daily.todayBestCombo = sessionStreak;
     if (!state.daily.todayModes.includes(currentMode)) state.daily.todayModes.push(currentMode);
@@ -464,7 +483,7 @@ const gameCtrl = new GameController(arenaStage, {
     const prev = state.bossSeals[key];
     state.bossSeals[key] = { bestPct: Math.max(prev?.bestPct || 0, pct), passedAt: Date.now() };
     state.xp += 150;
-    state.daily.todayXp = (state.daily.todayXp || 0) + 150;
+    recordDailyXp(state, 150);
     saveState();
     updateTelemetryUI();
     fx.spawn(window.innerWidth / 2, window.innerHeight / 2, '#FEF08A', 64);
@@ -731,6 +750,46 @@ function renderVault() {
     .join('');
 }
 
+const grammarModal = document.getElementById('grammar-modal');
+
+function openGrammar(langCode = currentLang) {
+  const g = GRAMMAR_GUIDES[langCode] || GRAMMAR_GUIDES.de;
+  const titleEl = document.getElementById('grammar-title');
+  const subEl = document.getElementById('grammar-sub');
+  const bodyEl = document.getElementById('grammar-body');
+  if (titleEl) titleEl.textContent = g.title;
+  if (subEl) subEl.textContent = g.subtitle;
+  if (bodyEl) {
+    let html = '';
+    if (g.cyrillic) {
+      html += `<div class="cyrillic-grid">${g.cyrillic
+        .map(([ch, tr]) => `<div class="cyr-cell"><strong>${ch}</strong><span>${tr}</span></div>`)
+        .join('')}</div>`;
+    }
+    html += (g.sections || [])
+      .map(
+        (sec) => `
+      <div class="gram-sec">
+        <h4>${sec.heading}</h4>
+        ${sec.rows
+          .map(([k, v]) => `<div class="gram-row"><strong>${k}</strong><span>${v}</span></div>`)
+          .join('')}
+      </div>
+    `
+      )
+      .join('');
+    bodyEl.innerHTML = html;
+  }
+  grammarModal?.classList.add('is-open');
+  grammarModal?.setAttribute('aria-hidden', 'false');
+  sfx.click();
+}
+
+function closeGrammar() {
+  grammarModal?.classList.remove('is-open');
+  grammarModal?.setAttribute('aria-hidden', 'true');
+}
+
 function initScrollProgress() {
   const bar = document.getElementById('scroll-progress');
   if (!bar) return;
@@ -833,9 +892,13 @@ function boot() {
   document.getElementById('footer-random-portal').addEventListener('click', () => {
     const rLang = ['de', 'en', 'ru'][Math.floor(Math.random() * 3)];
     const rLvl = LEVELS[Math.floor(Math.random() * LEVELS.length)];
-    const rMode = ['book', 'match', 'blitz', 'cipher', 'sentence', 'rain', 'listen', 'boss'][Math.floor(Math.random() * 8)];
+    const rMode = ['book', 'match', 'blitz', 'cipher', 'sentence', 'rain', 'listen', 'boss', 'type', 'memory'][Math.floor(Math.random() * 10)];
     openArena(rLang, rLvl, rMode);
   });
+
+  // Grammar Guide Modal
+  document.getElementById('arena-grammar-btn')?.addEventListener('click', () => openGrammar(currentLang));
+  document.getElementById('grammar-close')?.addEventListener('click', closeGrammar);
 
   // Arena Topbar Controls
   document.getElementById('arena-close').addEventListener('click', closeArena);
@@ -988,7 +1051,8 @@ function boot() {
   // Global ESC key
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (vaultModal?.classList.contains('is-open')) closeVault();
+      if (grammarModal?.classList.contains('is-open')) closeGrammar();
+      else if (vaultModal?.classList.contains('is-open')) closeVault();
       else if (searchModal.classList.contains('is-open')) closeSearch();
       else if (overlayMenu.classList.contains('is-open')) closeMenu();
       else if (arenaModal.classList.contains('is-open')) closeArena();

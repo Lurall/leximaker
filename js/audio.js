@@ -282,33 +282,45 @@ class SoundEngine {
   }
 
   // Studio Neural MP3 playback first (works identically in Opera GX/Chrome/Edge/Mobile!)
-  // Falls back to native browser Web Speech API for full sentences or missing files.
+  // Falls back to native browser Web Speech API if an MP3 is missing.
   speak(text, lang = 'en-US', wordId = null) {
     if (wordId) {
-      try {
-        if (this.currentAudio) {
-          this.currentAudio.pause();
-          this.currentAudio.currentTime = 0;
-        }
-        const url = `./audio/${encodeURIComponent(wordId)}.mp3`;
-        let audio = this.audioCache.get(wordId);
-        if (!audio) {
-          audio = new Audio(url);
-          audio.preload = 'auto';
-          this.audioCache.set(wordId, audio);
-        }
-        audio.playbackRate = this.rate;
-        audio.currentTime = 0;
-        this.currentAudio = audio;
-        audio.play().catch(() => {
-          this._speakBrowserFallback(text, lang);
-        });
-        return true;
-      } catch (_) {
-        // fall through to browser speech
-      }
+      return this._playCachedMP3(wordId, `./audio/${encodeURIComponent(wordId)}.mp3`, text, lang);
     }
     return this._speakBrowserFallback(text, lang);
+  }
+
+  // Play studio-quality Neural MP3 for full example sentences (`ex-{wordId}.mp3`)
+  speakExample(text, lang = 'en-US', wordId = null) {
+    if (wordId) {
+      const key = `ex-${wordId}`;
+      return this._playCachedMP3(key, `./audio/${encodeURIComponent(key)}.mp3`, text, lang);
+    }
+    return this._speakBrowserFallback(text, lang);
+  }
+
+  _playCachedMP3(cacheKey, url, fallbackText, lang) {
+    try {
+      if (this.currentAudio) {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      }
+      let audio = this.audioCache.get(cacheKey);
+      if (!audio) {
+        audio = new Audio(url);
+        audio.preload = 'auto';
+        this.audioCache.set(cacheKey, audio);
+      }
+      audio.playbackRate = this.rate;
+      audio.currentTime = 0;
+      this.currentAudio = audio;
+      audio.play().catch(() => {
+        this._speakBrowserFallback(fallbackText, lang);
+      });
+      return true;
+    } catch (_) {
+      return this._speakBrowserFallback(fallbackText, lang);
+    }
   }
 
   _speakBrowserFallback(text, lang = 'en-US') {

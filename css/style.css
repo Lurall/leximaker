@@ -516,6 +516,95 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.2s; }
 .st-mastered { border-color: #10b981; color: #6ee7b7; }
 .st-new { color: var(--muted); }
 
+/* 7-Day Activity Heatmap */
+.heatmap-row {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 14px;
+}
+.hm-cell {
+  padding: 10px 8px; border-radius: 8px; border: 1px solid var(--line);
+  background: #0a0b10; text-align: center; font-family: var(--font-mono);
+}
+.hm-day { display: block; font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+.hm-xp { font-size: 12px; color: var(--muted); }
+.hm-lvl-1 { border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.08); }
+.hm-lvl-2 { border-color: rgba(245,158,11,0.55); background: rgba(245,158,11,0.16); }
+.hm-lvl-3 { border-color: rgba(16,185,129,0.65); background: rgba(16,185,129,0.18); }
+.hm-lvl-4 { border-color: #34d399; background: rgba(16,185,129,0.28); }
+.hm-lvl-1 .hm-xp, .hm-lvl-2 .hm-xp, .hm-lvl-3 .hm-xp, .hm-lvl-4 .hm-xp { color: #fff; }
+
+/* Mini Previews for Mod 09 & 10 */
+.mini-type-box {
+  padding: 12px 22px; border-radius: 8px; border: 1px solid var(--accent-active);
+  background: #0a0b0f; font-family: var(--font-mono); font-size: 18px; font-weight: 800;
+}
+.mini-type-box i { font-style: normal; color: var(--accent-active); animation: pulse 1s infinite; }
+.mini-mem-pair { display: flex; gap: 12px; }
+.mini-mem-pair span {
+  width: 64px; height: 82px; border-radius: 8px; border: 1px solid var(--line-strong);
+  display: flex; align-items: center; justify-content: center; font-weight: 900; background: #0a0b0f;
+}
+.mini-mem-pair span.lit { border-color: var(--accent-active); color: var(--accent-active); }
+
+/* --- MODE 09: YAZAR MODU (ACTIVE TYPING) --- */
+.type-arena { width: min(740px, 100%); text-align: center; }
+.type-form { display: flex; gap: 10px; margin: 18px 0 12px; }
+.type-input {
+  flex: 1; padding: 16px 20px; border-radius: 10px; border: 1px solid var(--line-strong);
+  background: #0b0c12; font-size: 20px; font-weight: 700; outline: none;
+}
+.type-input:focus { border-color: var(--accent-active); box-shadow: 0 0 24px var(--accent-glow); }
+.type-feedback { min-height: 28px; font-family: var(--font-mono); font-size: 14px; margin-bottom: 14px; }
+.tf-ok { color: #34d399; }
+.tf-near { color: #fcd34d; }
+.tf-bad { color: #fca5a5; }
+.vkeys-wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.vkey-btn {
+  min-width: 38px; height: 38px; padding: 0 8px; border-radius: 6px;
+  border: 1px solid var(--line-strong); background: #131622;
+  font-family: var(--font-mono); font-size: 15px; font-weight: 700;
+}
+.vkey-btn:hover { border-color: var(--accent-active); color: var(--accent-active); }
+
+/* --- MODE 10: 3D HAFIZA ZİNCİRİ (MEMORY FLIP CARDS) --- */
+.memory-arena { width: min(860px, 100%); }
+.memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.mem-card { height: 118px; perspective: 900px; padding: 0; }
+.mem-inner {
+  position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.mem-card.is-flipped .mem-inner, .mem-card.is-matched .mem-inner { transform: rotateY(180deg); }
+.mem-face {
+  position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; text-align: center;
+}
+.mem-back {
+  background: linear-gradient(135deg, #141622, #090a0f); border: 1px solid var(--line-strong);
+  gap: 6px;
+}
+.mem-card:hover .mem-back { border-color: var(--accent-active); }
+.mem-sigil { font-size: 22px; color: var(--accent-active); }
+.mem-front {
+  transform: rotateY(180deg); background: #121520; border: 1px solid var(--accent-active); gap: 5px;
+}
+.mem-card.is-matched .mem-front { border-color: #10b981; background: rgba(16,185,129,0.16); }
+
+/* Grammar & Cyrillic Guide Modal */
+.grammar-sub { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+.grammar-body { max-height: 58vh; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.cyrillic-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
+.cyr-cell {
+  padding: 10px 6px; border-radius: 8px; border: 1px solid var(--line); background: #0c0d14;
+  text-align: center;
+}
+.cyr-cell strong { display: block; font-size: 18px; color: #fff; }
+.cyr-cell span { font-family: var(--font-mono); font-size: 11px; color: var(--accent-active); }
+.gram-sec h4 { margin: 0 0 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.14em; color: var(--accent-active); }
+.gram-row {
+  display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 9px 12px;
+  border-radius: 6px; background: rgba(255,255,255,0.03); margin-bottom: 6px; font-size: 13px;
+}
+
 @media (max-width: 1200px) {
   .bento-grid.bento-8 { grid-template-columns: repeat(2, 1fr); }
   .bento-grid.bento-8 .bento-card:nth-child(even) { border-right: none; }

@@ -106,6 +106,8 @@
         <button class="overlay-sublink" data-launch-mode="rain" data-cursor="OYNA">06 · Yağmur Arenası (Arcade)</button>
         <button class="overlay-sublink" data-launch-mode="listen" data-cursor="OYNA">07 · Dinle & Yakala (Kulak Eğitimi)</button>
         <button class="overlay-sublink" data-launch-mode="boss" data-cursor="SINAV">08 · Boss Sınavı (CEFR Mührü)</button>
+        <button class="overlay-sublink" data-launch-mode="type" data-cursor="YAZ">09 · Yazar Modu (Aktif Hatırlama)</button>
+        <button class="overlay-sublink" data-launch-mode="memory" data-cursor="KART AÇ">10 · 3D Hafıza Zinciri (Kart Oyunu)</button>
         <div class="overlay-divider"></div>
         <span class="micro-tag">03 // HIZLI KISAYOL</span>
         <button class="overlay-sublink" id="menu-open-drum" data-cursor="ATLA">3D Seviye Tamburu (A1 → C2)</button>
@@ -167,9 +169,9 @@
             <span class="reveal-line accent-line"><span>A1’den C2’ye.</span></span>
           </h1>
           <div class="hero-stats-row">
-            <div class="hstat"><strong>360</strong><span>NEURAL SESLİ KELİME</span></div>
+            <div class="hstat"><strong>720</strong><span>NEURAL SES DOSYASI</span></div>
             <div class="hstat"><strong>18</strong><span>CEFR KATMANI</span></div>
-            <div class="hstat"><strong>8</strong><span>OYUN & SINAV</span></div>
+            <div class="hstat"><strong>10</strong><span>OYUN & SINAV</span></div>
           </div>
         </div>
       </div>
@@ -283,7 +285,7 @@
     <section class="bento-section" id="minigames">
       <div class="section-header-strip">
         <span class="micro-tag">04 // INTERACTIVE ARENA MODES</span>
-        <h3>Sekiz Farklı Mekanik. Sıfır Sıkılma.</h3>
+        <h3>On Farklı Mekanik. Sıfır Sıkılma.</h3>
       </div>
 
       <div class="bento-grid bento-8">
@@ -390,6 +392,28 @@
             <p>12 soruluk karma seviye sınavını %80 üzeriyle geç, A1–C2 CEFR mührünü kazan ve +150 XP kap.</p>
           </div>
         </article>
+
+        <article class="bento-card" data-launch-mode="type" data-cursor="YAZAR MODU">
+          <div class="bento-visual visual-type">
+            <div class="mini-type-box"><span>Zeitgeist</span><i>|</i></div>
+          </div>
+          <div class="bento-info">
+            <span class="micro-tag">MOD 09 · ACTIVE TYPING</span>
+            <h4>YAZAR MODU</h4>
+            <p>Kelimeyi ezberden kendin yaz; sanal Kiril & Almanca umlaut klavyesi ve 1 harf yazım toleransı dahil.</p>
+          </div>
+        </article>
+
+        <article class="bento-card" data-launch-mode="memory" data-cursor="KART ÇEVİR">
+          <div class="bento-visual visual-mem">
+            <div class="mini-mem-pair"><span>◆</span><span class="lit">Mut</span></div>
+          </div>
+          <div class="bento-info">
+            <span class="micro-tag">MOD 10 · 3D CARD MEMORY</span>
+            <h4>3D HAFIZA ZİNCİRİ</h4>
+            <p>Kapalı 3D obsidyen kartları çevirerek Türkçe ↔ hedef dil çiftlerini en az hamlede bul, ★★★ kazan.</p>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -449,13 +473,14 @@
         </div>
       </div>
 
-      <!-- Daily Quests Strip (Duolingo Habit Loop, 0 Paywalls) -->
+      <!-- Daily Quests + 7-Day Activity Heatmap -->
       <div class="quests-strip">
         <div class="quests-head">
-          <span class="micro-tag">GÜNLÜK GÖREVLER · TAMAMLA & BONUS XP KAP</span>
+          <span class="micro-tag">GÜNLÜK GÖREVLER & 7 GÜNLÜK AKTİVİTE HARİTASI</span>
           <button class="arena-btn-outline small" id="open-vault-inline">KELİME KASAMI AÇ (360) →</button>
         </div>
         <div class="quests-grid" id="quests-grid"></div>
+        <div class="heatmap-row" id="heatmap-strip"></div>
       </div>
     </section>
 
@@ -516,9 +541,12 @@
         <button class="mode-tab" data-mode="rain">06 YAĞMUR</button>
         <button class="mode-tab" data-mode="listen">07 DİNLE</button>
         <button class="mode-tab" data-mode="boss">08 BOSS</button>
+        <button class="mode-tab" data-mode="type">09 YAZAR</button>
+        <button class="mode-tab" data-mode="memory">10 HAFIZA</button>
       </div>
 
       <div class="arena-hud">
+        <button class="hud-chip hud-toggle" id="arena-grammar-btn" title="Alfabe & Gramer Rehberi"><strong>REHBER</strong></button>
         <button class="hud-chip hud-toggle" id="arena-due-toggle" title="SM-2 tekrar zamanı gelen kelimeler"><span>SM-2</span><strong id="arena-due-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Yanlış yaptığın kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-dir-toggle" title="Soru yönünü çevir"><strong id="arena-dir-label">DİL→TR</strong></button>
@@ -562,6 +590,18 @@
         <button class="filter-chip" data-vstatus="new">YENİ</button>
       </div>
       <div class="search-results vault-results" id="vault-results"></div>
+    </div>
+  </div>
+
+  <!-- GRAMMAR & CYRILLIC ALPHABET GUIDE MODAL -->
+  <div class="search-modal" id="grammar-modal" aria-hidden="true">
+    <div class="search-box vault-box">
+      <div class="search-top">
+        <span class="micro-tag" id="grammar-title">DİL REHBERİ</span>
+        <button class="close-btn" id="grammar-close">ESC ✕</button>
+      </div>
+      <p class="grammar-sub" id="grammar-sub"></p>
+      <div id="grammar-body" class="grammar-body"></div>
     </div>
   </div>
 

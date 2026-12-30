@@ -27,6 +27,7 @@ export function createDefaultState() {
       todayBestCombo: 0,
       todayModes: [],
       claimedQuests: [],
+      history: {}, // 'YYYY-MM-DD' -> xp earned
     },
   };
 }
@@ -49,11 +50,17 @@ export function normalizeState(raw) {
 
 export function syncDailyRollover(st) {
   const today = todayKey();
-  if (st.daily.date === today) return;
+  if (st.daily.date === today) {
+    if (!st.daily.history || typeof st.daily.history !== 'object') st.daily.history = {};
+    return;
+  }
 
   const prev = new Date(st.daily.date + 'T00:00:00');
   const now = new Date(today + 'T00:00:00');
   const diffDays = Math.round((now - prev) / DAY_MS);
+
+  if (!st.daily.history || typeof st.daily.history !== 'object') st.daily.history = {};
+  if (st.daily.todayXp > 0) st.daily.history[st.daily.date] = st.daily.todayXp;
 
   st.daily.date = today;
   st.daily.streakDays = diffDays === 1 ? (st.daily.streakDays || 0) + 1 : 1;
@@ -152,6 +159,27 @@ export function evaluateQuests(st) {
     }
   }
   return { quests, newlyCompleted };
+}
+
+export function recordDailyXp(st, amount) {
+  syncDailyRollover(st);
+  st.daily.todayXp = (st.daily.todayXp || 0) + amount;
+  if (!st.daily.history || typeof st.daily.history !== 'object') st.daily.history = {};
+  st.daily.history[st.daily.date] = st.daily.todayXp;
+}
+
+export function getLast7DaysHeatmap(st) {
+  const days = [];
+  const now = new Date();
+  const labels = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getTime() - i * DAY_MS);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const xp = key === st.daily.date ? (st.daily.todayXp || 0) : (st.daily.history?.[key] || 0);
+    const level = xp >= 200 ? 4 : xp >= 100 ? 3 : xp >= 40 ? 2 : xp > 0 ? 1 : 0;
+    days.push({ key, label: labels[d.getDay()], xp, level });
+  }
+  return days;
 }
 
 // German Grammatical Gender Colorizer (der=Blue, die=Rose, das=Emerald)
