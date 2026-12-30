@@ -6,18 +6,24 @@ class SoundEngine {
     this.enabled = true;
     this.ctx = null;
     this.voices = [];
-    this.rate = 0.88;
+    this.rate = 0.94;
+    this.audioCache = new Map();
+    this.currentAudio = null;
     this.onVoiceWarning = null;
     this._initVoices();
   }
 
   toggleRate() {
-    this.rate = this.rate < 0.8 ? 0.92 : 0.72;
+    this.rate = this.rate < 0.8 ? 0.96 : 0.75;
     this.tick(this.rate < 0.8 ? 480 : 720);
     return this.rate;
   }
 
-  getVoiceLabel(lang) {
+  getVoiceLabel(lang, wordId = null) {
+    if (wordId) {
+      const map = { de: 'Katja Neural', en: 'Aria Neural', ru: 'Svetlana Neural' };
+      return map[lang.slice(0, 2)] || 'Neural HD';
+    }
     const v = this._pickBestVoice(lang);
     if (!v) return 'Ses Yok';
     return v.name.replace(/Microsoft |Google |Online \(Natural\) - /gi, '').slice(0, 18);
@@ -275,9 +281,37 @@ class SoundEngine {
     osc.stop(now + 0.13);
   }
 
-  // Real browser TTS pronunciation (de-DE, en-US, ru-RU) with native voice scoring
-  // Avoids falling back to Turkish system voice when a target language pack is missing.
-  speak(text, lang = 'en-US') {
+  // Studio Neural MP3 playback first (works identically in Opera GX/Chrome/Edge/Mobile!)
+  // Falls back to native browser Web Speech API for full sentences or missing files.
+  speak(text, lang = 'en-US', wordId = null) {
+    if (wordId) {
+      try {
+        if (this.currentAudio) {
+          this.currentAudio.pause();
+          this.currentAudio.currentTime = 0;
+        }
+        const url = `./audio/${encodeURIComponent(wordId)}.mp3`;
+        let audio = this.audioCache.get(wordId);
+        if (!audio) {
+          audio = new Audio(url);
+          audio.preload = 'auto';
+          this.audioCache.set(wordId, audio);
+        }
+        audio.playbackRate = this.rate;
+        audio.currentTime = 0;
+        this.currentAudio = audio;
+        audio.play().catch(() => {
+          this._speakBrowserFallback(text, lang);
+        });
+        return true;
+      } catch (_) {
+        // fall through to browser speech
+      }
+    }
+    return this._speakBrowserFallback(text, lang);
+  }
+
+  _speakBrowserFallback(text, lang = 'en-US') {
     if (!('speechSynthesis' in window)) return false;
     try {
       const voice = this._pickBestVoice(lang);
@@ -285,7 +319,7 @@ class SoundEngine {
         const langNames = { de: 'Almanca', en: 'İngilizce', ru: 'Rusça' };
         const label = langNames[lang.slice(0, 2)] || lang;
         this.onVoiceWarning?.(
-          `Tarayıcıda ${label} ses paketi yok — yanlış telaffuz olmaması için okunmadı (Chrome/Edge doğal sesleri gerekir).`
+          `Tarayıcıda ${label} cümle sesi yok — kelime telaffuzları stüdyo MP3 olarak çalışır.`
         );
         return false;
       }
@@ -299,7 +333,6 @@ class SoundEngine {
         window.speechSynthesis.speak(utter);
       };
 
-      // Chromium bug workaround: cancel() immediately before speak() can drop utter.voice
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
         setTimeout(doSpeak, 60);

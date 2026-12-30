@@ -5,9 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LEXIMAKER — Kinetic Language Arena (DE · EN · RU)</title>
   <meta name="description" content="Preymaker estetiğinde Almanca, İngilizce ve Rusça A1–C2 interaktif kelime ve kart oyunu arenası." />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#060608" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
+  <!-- Scroll Progress Laser Bar -->
+  <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
   <!-- Film grain & custom magnetic cursor -->
   <div class="film-grain" aria-hidden="true"></div>
   <div id="magnetic-cursor" class="magnetic-cursor" aria-hidden="true">
@@ -62,6 +66,7 @@
         <span id="hud-rank-name">DEMİR I</span>
         <span class="rank-xp" id="hud-xp">0 XP</span>
       </button>
+      <button class="icon-btn" id="vault-trigger" data-cursor="KELİME KASAM">KASAM</button>
       <button class="icon-btn" id="sound-toggle" title="Ses Efektleri" data-cursor="SES">
         <span id="sound-label">SFX ON</span>
       </button>
@@ -99,6 +104,8 @@
         <button class="overlay-sublink" data-launch-mode="cipher" data-cursor="OYNA">04 · Harf Kırıcı (Anagram)</button>
         <button class="overlay-sublink" data-launch-mode="sentence" data-cursor="OYNA">05 · Cümle Mimarı (Bağlam)</button>
         <button class="overlay-sublink" data-launch-mode="rain" data-cursor="OYNA">06 · Yağmur Arenası (Arcade)</button>
+        <button class="overlay-sublink" data-launch-mode="listen" data-cursor="OYNA">07 · Dinle & Yakala (Kulak Eğitimi)</button>
+        <button class="overlay-sublink" data-launch-mode="boss" data-cursor="SINAV">08 · Boss Sınavı (CEFR Mührü)</button>
         <div class="overlay-divider"></div>
         <span class="micro-tag">03 // HIZLI KISAYOL</span>
         <button class="overlay-sublink" id="menu-open-drum" data-cursor="ATLA">3D Seviye Tamburu (A1 → C2)</button>
@@ -160,9 +167,9 @@
             <span class="reveal-line accent-line"><span>A1’den C2’ye.</span></span>
           </h1>
           <div class="hero-stats-row">
-            <div class="hstat"><strong>360</strong><span>SEÇKİN KELİME</span></div>
+            <div class="hstat"><strong>360</strong><span>NEURAL SESLİ KELİME</span></div>
             <div class="hstat"><strong>18</strong><span>CEFR KATMANI</span></div>
-            <div class="hstat"><strong>6</strong><span>MİNİ OYUN</span></div>
+            <div class="hstat"><strong>8</strong><span>OYUN & SINAV</span></div>
           </div>
         </div>
       </div>
@@ -276,10 +283,10 @@
     <section class="bento-section" id="minigames">
       <div class="section-header-strip">
         <span class="micro-tag">04 // INTERACTIVE ARENA MODES</span>
-        <h3>Altı Farklı Mekanik. Sıfır Sıkılma.</h3>
+        <h3>Sekiz Farklı Mekanik. Sıfır Sıkılma.</h3>
       </div>
 
-      <div class="bento-grid bento-6">
+      <div class="bento-grid bento-8">
         <article class="bento-card" data-launch-mode="book" data-cursor="KİTABI AÇ">
           <div class="bento-visual visual-book">
             <div class="mini-3d-book">
@@ -361,6 +368,28 @@
             <p>Gökyüzünden düşen kelimeleri savunma hattına değmeden lazerle vur. 3 can, hızlanan dalgalar.</p>
           </div>
         </article>
+
+        <article class="bento-card" data-launch-mode="listen" data-cursor="DİNLE">
+          <div class="bento-visual visual-listen">
+            <div class="mini-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="bento-info">
+            <span class="micro-tag">MOD 07 · AUDIO-FIRST EAR</span>
+            <h4>DİNLE & YAKALA</h4>
+            <p>Yazı yok — sadece stüdyo kalitesinde ana dil telaffuzunu dinle ve doğru anlamı yakala.</p>
+          </div>
+        </article>
+
+        <article class="bento-card" data-launch-mode="boss" data-cursor="SINAVA GİR">
+          <div class="bento-visual visual-boss">
+            <div class="mini-crown">👑<span>%80</span></div>
+          </div>
+          <div class="bento-info">
+            <span class="micro-tag">MOD 08 · CEFR BOSS EXAM</span>
+            <h4>BOSS SINAVI</h4>
+            <p>12 soruluk karma seviye sınavını %80 üzeriyle geç, A1–C2 CEFR mührünü kazan ve +150 XP kap.</p>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -404,20 +433,29 @@
           <p class="tele-sub" id="tele-next-rank">Sonraki rank: Bronz (150 XP)</p>
         </div>
         <div class="tele-card">
-          <span class="tele-kicker">ÖĞRENİLEN KELİME</span>
+          <span class="tele-kicker">ÖĞRENİLEN / SM-2 DUE</span>
           <div class="tele-big" id="tele-learned">0 / 360</div>
-          <p class="tele-sub">Üç dilde toplam ustalaşılan kartlar</p>
+          <p class="tele-sub" id="tele-due-info">Tekrar zamanı gelen: 0 kelime</p>
         </div>
         <div class="tele-card">
-          <span class="tele-kicker">EN YÜKSEK KOMBO</span>
-          <div class="tele-big" id="tele-best-streak">0x</div>
-          <p class="tele-sub">Tek oturumda kırılmayan doğru serisi</p>
+          <span class="tele-kicker">GÜNLÜK SERİ & KOMBO</span>
+          <div class="tele-big" id="tele-best-streak">1 GÜN · 0x</div>
+          <p class="tele-sub" id="tele-seals">Kazanılan CEFR Mührü: 0 / 18</p>
         </div>
         <div class="tele-card">
           <span class="tele-kicker">TOPLAM XP</span>
           <div class="tele-big" id="tele-xp">0</div>
-          <p class="tele-sub">Tarayıcında yerel olarak saklanır</p>
+          <p class="tele-sub" id="tele-today-xp">Bugün kazanılan: 0 XP</p>
         </div>
+      </div>
+
+      <!-- Daily Quests Strip (Duolingo Habit Loop, 0 Paywalls) -->
+      <div class="quests-strip">
+        <div class="quests-head">
+          <span class="micro-tag">GÜNLÜK GÖREVLER · TAMAMLA & BONUS XP KAP</span>
+          <button class="arena-btn-outline small" id="open-vault-inline">KELİME KASAMI AÇ (360) →</button>
+        </div>
+        <div class="quests-grid" id="quests-grid"></div>
       </div>
     </section>
 
@@ -476,9 +514,12 @@
         <button class="mode-tab" data-mode="cipher">04 HARF</button>
         <button class="mode-tab" data-mode="sentence">05 CÜMLE</button>
         <button class="mode-tab" data-mode="rain">06 YAĞMUR</button>
+        <button class="mode-tab" data-mode="listen">07 DİNLE</button>
+        <button class="mode-tab" data-mode="boss">08 BOSS</button>
       </div>
 
       <div class="arena-hud">
+        <button class="hud-chip hud-toggle" id="arena-due-toggle" title="SM-2 tekrar zamanı gelen kelimeler"><span>SM-2</span><strong id="arena-due-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Yanlış yaptığın kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-dir-toggle" title="Soru yönünü çevir"><strong id="arena-dir-label">DİL→TR</strong></button>
         <button class="hud-chip hud-toggle" id="arena-rate-toggle" title="Telaffuz hızını değiştir"><strong id="arena-rate-label">1.0x</strong></button>
@@ -494,6 +535,35 @@
     <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
     <div id="callout-toast" class="callout-toast" aria-live="polite"></div>
   </section>
+
+  <!-- PERSONAL WORD VAULT & BACKUP MODAL -->
+  <div class="search-modal" id="vault-modal" aria-hidden="true">
+    <div class="search-box vault-box">
+      <div class="search-top">
+        <span class="micro-tag">KELİME KASAM // SM-2 DURUMU & YEDEKLEME</span>
+        <div class="vault-io">
+          <button class="close-btn" id="vault-export">↓ JSON YEDEKLE</button>
+          <button class="close-btn" id="vault-import-btn">↑ YEDEK YÜKLE</button>
+          <input type="file" id="vault-import-file" accept=".json" hidden />
+          <button class="close-btn" id="vault-close">ESC ✕</button>
+        </div>
+      </div>
+      <div class="search-filters" id="vault-lang-filters">
+        <button class="filter-chip active" data-vlang="all">TÜM DİLLER</button>
+        <button class="filter-chip" data-vlang="de">DEUTSCH</button>
+        <button class="filter-chip" data-vlang="en">ENGLISH</button>
+        <button class="filter-chip" data-vlang="ru">РУССКИЙ</button>
+      </div>
+      <div class="search-filters" id="vault-status-filters">
+        <button class="filter-chip active" data-vstatus="all">HEPSİ</button>
+        <button class="filter-chip" data-vstatus="weak">ZAYIF</button>
+        <button class="filter-chip" data-vstatus="learning">ÖĞRENİLİYOR</button>
+        <button class="filter-chip" data-vstatus="mastered">USTA</button>
+        <button class="filter-chip" data-vstatus="new">YENİ</button>
+      </div>
+      <div class="search-results vault-results" id="vault-results"></div>
+    </div>
+  </div>
 
   <script type="module" src="./js/app.js"></script>
 </body>

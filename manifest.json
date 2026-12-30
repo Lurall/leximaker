@@ -1,0 +1,10 @@
+{
+  "name": "LEXIMAKER — Kinetic Language Arena",
+  "short_name": "LEXIMAKER",
+  "description": "Almanca, İngilizce ve Rusça A1–C2 SM-2 aralıklı tekrar ve 8 mini oyunlu karanlık sinematik dil arenası.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#060608",
+  "theme_color": "#060608",
+  "lang": "tr"
+}

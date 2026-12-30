@@ -5,6 +5,15 @@ import { RU_DATA } from '../data/ru.js';
 import { sfx } from './audio.js';
 import { initFeatherCanvas, initPanelCanvases, FXBurst, setBackgroundPaused } from './shaders.js';
 import { GameController } from './games.js';
+import {
+  normalizeState,
+  reviewSM2,
+  getDueWords,
+  getWordStatus,
+  evaluateQuests,
+  formatWordHTML,
+  createDefaultState,
+} from './srs.js';
 
 const LANGS = { de: DE_DATA, en: EN_DATA, ru: RU_DATA };
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -38,24 +47,16 @@ let currentLang = 'de';
 let currentLevel = 'A1';
 let currentMode = 'book';
 let currentDirection = 'target-to-tr';
-let weakOnlyMode = false;
+let deckFilter = 'level'; // 'level' | 'weak' | 'due'
 let sessionStreak = 0;
 let sessionXp = 0;
 
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        xp: parsed.xp || 0,
-        bestStreak: parsed.bestStreak || 0,
-        learned: Array.isArray(parsed.learned) ? parsed.learned : [],
-        weak: Array.isArray(parsed.weak) ? parsed.weak : [],
-      };
-    }
+    if (raw) return normalizeState(JSON.parse(raw));
   } catch (_) {}
-  return { xp: 0, bestStreak: 0, learned: [], weak: [] };
+  return createDefaultState();
 }
 
 function saveState() {
@@ -303,13 +304,15 @@ function updateTelemetryUI() {
   const teleRank = document.getElementById('tele-rank');
   const teleNext = document.getElementById('tele-next-rank');
   const teleLearned = document.getElementById('tele-learned');
+  const teleDue = document.getElementById('tele-due-info');
   const teleStreak = document.getElementById('tele-best-streak');
+  const teleSeals = document.getElementById('tele-seals');
   const teleXp = document.getElementById('tele-xp');
+  const teleTodayXp = document.getElementById('tele-today-xp');
 
-  const totalWords = Object.values(LANGS).reduce(
-    (sum, l) => sum + LEVELS.reduce((s, lv) => s + (l.levels[lv]?.length || 0), 0),
-    0
-  );
+  const allWords = Object.values(LANGS).flatMap((l) => LEVELS.flatMap((lv) => l.levels[lv] || []));
+  const dueTotal = getDueWords(state, allWords).length;
+  const sealsCount = Object.keys(state.bossSeals || {}).length;
 
   if (teleRank) {
     teleRank.textContent = current.name;
@@ -320,9 +323,46 @@ function updateTelemetryUI() {
       ? `Sonraki rank: ${next.name} (${next.xp - state.xp} XP kaldı)`
       : 'Zirvedesin — Maksimum Rank!';
   }
-  if (teleLearned) teleLearned.textContent = `${state.learned.length} / ${totalWords}`;
-  if (teleStreak) teleStreak.textContent = `${state.bestStreak}x`;
+  if (teleLearned) teleLearned.textContent = `${state.learned.length} / ${allWords.length}`;
+  if (teleDue) teleDue.textContent = `SM-2 tekrar zamanı gelen: ${dueTotal} kelime`;
+  if (teleStreak) teleStreak.textContent = `${state.daily.streakDays || 1} GÜN · ${state.bestStreak}x`;
+  if (teleSeals) teleSeals.textContent = `Kazanılan CEFR Mührü: ${sealsCount} / 18`;
   if (teleXp) teleXp.textContent = String(state.xp);
+  if (teleTodayXp) teleTodayXp.textContent = `Bugün kazanılan: +${state.daily.todayXp || 0} XP`;
+
+  // Update Daily Quests UI
+  const qGrid = document.getElementById('quests-grid');
+  if (qGrid) {
+    const { quests } = evaluateQuests(state);
+    qGrid.innerHTML = quests
+      .map((q) => {
+        const done = q.progress >= q.target;
+        const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+        return `
+          <div class="quest-card ${done ? 'is-done' : ''}">
+            <div class="quest-top">
+              <strong>${q.title}</strong>
+              <span class="quest-reward">${done ? '✓ ALINDI' : `+${q.rewardXp} XP`}</span>
+            </div>
+            <div class="quest-bar"><i style="width:${pct}%"></i></div>
+            <span class="micro-tag">${q.progress} / ${q.target}</span>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // Mark earned Boss Seals on Curtain Panel pills
+  Object.keys(LANGS).forEach((code) => {
+    LEVELS.forEach((lv) => {
+      const pill = document.querySelector(`[data-open-game="${code}:${lv}:book"]`);
+      if (pill) {
+        const sealed = Boolean(state.bossSeals?.[`${code}:${lv}`]);
+        pill.classList.toggle('is-sealed', sealed);
+        pill.textContent = sealed ? `${lv} 👑` : lv;
+      }
+    });
+  });
 
   // Per-language mastery bars
   Object.entries(LANGS).forEach(([code, data]) => {
@@ -358,23 +398,32 @@ let refreshDrumFn = null;
 const gameCtrl = new GameController(arenaStage, {
   isLearned: (id) => state.learned.includes(id),
   getDirection: () => currentDirection,
+  getState: () => state,
   callout: (msg) => showCallout(msg),
-  onReward: (xp, wordId, x, y) => {
+  onReward: (xp, wordId, x, y, quality = 4) => {
     const prevRank = getRankInfo(state.xp).current.name;
     sessionStreak++;
     const bonus = sessionStreak >= 5 ? 15 : sessionStreak >= 3 ? 5 : 0;
     const totalGain = xp + bonus;
     sessionXp += totalGain;
     state.xp += totalGain;
+    state.daily.todayXp = (state.daily.todayXp || 0) + totalGain;
+    state.daily.todayWords = (state.daily.todayWords || 0) + 1;
+    if (sessionStreak > (state.daily.todayBestCombo || 0)) state.daily.todayBestCombo = sessionStreak;
+    if (!state.daily.todayModes.includes(currentMode)) state.daily.todayModes.push(currentMode);
     if (sessionStreak > state.bestStreak) state.bestStreak = sessionStreak;
+
     if (wordId) {
+      reviewSM2(state, wordId, quality);
       if (!state.learned.includes(wordId)) state.learned.push(wordId);
       const wIdx = state.weak.indexOf(wordId);
       if (wIdx !== -1) state.weak.splice(wIdx, 1);
     }
+
+    const { newlyCompleted } = evaluateQuests(state);
     saveState();
     updateTelemetryUI();
-    updateWeakBadge();
+    updateDeckBadges();
     refreshDrumFn?.();
 
     document.getElementById('arena-streak').textContent = `${sessionStreak}x`;
@@ -387,7 +436,10 @@ const gameCtrl = new GameController(arenaStage, {
     const newRank = getRankInfo(state.xp).current.name;
     if (newRank !== prevRank) {
       sfx.fanfare();
-      showCallout(`RANK ATLADIN · ${newRank}!`);
+      showCallout(`RANK ATLADIN · ${newRank}!`, 2400);
+    } else if (newlyCompleted.length) {
+      sfx.fanfare();
+      showCallout(`GÖREV TAMAMLANDI: ${newlyCompleted[0].title} (+${newlyCompleted[0].rewardXp} XP)`, 2600);
     } else if (sessionStreak === 5) {
       showCallout('ACE KOMBO · 5x SERİ!');
     } else if (sessionStreak === 10) {
@@ -397,18 +449,30 @@ const gameCtrl = new GameController(arenaStage, {
   onMiss: (wordId) => {
     sessionStreak = 0;
     document.getElementById('arena-streak').textContent = '0x';
-    if (wordId && !state.weak.includes(wordId)) {
-      state.weak.push(wordId);
+    if (wordId) {
+      reviewSM2(state, wordId, 1);
+      if (!state.weak.includes(wordId)) state.weak.push(wordId);
       saveState();
-      updateWeakBadge();
+      updateDeckBadges();
     }
     sfx.error();
     arenaStage.classList.add('shake');
     setTimeout(() => arenaStage.classList.remove('shake'), 320);
   },
+  onBossPass: (langCode, level, pct) => {
+    const key = `${langCode}:${level}`;
+    const prev = state.bossSeals[key];
+    state.bossSeals[key] = { bestPct: Math.max(prev?.bestPct || 0, pct), passedAt: Date.now() };
+    state.xp += 150;
+    state.daily.todayXp = (state.daily.todayXp || 0) + 150;
+    saveState();
+    updateTelemetryUI();
+    fx.spawn(window.innerWidth / 2, window.innerHeight / 2, '#FEF08A', 64);
+  },
   onNextLevel: () => {
-    weakOnlyMode = false;
+    deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
     const idx = LEVELS.indexOf(currentLevel);
     const nextLvl = LEVELS[(idx + 1) % LEVELS.length];
     currentLevel = nextLvl;
@@ -419,22 +483,39 @@ const gameCtrl = new GameController(arenaStage, {
   },
 });
 
-function getWeakWordsForLang(langCode) {
+function getAllWordsForLang(langCode) {
   const data = LANGS[langCode];
   if (!data) return [];
-  const all = LEVELS.flatMap((lv) => data.levels[lv] || []);
-  return all.filter((w) => state.weak.includes(w.id));
+  return LEVELS.flatMap((lv) => data.levels[lv] || []);
 }
 
-function updateWeakBadge() {
-  const el = document.getElementById('arena-weak-count');
-  if (el) el.textContent = String(getWeakWordsForLang(currentLang).length);
+function getWeakWordsForLang(langCode) {
+  return getAllWordsForLang(langCode).filter((w) => state.weak.includes(w.id));
+}
+
+function getDueWordsForLang(langCode) {
+  return getDueWords(state, getAllWordsForLang(langCode));
+}
+
+function updateDeckBadges() {
+  const wEl = document.getElementById('arena-weak-count');
+  const dEl = document.getElementById('arena-due-count');
+  if (wEl) wEl.textContent = String(getWeakWordsForLang(currentLang).length);
+  if (dEl) dEl.textContent = String(getDueWordsForLang(currentLang).length);
 }
 
 function launchActiveGame() {
-  updateWeakBadge();
-  const custom = weakOnlyMode ? getWeakWordsForLang(currentLang) : null;
-  gameCtrl.launch(currentMode, LANGS[currentLang], weakOnlyMode ? 'ZAYIF' : currentLevel, custom);
+  updateDeckBadges();
+  let custom = null;
+  let label = currentLevel;
+  if (deckFilter === 'weak') {
+    custom = getWeakWordsForLang(currentLang);
+    label = 'ZAYIF';
+  } else if (deckFilter === 'due') {
+    custom = getDueWordsForLang(currentLang);
+    label = 'SM-2 TEKRAR';
+  }
+  gameCtrl.launch(currentMode, LANGS[currentLang], label, custom);
 }
 
 // 3D Magnetic Spotlight Tilt on Bento & Telemetry Cards (0% idle cost)
@@ -568,13 +649,13 @@ function renderSearchResults() {
         <div class="srow-left">
           <span class="srow-badge" style="border-color:${lang.accent};color:${lang.accent}">${code.toUpperCase()} · ${lvl}</span>
           <div>
-            <strong>${w.word}</strong>
+            <strong>${formatWordHTML(w.word, code)}</strong>
             ${w.translit ? `<small class="srow-translit">(${w.translit})</small>` : ''}
             <span class="srow-tr">— ${w.tr}</span>
           </div>
         </div>
         <div class="srow-actions">
-          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}">🔊</button>
+          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">🔊</button>
           <span class="srow-go">OYNA →</span>
         </div>
       </div>
@@ -584,14 +665,94 @@ function renderSearchResults() {
 }
 
 // =========================================================================
+// PERSONAL WORD VAULT MODAL (360 words + SM-2 status + JSON Export/Import)
+// =========================================================================
+const vaultModal = document.getElementById('vault-modal');
+const vaultResults = document.getElementById('vault-results');
+let vaultLang = 'all';
+let vaultStatus = 'all';
+
+function openVault() {
+  closeMenu();
+  closeSearch();
+  vaultModal?.classList.add('is-open');
+  vaultModal?.setAttribute('aria-hidden', 'false');
+  sfx.click();
+  renderVault();
+}
+
+function closeVault() {
+  vaultModal?.classList.remove('is-open');
+  vaultModal?.setAttribute('aria-hidden', 'true');
+}
+
+function renderVault() {
+  if (!vaultResults) return;
+  const rows = [];
+  for (const [code, lang] of Object.entries(LANGS)) {
+    if (vaultLang !== 'all' && vaultLang !== code) continue;
+    for (const lvl of LEVELS) {
+      for (const w of lang.levels[lvl] || []) {
+        const st = getWordStatus(state, w.id);
+        if (vaultStatus !== 'all' && vaultStatus !== st.key) continue;
+        rows.push({ code, lang, lvl, w, st });
+      }
+    }
+  }
+  if (!rows.length) {
+    vaultResults.innerHTML = `<div class="search-empty">Bu filtrede kelime yok.</div>`;
+    return;
+  }
+  vaultResults.innerHTML = rows
+    .slice(0, 140)
+    .map(
+      ({ code, lang, lvl, w, st }) => `
+      <div class="search-row" data-sjump="${code}:${lvl}">
+        <div class="srow-left">
+          <span class="srow-badge" style="border-color:${lang.accent};color:${lang.accent}">${code.toUpperCase()} · ${lvl}</span>
+          <span class="status-pill st-${st.key}">${st.label}</span>
+          <div>
+            <strong>${formatWordHTML(w.word, code)}</strong>
+            ${w.translit ? `<small class="srow-translit">(${w.translit})</small>` : ''}
+            <span class="srow-tr">— ${w.tr}</span>
+          </div>
+        </div>
+        <div class="srow-actions">
+          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">🔊</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function initScrollProgress() {
+  const bar = document.getElementById('scroll-progress');
+  if (!bar) return;
+  window.addEventListener(
+    'scroll',
+    () => {
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      bar.style.transform = `scaleX(${Math.min(1, window.scrollY / max)})`;
+    },
+    { passive: true }
+  );
+}
+
+// =========================================================================
 // BOOTSTRAP & EVENT WIRING
 // =========================================================================
 function boot() {
   runPreloader();
   initMagneticCursor();
   initMagneticCards();
+  initScrollProgress();
   initFPSMeter();
   sfx.onVoiceWarning = (msg) => showCallout(msg, 3800);
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
   initFeatherCanvas(document.getElementById('hero-canvas'), { blades: 14, accentRGB: '245, 158, 11' });
   initFeatherCanvas(document.getElementById('footer-canvas'), { blades: 10, accentRGB: '56, 189, 248' });
   initPanelCanvases();
@@ -602,6 +763,9 @@ function boot() {
   menuTrigger.addEventListener('click', toggleMenu);
   document.getElementById('search-trigger').addEventListener('click', openSearch);
   document.getElementById('search-close').addEventListener('click', closeSearch);
+  document.getElementById('vault-trigger')?.addEventListener('click', openVault);
+  document.getElementById('open-vault-inline')?.addEventListener('click', openVault);
+  document.getElementById('vault-close')?.addEventListener('click', closeVault);
   document.getElementById('rank-pill').addEventListener('click', () => {
     sfx.click();
     document.getElementById('telemetry').scrollIntoView({ behavior: 'smooth' });
@@ -651,10 +815,7 @@ function boot() {
   });
   document.getElementById('menu-reset-progress').addEventListener('click', () => {
     if (confirm('Tüm XP, rank ve öğrenilen kelime ilerlemeni sıfırlamak istiyor musun?')) {
-      state.xp = 0;
-      state.bestStreak = 0;
-      state.learned = [];
-      state.weak = [];
+      Object.assign(state, createDefaultState());
       saveState();
       updateTelemetryUI();
       refreshDrumFn?.();
@@ -667,7 +828,7 @@ function boot() {
   document.getElementById('footer-random-portal').addEventListener('click', () => {
     const rLang = ['de', 'en', 'ru'][Math.floor(Math.random() * 3)];
     const rLvl = LEVELS[Math.floor(Math.random() * LEVELS.length)];
-    const rMode = ['book', 'match', 'blitz', 'cipher', 'sentence', 'rain'][Math.floor(Math.random() * 6)];
+    const rMode = ['book', 'match', 'blitz', 'cipher', 'sentence', 'rain', 'listen', 'boss'][Math.floor(Math.random() * 8)];
     openArena(rLang, rLvl, rMode);
   });
 
@@ -681,8 +842,9 @@ function boot() {
   });
   document.getElementById('arena-level-select').addEventListener('change', (e) => {
     currentLevel = e.target.value;
-    weakOnlyMode = false;
+    deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
     sfx.click();
     launchActiveGame();
   });
@@ -694,14 +856,27 @@ function boot() {
     sfx.click();
     launchActiveGame();
   });
+  document.getElementById('arena-due-toggle').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    if (deckFilter !== 'due' && getDueWordsForLang(currentLang).length === 0) {
+      showCallout('BU DİLDE TEKRAR ZAMANI GELEN KELİME YOK!', 2200);
+      return;
+    }
+    deckFilter = deckFilter === 'due' ? 'level' : 'due';
+    btn.classList.toggle('is-active', deckFilter === 'due');
+    document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    sfx.click();
+    launchActiveGame();
+  });
   document.getElementById('arena-weak-toggle').addEventListener('click', (e) => {
     const btn = e.currentTarget;
-    if (!weakOnlyMode && getWeakWordsForLang(currentLang).length === 0) {
+    if (deckFilter !== 'weak' && getWeakWordsForLang(currentLang).length === 0) {
       showCallout('BU DİLDE HENÜZ ZAYIF KELİME YOK!', 2200);
       return;
     }
-    weakOnlyMode = !weakOnlyMode;
-    btn.classList.toggle('is-active', weakOnlyMode);
+    deckFilter = deckFilter === 'weak' ? 'level' : 'weak';
+    btn.classList.toggle('is-active', deckFilter === 'weak');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
     sfx.click();
     launchActiveGame();
   });
@@ -732,7 +907,7 @@ function boot() {
     const spk = e.target.closest('.srow-speak');
     if (spk) {
       e.stopPropagation();
-      sfx.speak(decodeURIComponent(spk.dataset.speak), spk.dataset.slang);
+      sfx.speak(decodeURIComponent(spk.dataset.speak), spk.dataset.slang, spk.dataset.wid);
       return;
     }
     const row = e.target.closest('.search-row');
@@ -742,10 +917,74 @@ function boot() {
     }
   });
 
+  // Word Vault filters & JSON Export/Import
+  document.getElementById('vault-lang-filters')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-vlang]');
+    if (!chip) return;
+    document.querySelectorAll('[data-vlang]').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+    vaultLang = chip.dataset.vlang;
+    sfx.tick(600);
+    renderVault();
+  });
+  document.getElementById('vault-status-filters')?.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-vstatus]');
+    if (!chip) return;
+    document.querySelectorAll('[data-vstatus]').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+    vaultStatus = chip.dataset.vstatus;
+    sfx.tick(600);
+    renderVault();
+  });
+  vaultResults?.addEventListener('click', (e) => {
+    const spk = e.target.closest('.srow-speak');
+    if (spk) {
+      e.stopPropagation();
+      sfx.speak(decodeURIComponent(spk.dataset.speak), spk.dataset.slang, spk.dataset.wid);
+      return;
+    }
+    const row = e.target.closest('.search-row');
+    if (row) {
+      closeVault();
+      const [code, lvl] = row.dataset.sjump.split(':');
+      openArena(code, lvl, 'book');
+    }
+  });
+  document.getElementById('vault-export')?.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `leximaker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    showCallout('YEDEK İNDİRİLDİ!', 2000);
+  });
+  const importInput = document.getElementById('vault-import-file');
+  document.getElementById('vault-import-btn')?.addEventListener('click', () => importInput?.click());
+  importInput?.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        Object.assign(state, normalizeState(parsed));
+        saveState();
+        updateTelemetryUI();
+        refreshDrumFn?.();
+        renderVault();
+        showCallout('YEDEK GERİ YÜKLENDİ!', 2200);
+      } catch (_) {
+        showCallout('GEÇERSİZ YEDEK DOSYASI', 2200);
+      }
+    };
+    reader.readAsText(file);
+  });
+
   // Global ESC key
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (searchModal.classList.contains('is-open')) closeSearch();
+      if (vaultModal?.classList.contains('is-open')) closeVault();
+      else if (searchModal.classList.contains('is-open')) closeSearch();
       else if (overlayMenu.classList.contains('is-open')) closeMenu();
       else if (arenaModal.classList.contains('is-open')) closeArena();
     }
