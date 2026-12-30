@@ -508,7 +508,12 @@ function launchActiveGame() {
   updateDeckBadges();
   let custom = null;
   let label = currentLevel;
-  if (deckFilter === 'weak') {
+  // Boss Exam always evaluates a real CEFR level (A1..C2)
+  if (currentMode === 'boss') {
+    deckFilter = 'level';
+    document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+  } else if (deckFilter === 'weak') {
     custom = getWeakWordsForLang(currentLang);
     label = 'ZAYIF';
   } else if (deckFilter === 'due') {

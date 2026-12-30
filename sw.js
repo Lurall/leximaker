@@ -26,7 +26,7 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || e.request.headers.has('range')) return;
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;

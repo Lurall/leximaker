@@ -225,6 +225,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         document.getElementById('book-flip-btn')?.click();
@@ -503,6 +504,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
       }
@@ -706,11 +708,24 @@ export class GameController {
       const distractors = shuffle(poolAll.filter((w) => w.id !== item.id)).slice(0, 3);
       const options = shuffle([item, ...distractors]);
 
-      const stem = (item.bare || item.word).slice(0, Math.max(4, Math.floor((item.bare || item.word).length * 0.72)));
-      const re = new RegExp(`(${escapeRegex(stem)}[^\\s.,!?"]*)`, 'i');
-      const maskedEx = re.test(item.ex)
-        ? escapeHtml(item.ex).replace(re, '<span class="cloze-blank" id="cloze-blank">______</span>')
-        : `${escapeHtml(item.ex)} <span class="cloze-blank" id="cloze-blank">[ ${escapeHtml(item.tr)} ]</span>`;
+      const bareClean = (item.bare || item.word).trim();
+      const tryLengths = [
+        Math.max(4, Math.floor(bareClean.length * 0.72)),
+        Math.max(3, Math.floor(bareClean.length * 0.5)),
+        3,
+      ];
+      let maskedEx = null;
+      for (const len of tryLengths) {
+        const stem = bareClean.slice(0, len);
+        const re = new RegExp(`(${escapeRegex(stem)}[^\\s.,!?"]*)`, 'i');
+        if (re.test(item.ex)) {
+          maskedEx = escapeHtml(item.ex).replace(re, '<span class="cloze-blank" id="cloze-blank">______</span>');
+          break;
+        }
+      }
+      if (!maskedEx) {
+        maskedEx = `${escapeHtml(item.ex)} <span class="cloze-blank" id="cloze-blank">______</span>`;
+      }
 
       this.stage.innerHTML = `
         <div class="sentence-arena">
@@ -1034,6 +1049,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         document.getElementById('listen-play-btn')?.click();
