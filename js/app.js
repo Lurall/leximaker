@@ -341,13 +341,13 @@ const arenaModal = document.getElementById('arena-modal');
 const arenaStage = document.getElementById('arena-stage');
 let calloutTimer = 0;
 
-function showCallout(msg) {
+function showCallout(msg, duration = 1500) {
   const el = document.getElementById('callout-toast');
   if (!el) return;
   el.textContent = msg;
   el.classList.add('show');
   clearTimeout(calloutTimer);
-  calloutTimer = setTimeout(() => el.classList.remove('show'), 1400);
+  calloutTimer = setTimeout(() => el.classList.remove('show'), duration);
 }
 
 let refreshDrumFn = null;
@@ -538,6 +538,7 @@ function boot() {
   runPreloader();
   initMagneticCursor();
   initFPSMeter();
+  sfx.onVoiceWarning = (msg) => showCallout(msg, 3800);
   initFeatherCanvas(document.getElementById('hero-canvas'), { blades: 14, accentRGB: '245, 158, 11' });
   initFeatherCanvas(document.getElementById('footer-canvas'), { blades: 10, accentRGB: '56, 189, 248' });
   initPanelCanvases();

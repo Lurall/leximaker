@@ -5,6 +5,53 @@ class SoundEngine {
   constructor() {
     this.enabled = true;
     this.ctx = null;
+    this.voices = [];
+    this.onVoiceWarning = null;
+    this._initVoices();
+  }
+
+  _initVoices() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const load = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list && list.length) this.voices = list;
+    };
+    load();
+    window.speechSynthesis.addEventListener?.('voiceschanged', load);
+    window.speechSynthesis.onvoiceschanged = load;
+  }
+
+  _pickBestVoice(lang) {
+    if (!this.voices.length && 'speechSynthesis' in window) {
+      this.voices = window.speechSynthesis.getVoices() || [];
+    }
+    const targetFull = lang.toLowerCase(); // e.g. de-de, en-us, ru-ru
+    const targetShort = targetFull.slice(0, 2); // de, en, ru
+
+    const candidates = this.voices.filter((v) => {
+      const vl = (v.lang || '').toLowerCase().replace('_', '-');
+      return vl === targetFull || vl.startsWith(targetShort + '-');
+    });
+
+    if (!candidates.length) return null;
+
+    // Score voices: prefer Google / Microsoft Natural / Online native voices over robotic local SAPI
+    const score = (v) => {
+      const name = (v.name || '').toLowerCase();
+      const vl = (v.lang || '').toLowerCase().replace('_', '-');
+      let s = 0;
+      if (vl === targetFull) s += 30;
+      if (name.includes('natural')) s += 50;
+      if (name.includes('google')) s += 45;
+      if (name.includes('online')) s += 35;
+      if (name.includes('neural')) s += 40;
+      if (name.includes('microsoft')) s += 10;
+      if (v.localService === false) s += 15;
+      return s;
+    };
+
+    candidates.sort((a, b) => score(b) - score(a));
+    return candidates[0];
   }
 
   _ensureCtx() {
@@ -193,20 +240,40 @@ class SoundEngine {
     noise.start(now);
   }
 
-  // Real browser TTS pronunciation (de-DE, en-US, ru-RU)
+  // Real browser TTS pronunciation (de-DE, en-US, ru-RU) with native voice scoring
+  // Avoids falling back to Turkish system voice when a target language pack is missing.
   speak(text, lang = 'en-US') {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window)) return false;
     try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = lang;
-      utter.rate = 0.92;
-      const voices = window.speechSynthesis.getVoices();
-      const match = voices.find(v => v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
-      if (match) utter.voice = match;
-      window.speechSynthesis.speak(utter);
+      const voice = this._pickBestVoice(lang);
+      if (!voice) {
+        const langNames = { de: 'Almanca', en: 'İngilizce', ru: 'Rusça' };
+        const label = langNames[lang.slice(0, 2)] || lang;
+        this.onVoiceWarning?.(
+          `Tarayıcıda ${label} ses paketi yok — yanlış telaffuz olmaması için okunmadı (Chrome/Edge doğal sesleri gerekir).`
+        );
+        return false;
+      }
+
+      const doSpeak = () => {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.voice = voice;
+        utter.lang = voice.lang || lang;
+        utter.rate = 0.88;
+        utter.pitch = 1.0;
+        window.speechSynthesis.speak(utter);
+      };
+
+      // Chromium bug workaround: cancel() immediately before speak() can drop utter.voice
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        setTimeout(doSpeak, 60);
+      } else {
+        doSpeak();
+      }
+      return true;
     } catch (_) {
-      // gracefully ignore if browser blocks TTS
+      return false;
     }
   }
 }
