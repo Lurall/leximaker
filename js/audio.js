@@ -6,8 +6,21 @@ class SoundEngine {
     this.enabled = true;
     this.ctx = null;
     this.voices = [];
+    this.rate = 0.88;
     this.onVoiceWarning = null;
     this._initVoices();
+  }
+
+  toggleRate() {
+    this.rate = this.rate < 0.8 ? 0.92 : 0.72;
+    this.tick(this.rate < 0.8 ? 480 : 720);
+    return this.rate;
+  }
+
+  getVoiceLabel(lang) {
+    const v = this._pickBestVoice(lang);
+    if (!v) return 'Ses Yok';
+    return v.name.replace(/Microsoft |Google |Online \(Natural\) - /gi, '').slice(0, 18);
   }
 
   _initVoices() {
@@ -240,6 +253,28 @@ class SoundEngine {
     noise.start(now);
   }
 
+  // Arcade laser zap for Word Rain minigame
+  laser() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(920, now);
+    osc.frequency.exponentialRampToValueAtTime(180, now + 0.11);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    gain.gain.setValueAtTime(0.09, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
   // Real browser TTS pronunciation (de-DE, en-US, ru-RU) with native voice scoring
   // Avoids falling back to Turkish system voice when a target language pack is missing.
   speak(text, lang = 'en-US') {
@@ -259,7 +294,7 @@ class SoundEngine {
         const utter = new SpeechSynthesisUtterance(text);
         utter.voice = voice;
         utter.lang = voice.lang || lang;
-        utter.rate = 0.88;
+        utter.rate = this.rate;
         utter.pitch = 1.0;
         window.speechSynthesis.speak(utter);
       };

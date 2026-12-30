@@ -37,6 +37,8 @@ const state = loadState();
 let currentLang = 'de';
 let currentLevel = 'A1';
 let currentMode = 'book';
+let currentDirection = 'target-to-tr';
+let weakOnlyMode = false;
 let sessionStreak = 0;
 let sessionXp = 0;
 
@@ -49,10 +51,11 @@ function loadState() {
         xp: parsed.xp || 0,
         bestStreak: parsed.bestStreak || 0,
         learned: Array.isArray(parsed.learned) ? parsed.learned : [],
+        weak: Array.isArray(parsed.weak) ? parsed.weak : [],
       };
     }
   } catch (_) {}
-  return { xp: 0, bestStreak: 0, learned: [] };
+  return { xp: 0, bestStreak: 0, learned: [], weak: [] };
 }
 
 function saveState() {
@@ -354,6 +357,7 @@ let refreshDrumFn = null;
 
 const gameCtrl = new GameController(arenaStage, {
   isLearned: (id) => state.learned.includes(id),
+  getDirection: () => currentDirection,
   callout: (msg) => showCallout(msg),
   onReward: (xp, wordId, x, y) => {
     const prevRank = getRankInfo(state.xp).current.name;
@@ -363,11 +367,14 @@ const gameCtrl = new GameController(arenaStage, {
     sessionXp += totalGain;
     state.xp += totalGain;
     if (sessionStreak > state.bestStreak) state.bestStreak = sessionStreak;
-    if (wordId && !state.learned.includes(wordId)) {
-      state.learned.push(wordId);
+    if (wordId) {
+      if (!state.learned.includes(wordId)) state.learned.push(wordId);
+      const wIdx = state.weak.indexOf(wordId);
+      if (wIdx !== -1) state.weak.splice(wIdx, 1);
     }
     saveState();
     updateTelemetryUI();
+    updateWeakBadge();
     refreshDrumFn?.();
 
     document.getElementById('arena-streak').textContent = `${sessionStreak}x`;
@@ -387,23 +394,68 @@ const gameCtrl = new GameController(arenaStage, {
       showCallout('DURDURULAMAZ · 10x SERİ!');
     }
   },
-  onMiss: () => {
+  onMiss: (wordId) => {
     sessionStreak = 0;
     document.getElementById('arena-streak').textContent = '0x';
+    if (wordId && !state.weak.includes(wordId)) {
+      state.weak.push(wordId);
+      saveState();
+      updateWeakBadge();
+    }
     sfx.error();
     arenaStage.classList.add('shake');
     setTimeout(() => arenaStage.classList.remove('shake'), 320);
   },
   onNextLevel: () => {
+    weakOnlyMode = false;
+    document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     const idx = LEVELS.indexOf(currentLevel);
     const nextLvl = LEVELS[(idx + 1) % LEVELS.length];
     currentLevel = nextLvl;
     document.getElementById('arena-level-select').value = currentLevel;
     playMaskTransition(`${LANGS[currentLang].native} // ${currentLevel}`, () => {
-      gameCtrl.launch(currentMode, LANGS[currentLang], currentLevel);
+      launchActiveGame();
     });
   },
 });
+
+function getWeakWordsForLang(langCode) {
+  const data = LANGS[langCode];
+  if (!data) return [];
+  const all = LEVELS.flatMap((lv) => data.levels[lv] || []);
+  return all.filter((w) => state.weak.includes(w.id));
+}
+
+function updateWeakBadge() {
+  const el = document.getElementById('arena-weak-count');
+  if (el) el.textContent = String(getWeakWordsForLang(currentLang).length);
+}
+
+function launchActiveGame() {
+  updateWeakBadge();
+  const custom = weakOnlyMode ? getWeakWordsForLang(currentLang) : null;
+  gameCtrl.launch(currentMode, LANGS[currentLang], weakOnlyMode ? 'ZAYIF' : currentLevel, custom);
+}
+
+// 3D Magnetic Spotlight Tilt on Bento & Telemetry Cards (0% idle cost)
+function initMagneticCards() {
+  if (window.matchMedia('(pointer: coarse)').matches) return;
+  document.querySelectorAll('.bento-card, .tele-card').forEach((card) => {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      const rx = (0.5 - py) * 6;
+      const ry = (px - 0.5) * 6;
+      card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+    card.addEventListener('pointerleave', () => {
+      card.style.transform = '';
+    });
+  });
+}
 
 function setThemeAccent(langCode) {
   const lang = LANGS[langCode];
@@ -432,7 +484,7 @@ function openArena(langCode, level, mode = 'book') {
     arenaModal.classList.add('is-open');
     arenaModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
-    gameCtrl.launch(currentMode, LANGS[currentLang], currentLevel);
+    launchActiveGame();
   });
 }
 
@@ -537,6 +589,7 @@ function renderSearchResults() {
 function boot() {
   runPreloader();
   initMagneticCursor();
+  initMagneticCards();
   initFPSMeter();
   sfx.onVoiceWarning = (msg) => showCallout(msg, 3800);
   initFeatherCanvas(document.getElementById('hero-canvas'), { blades: 14, accentRGB: '245, 158, 11' });
@@ -601,6 +654,7 @@ function boot() {
       state.xp = 0;
       state.bestStreak = 0;
       state.learned = [];
+      state.weak = [];
       saveState();
       updateTelemetryUI();
       refreshDrumFn?.();
@@ -613,7 +667,7 @@ function boot() {
   document.getElementById('footer-random-portal').addEventListener('click', () => {
     const rLang = ['de', 'en', 'ru'][Math.floor(Math.random() * 3)];
     const rLvl = LEVELS[Math.floor(Math.random() * LEVELS.length)];
-    const rMode = ['book', 'match', 'blitz', 'cipher'][Math.floor(Math.random() * 4)];
+    const rMode = ['book', 'match', 'blitz', 'cipher', 'sentence', 'rain'][Math.floor(Math.random() * 6)];
     openArena(rLang, rLvl, rMode);
   });
 
@@ -623,12 +677,14 @@ function boot() {
     currentLang = e.target.value;
     setThemeAccent(currentLang);
     sfx.click();
-    gameCtrl.launch(currentMode, LANGS[currentLang], currentLevel);
+    launchActiveGame();
   });
   document.getElementById('arena-level-select').addEventListener('change', (e) => {
     currentLevel = e.target.value;
+    weakOnlyMode = false;
+    document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     sfx.click();
-    gameCtrl.launch(currentMode, LANGS[currentLang], currentLevel);
+    launchActiveGame();
   });
   document.getElementById('arena-mode-tabs').addEventListener('click', (e) => {
     const tab = e.target.closest('.mode-tab');
@@ -636,7 +692,29 @@ function boot() {
     currentMode = tab.dataset.mode;
     document.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
     sfx.click();
-    gameCtrl.launch(currentMode, LANGS[currentLang], currentLevel);
+    launchActiveGame();
+  });
+  document.getElementById('arena-weak-toggle').addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    if (!weakOnlyMode && getWeakWordsForLang(currentLang).length === 0) {
+      showCallout('BU DİLDE HENÜZ ZAYIF KELİME YOK!', 2200);
+      return;
+    }
+    weakOnlyMode = !weakOnlyMode;
+    btn.classList.toggle('is-active', weakOnlyMode);
+    sfx.click();
+    launchActiveGame();
+  });
+  document.getElementById('arena-dir-toggle').addEventListener('click', () => {
+    currentDirection = currentDirection === 'target-to-tr' ? 'tr-to-target' : 'target-to-tr';
+    document.getElementById('arena-dir-label').textContent =
+      currentDirection === 'target-to-tr' ? 'DİL→TR' : 'TR→DİL';
+    sfx.click();
+    if (currentMode === 'blitz') launchActiveGame();
+  });
+  document.getElementById('arena-rate-toggle').addEventListener('click', () => {
+    const rate = sfx.toggleRate();
+    document.getElementById('arena-rate-label').textContent = rate < 0.8 ? '0.75x' : '1.0x';
   });
 
   // Search modal wiring

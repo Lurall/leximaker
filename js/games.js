@@ -1,8 +1,10 @@
-// 4 Interactive Minigame Engines:
+// 6 Interactive Minigame Engines:
 // 01. 3D Book Page-Curl Flashcard Deck (book)
 // 02. Kinetic Match Matrix (match)
-// 03. Blitz Reflex Duel (blitz)
+// 03. Blitz Reflex Duel (blitz) — supports Target->TR & TR->Target
 // 04. Letter Cipher / Anagram Builder (cipher)
+// 05. Sentence Forge / Contextual Cloze (sentence)
+// 06. Word Rain Arcade Survival (rain)
 
 import { sfx } from './audio.js';
 
@@ -23,10 +25,14 @@ function escapeHtml(str = '') {
     .replaceAll('"', '&quot;');
 }
 
+function escapeRegex(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export class GameController {
   constructor(stageEl, callbacks) {
     this.stage = stageEl;
-    this.cb = callbacks; // { onReward(xp, wordId, x, y), onMiss(), onNextLevel(), isLearned(id), callout(msg) }
+    this.cb = callbacks; // { onReward, onMiss, onNextLevel, isLearned, callout, getDirection }
     this.cleanup = null;
   }
 
@@ -38,45 +44,50 @@ export class GameController {
     this.stage.innerHTML = '';
   }
 
-  launch(mode, langData, level) {
+  launch(mode, langData, level, customWords = null) {
     this.destroy();
-    const words = langData.levels[level] || [];
+    const words = customWords && customWords.length ? customWords : (langData.levels[level] || []);
     if (!words.length) {
-      this.stage.innerHTML = `<div class="empty-msg">Bu seviye için kelime bulunamadı.</div>`;
+      this.stage.innerHTML = `<div class="result-card"><span class="micro-tag">BOŞ DESTE</span><h2>KELİME YOK</h2><p>Bu deste şu an boş. Başka bir seviye seç veya yanlış yaptığın kelimeler burada toplansın.</p></div>`;
       return;
     }
     if (mode === 'book') this._renderBook(langData, level, words);
     else if (mode === 'match') this._renderMatch(langData, level, words);
     else if (mode === 'blitz') this._renderBlitz(langData, level, words);
     else if (mode === 'cipher') this._renderCipher(langData, level, words);
+    else if (mode === 'sentence') this._renderSentence(langData, level, words);
+    else if (mode === 'rain') this._renderRain(langData, level, words);
   }
 
   // =========================================================================
-  // 01. 3D BOOK PAGE-CURL FLASHCARD DECK
+  // 01. 3D BOOK PAGE-CURL FLASHCARD DECK (Upgraded with 3D Page Stack + Auto-TTS)
   // =========================================================================
   _renderBook(langData, level, words) {
     let deck = shuffle(words);
     let idx = 0;
     let flipped = false;
+    let autoSpeak = false;
 
     const renderCard = () => {
       const item = deck[idx];
       const learned = this.cb.isLearned(item.id);
       const progressPct = Math.round(((idx + 1) / deck.length) * 100);
+      const voiceLabel = sfx.getVoiceLabel(langData.speechLang);
 
       this.stage.innerHTML = `
         <div class="book-arena">
           <div class="book-progress-bar"><i style="width:${progressPct}%"></i></div>
           <div class="book-spread ${flipped ? 'is-flipped' : ''}" id="book-spread">
-            <!-- Left Bound Page (Context & Controls) -->
             <div class="book-page book-left">
               <div class="page-head">
                 <span class="micro-tag">${langData.native} · ${level}</span>
                 <span class="micro-tag">${String(idx + 1).padStart(2, '0')} / ${String(deck.length).padStart(2, '0')}</span>
               </div>
               <div class="book-left-body">
-                <span class="cat-badge">${escapeHtml(item.cat || 'Kelime')}</span>
-                ${learned ? '<span class="mastered-badge">✓ USTALAŞILDI</span>' : ''}
+                <div>
+                  <span class="cat-badge">${escapeHtml(item.cat || 'Kelime')}</span>
+                  ${learned ? '<span class="mastered-badge">✓ USTALAŞILDI</span>' : ''}
+                </div>
                 <h3 class="book-prompt-label">SAYFAYI ÇEVİR & ANLAMI GÖR</h3>
                 <p class="book-hint-box">
                   <strong>İpucu / Okunuş:</strong><br/>
@@ -84,17 +95,18 @@ export class GameController {
                   ${escapeHtml(item.hint || 'Kartı çevirmek için tıkla veya SPACE tuşuna bas.')}
                 </p>
                 <div class="book-audio-row">
-                  <button class="arena-btn-outline" id="book-speak">🔊 TELAFUZU DİNLE</button>
+                  <button class="arena-btn-outline" id="book-speak">🔊 DİNLE (${escapeHtml(voiceLabel)})</button>
+                  <button class="arena-btn-outline ${autoSpeak ? 'is-on' : ''}" id="book-autospeak">${autoSpeak ? 'OTO-SES: AÇIK' : 'OTO-SES: KAPALI'}</button>
                   <button class="arena-btn-outline" id="book-shuffle">↻ KARIŞTIR</button>
                 </div>
               </div>
               <div class="page-foot">
-                <span>SPACE: ÇEVİR · ← →: SAYFA</span>
+                <span>SPACE: ÇEVİR · ← →: SAYFA · S: DİNLE</span>
               </div>
             </div>
 
-            <!-- Right 3D Turning Leaf -->
             <div class="book-leaf-slot" id="book-leaf-slot" title="Sayfayı çevirmek için tıkla">
+              <div class="book-page-stack" aria-hidden="true"></div>
               <div class="book-leaf ${flipped ? 'turned' : ''}" id="book-leaf">
                 <div class="leaf-face leaf-front">
                   <div class="leaf-corner-peel"></div>
@@ -109,6 +121,7 @@ export class GameController {
                   <div class="leaf-example">
                     <p class="ex-target">“${escapeHtml(item.ex)}”</p>
                     <p class="ex-tr">${escapeHtml(item.exTr)}</p>
+                    <button class="ex-speak-btn" id="book-speak-ex">🔊 CÜMLEYİ DİNLE</button>
                   </div>
                   <div class="leaf-actions" id="leaf-actions">
                     <button class="btn-retry" id="btn-book-retry">TEKRAR ET</button>
@@ -127,14 +140,14 @@ export class GameController {
         </div>
       `;
 
+      if (autoSpeak) sfx.speak(item.word, langData.speechLang);
+
       const toggleFlip = () => {
         flipped = !flipped;
         sfx.pageFlip();
-        const leaf = document.getElementById('book-leaf');
-        const spread = document.getElementById('book-spread');
+        document.getElementById('book-leaf')?.classList.toggle('turned', flipped);
+        document.getElementById('book-spread')?.classList.toggle('is-flipped', flipped);
         const btn = document.getElementById('book-flip-btn');
-        if (leaf) leaf.classList.toggle('turned', flipped);
-        if (spread) spread.classList.toggle('is-flipped', flipped);
         if (btn) btn.textContent = flipped ? 'ÖN YÜZÜ GÖSTER' : 'SAYFAYI ÇEVİR ↻';
       };
 
@@ -153,7 +166,7 @@ export class GameController {
       };
 
       document.getElementById('book-leaf-slot').addEventListener('click', (e) => {
-        if (e.target.closest('#leaf-actions')) return;
+        if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
         toggleFlip();
       });
       document.getElementById('book-flip-btn').addEventListener('click', toggleFlip);
@@ -163,6 +176,16 @@ export class GameController {
         e.stopPropagation();
         sfx.tick(780);
         sfx.speak(item.word, langData.speechLang);
+      });
+      document.getElementById('book-speak-ex').addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.tick(740);
+        sfx.speak(item.ex, langData.speechLang);
+      });
+      document.getElementById('book-autospeak').addEventListener('click', () => {
+        autoSpeak = !autoSpeak;
+        sfx.click();
+        renderCard();
       });
       document.getElementById('book-shuffle').addEventListener('click', () => {
         sfx.click();
@@ -179,8 +202,7 @@ export class GameController {
       });
       document.getElementById('btn-book-retry').addEventListener('click', (e) => {
         e.stopPropagation();
-        sfx.tick(420);
-        // Push word 3 cards later to review again soon
+        this.cb.onMiss(item.id);
         deck.splice(Math.min(idx + 4, deck.length), 0, item);
         goNext();
       });
@@ -194,6 +216,8 @@ export class GameController {
         document.getElementById('book-next')?.click();
       } else if (e.code === 'ArrowLeft') {
         document.getElementById('book-prev')?.click();
+      } else if (e.key.toLowerCase() === 's') {
+        document.getElementById('book-speak')?.click();
       }
     };
 
@@ -203,7 +227,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 02. KINETIC MATCH MATRIX (Turkish <-> Target Pairs)
+  // 02. KINETIC MATCH MATRIX
   // =========================================================================
   _renderMatch(langData, level, words) {
     let round = 1;
@@ -211,7 +235,8 @@ export class GameController {
 
     const startRound = () => {
       if (timerInt) clearInterval(timerInt);
-      const picked = shuffle(words).slice(0, 6);
+      const pairCount = Math.min(6, words.length);
+      const picked = shuffle(words).slice(0, pairCount);
       const cards = shuffle([
         ...picked.map((w) => ({
           uid: w.id + '-src',
@@ -239,7 +264,7 @@ export class GameController {
           <div class="match-meta">
             <span class="micro-tag">TUR ${round} · ${langData.native} ${level}</span>
             <span class="match-timer" id="match-timer">00.0s</span>
-            <span class="micro-tag" id="match-left">6 ÇİFT KALDI</span>
+            <span class="micro-tag" id="match-left">${pairCount} ÇİFT KALDI</span>
           </div>
           <div class="match-grid" id="match-grid">
             ${cards
@@ -262,8 +287,7 @@ export class GameController {
         if (el) el.textContent = elapsed.toFixed(1) + 's';
       }, 100);
 
-      const grid = document.getElementById('match-grid');
-      grid.addEventListener('click', (e) => {
+      document.getElementById('match-grid').addEventListener('click', (e) => {
         const btn = e.target.closest('.match-card');
         if (!btn || locked || btn.classList.contains('is-matched')) return;
 
@@ -285,7 +309,6 @@ export class GameController {
           return;
         }
 
-        // Check match
         if (selected.card.pairId === card.pairId && selected.card.side !== card.side) {
           const prevBtn = selected.btn;
           prevBtn.classList.remove('is-selected');
@@ -299,9 +322,9 @@ export class GameController {
           this.cb.onReward(30, card.pairId, rect.left + rect.width / 2, rect.top + rect.height / 2);
 
           const leftEl = document.getElementById('match-left');
-          if (leftEl) leftEl.textContent = `${6 - matchedCount} ÇİFT KALDI`;
+          if (leftEl) leftEl.textContent = `${pairCount - matchedCount} ÇİFT KALDI`;
 
-          if (matchedCount === 6) {
+          if (matchedCount === pairCount) {
             clearInterval(timerInt);
             sfx.fanfare();
             this.cb.callout(`TEMİZLENDİ · ${elapsed.toFixed(1)}s!`);
@@ -310,9 +333,9 @@ export class GameController {
                 <div class="result-card">
                   <span class="micro-tag">EŞLEŞTİRME TAMAMLANDI</span>
                   <h2>${elapsed.toFixed(1)} SANİYE</h2>
-                  <p>${langData.trName} ${level} seviyesinden 6 çifti hatasız temizledin.</p>
+                  <p>${langData.trName} ${level} seviyesinden ${pairCount} çifti temizledin.</p>
                   <div class="result-actions">
-                    <button class="arena-btn-primary" id="match-again">YENİ TUR (+6 KELİME) →</button>
+                    <button class="arena-btn-primary" id="match-again">YENİ TUR →</button>
                     <button class="arena-btn-outline" id="match-next-lvl">SONRAKİ SEVİYE</button>
                   </div>
                 </div>
@@ -321,9 +344,7 @@ export class GameController {
                 round++;
                 startRound();
               });
-              document.getElementById('match-next-lvl').addEventListener('click', () => {
-                this.cb.onNextLevel();
-              });
+              document.getElementById('match-next-lvl').addEventListener('click', () => this.cb.onNextLevel());
             }, 420);
           }
         } else {
@@ -331,7 +352,7 @@ export class GameController {
           const prevBtn = selected.btn;
           prevBtn.classList.add('is-wrong');
           btn.classList.add('is-wrong');
-          this.cb.onMiss();
+          this.cb.onMiss(card.pairId);
           setTimeout(() => {
             prevBtn.classList.remove('is-selected', 'is-wrong');
             btn.classList.remove('is-selected', 'is-wrong');
@@ -349,7 +370,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 03. BLITZ REFLEX DUEL (Timed 4-Choice Sprint)
+  // 03. BLITZ REFLEX DUEL (Supports Bidirectional Target<->TR)
   // =========================================================================
   _renderBlitz(langData, level, words) {
     const totalQ = Math.min(10, words.length);
@@ -376,32 +397,30 @@ export class GameController {
             </div>
           </div>
         `;
-        document.getElementById('blitz-replay').addEventListener('click', () => {
-          this._renderBlitz(langData, level, words);
-        });
-        document.getElementById('blitz-next-lvl').addEventListener('click', () => {
-          this.cb.onNextLevel();
-        });
+        document.getElementById('blitz-replay').addEventListener('click', () => this._renderBlitz(langData, level, words));
+        document.getElementById('blitz-next-lvl').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
 
       answered = false;
+      const reverse = this.cb.getDirection?.() === 'tr-to-target';
       const target = queue[qIdx];
-      const distractors = shuffle(words.filter((w) => w.id !== target.id)).slice(0, 3);
+      const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
+      const distractors = shuffle(poolAll.filter((w) => w.id !== target.id)).slice(0, 3);
       const options = shuffle([target, ...distractors]);
 
       this.stage.innerHTML = `
         <div class="blitz-arena">
           <div class="blitz-top">
-            <span class="micro-tag">SORU ${qIdx + 1} / ${totalQ}</span>
-            <button class="arena-btn-outline small" id="blitz-speak">🔊 DİNLE</button>
+            <span class="micro-tag">SORU ${qIdx + 1} / ${totalQ} · ${reverse ? 'TR → ' + langData.native : langData.native + ' → TR'}</span>
+            ${!reverse ? `<button class="arena-btn-outline small" id="blitz-speak">🔊 DİNLE</button>` : ''}
           </div>
           <div class="blitz-timer-track"><div class="blitz-timer-fill" id="blitz-bar"></div></div>
 
           <div class="blitz-prompt-card">
             <span class="cat-badge">${escapeHtml(target.cat || level)}</span>
-            <div class="blitz-word">${escapeHtml(target.word)}</div>
-            ${target.translit ? `<div class="blitz-translit">${escapeHtml(target.translit)}</div>` : ''}
+            <div class="blitz-word">${escapeHtml(reverse ? target.tr : target.word)}</div>
+            ${!reverse && target.translit ? `<div class="blitz-translit">${escapeHtml(target.translit)}</div>` : ''}
           </div>
 
           <div class="blitz-options" id="blitz-options">
@@ -410,7 +429,7 @@ export class GameController {
                 (opt, i) => `
               <button class="blitz-opt" data-id="${opt.id}" data-key="${i + 1}">
                 <span class="opt-key">${i + 1}</span>
-                <span class="opt-text">${escapeHtml(opt.tr)}</span>
+                <span class="opt-text">${escapeHtml(reverse ? opt.word : opt.tr)}</span>
               </button>`
               )
               .join('')}
@@ -418,7 +437,7 @@ export class GameController {
         </div>
       `;
 
-      document.getElementById('blitz-speak').addEventListener('click', () => {
+      document.getElementById('blitz-speak')?.addEventListener('click', () => {
         sfx.speak(target.word, langData.speechLang);
       });
 
@@ -427,8 +446,7 @@ export class GameController {
         answered = true;
         cancelAnimationFrame(rafTimer);
 
-        const allBtns = this.stage.querySelectorAll('.blitz-opt');
-        allBtns.forEach((b) => {
+        this.stage.querySelectorAll('.blitz-opt').forEach((b) => {
           if (b.dataset.id === target.id) b.classList.add('is-correct');
         });
 
@@ -438,7 +456,7 @@ export class GameController {
           this.cb.onReward(35, target.id, rect.left + rect.width / 2, rect.top);
         } else {
           if (btnEl) btnEl.classList.add('is-wrong');
-          this.cb.onMiss();
+          this.cb.onMiss(target.id);
         }
 
         setTimeout(() => {
@@ -453,7 +471,6 @@ export class GameController {
         resolveAnswer(btn.dataset.id, btn);
       });
 
-      // Smooth 60fps countdown bar
       const start = performance.now();
       const bar = document.getElementById('blitz-bar');
       const tick = (now) => {
@@ -471,8 +488,7 @@ export class GameController {
 
     const onKey = (e) => {
       if (['1', '2', '3', '4'].includes(e.key)) {
-        const btn = this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`);
-        if (btn) btn.click();
+        this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
       }
     };
 
@@ -488,7 +504,7 @@ export class GameController {
   // 04. HARF KIRICI (Kinetic Cipher / Anagram Builder)
   // =========================================================================
   _renderCipher(langData, level, words) {
-    const queue = shuffle(words).slice(0, 8);
+    const queue = shuffle(words).slice(0, Math.min(8, words.length));
     let idx = 0;
 
     const renderPuzzle = () => {
@@ -497,7 +513,7 @@ export class GameController {
         this.stage.innerHTML = `
           <div class="result-card">
             <span class="micro-tag">ŞİFRE SETİ ÇÖZÜLDÜ · ${langData.native} ${level}</span>
-            <h2>8 / 8 KELİME KIRILDI</h2>
+            <h2>${queue.length} / ${queue.length} KELİME KIRILDI</h2>
             <p>Harf dizilimi ve yazım refleksin kaydedildi.</p>
             <div class="result-actions">
               <button class="arena-btn-primary" id="cipher-replay">YENİ SET BAŞLAT ↻</button>
@@ -505,12 +521,8 @@ export class GameController {
             </div>
           </div>
         `;
-        document.getElementById('cipher-replay').addEventListener('click', () => {
-          this._renderCipher(langData, level, words);
-        });
-        document.getElementById('cipher-next-lvl').addEventListener('click', () => {
-          this.cb.onNextLevel();
-        });
+        document.getElementById('cipher-replay').addEventListener('click', () => this._renderCipher(langData, level, words));
+        document.getElementById('cipher-next-lvl').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
 
@@ -563,12 +575,10 @@ export class GameController {
           </div>
         `;
 
-        // Bind events
         document.getElementById('cipher-pool').addEventListener('click', (e) => {
           const btn = e.target.closest('.cipher-tile');
           if (!btn) return;
-          const tid = Number(btn.dataset.tid);
-          const tile = pool.find((t) => t.id === tid);
+          const tile = pool.find((t) => t.id === Number(btn.dataset.tid));
           if (!tile || tile.used) return;
           tile.used = true;
           picked.push(tile);
@@ -579,8 +589,7 @@ export class GameController {
         document.getElementById('cipher-slots').addEventListener('click', (e) => {
           const slotBtn = e.target.closest('.cipher-slot.filled');
           if (!slotBtn) return;
-          const sIdx = Number(slotBtn.dataset.slot);
-          const removed = picked.splice(sIdx, 1)[0];
+          const removed = picked.splice(Number(slotBtn.dataset.slot), 1)[0];
           if (removed) {
             removed.used = false;
             sfx.tick(380);
@@ -602,8 +611,7 @@ export class GameController {
         document.getElementById('cipher-hint').addEventListener('click', () => {
           const nextPos = picked.length;
           if (nextPos >= letters.length) return;
-          const neededChar = letters[nextPos];
-          const matchTile = pool.find((t) => !t.used && t.ch === neededChar);
+          const matchTile = pool.find((t) => !t.used && t.ch === letters[nextPos]);
           if (matchTile) {
             matchTile.used = true;
             picked.push(matchTile);
@@ -631,9 +639,8 @@ export class GameController {
           }, 720);
         } else {
           paint();
-          const slotsEl = document.getElementById('cipher-slots');
-          if (slotsEl) slotsEl.classList.add('is-wrong');
-          this.cb.onMiss();
+          document.getElementById('cipher-slots')?.classList.add('is-wrong');
+          this.cb.onMiss(item.id);
           setTimeout(() => {
             pool.forEach((t) => (t.used = false));
             picked = [];
@@ -647,5 +654,264 @@ export class GameController {
 
     this.cleanup = () => {};
     renderPuzzle();
+  }
+
+  // =========================================================================
+  // 05. CÜMLE MİMARI (Contextual Sentence Cloze + Full-Sentence TTS)
+  // =========================================================================
+  _renderSentence(langData, level, words) {
+    const queue = shuffle(words).slice(0, Math.min(8, words.length));
+    let idx = 0;
+    let score = 0;
+    let locked = false;
+
+    const renderStep = () => {
+      if (idx >= queue.length) {
+        sfx.fanfare();
+        this.stage.innerHTML = `
+          <div class="result-card">
+            <span class="micro-tag">CÜMLE MİMARI TAMAMLANDI · ${langData.native} ${level}</span>
+            <h2>${score} / ${queue.length}</h2>
+            <p>Kelimeleri gerçek bağlamında doğru yerleştirdin.</p>
+            <div class="result-actions">
+              <button class="arena-btn-primary" id="sent-replay">YENİ CÜMLELER ↻</button>
+              <button class="arena-btn-outline" id="sent-next">SONRAKİ SEVİYE →</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('sent-replay').addEventListener('click', () => this._renderSentence(langData, level, words));
+        document.getElementById('sent-next').addEventListener('click', () => this.cb.onNextLevel());
+        return;
+      }
+
+      locked = false;
+      const item = queue[idx];
+      const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
+      const distractors = shuffle(poolAll.filter((w) => w.id !== item.id)).slice(0, 3);
+      const options = shuffle([item, ...distractors]);
+
+      // Replace bare word (or stem) inside example sentence with glowing blank slot
+      const stem = (item.bare || item.word).slice(0, Math.max(4, Math.floor((item.bare || item.word).length * 0.72)));
+      const re = new RegExp(`\\b${escapeRegex(stem)}[\\p{L}]*`, 'iu');
+      const maskedEx = re.test(item.ex)
+        ? escapeHtml(item.ex).replace(new RegExp(`(${escapeRegex(stem)}[^\\s.,!?"]*)`, 'i'), '<span class="cloze-blank" id="cloze-blank">______</span>')
+        : `${escapeHtml(item.ex)} <span class="cloze-blank" id="cloze-blank">[ ${escapeHtml(item.tr)} ]</span>`;
+
+      this.stage.innerHTML = `
+        <div class="sentence-arena">
+          <div class="blitz-top">
+            <span class="micro-tag">CÜMLE ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
+            <button class="arena-btn-outline small" id="sent-speak">🔊 CÜMLEYİ DİNLE</button>
+          </div>
+
+          <div class="sentence-card">
+            <span class="micro-tag">BOŞLUĞU DOĞRU KELİMEYLE DOLDUR</span>
+            <div class="sentence-target">${maskedEx}</div>
+            <div class="sentence-tr">“${escapeHtml(item.exTr)}”</div>
+          </div>
+
+          <div class="blitz-options" id="sent-options">
+            ${options
+              .map(
+                (opt, i) => `
+              <button class="blitz-opt" data-id="${opt.id}" data-key="${i + 1}">
+                <span class="opt-key">${i + 1}</span>
+                <span class="opt-text">${escapeHtml(opt.word)}${opt.translit ? ` <small class="opt-sub">(${escapeHtml(opt.translit)})</small>` : ''}</span>
+              </button>`
+              )
+              .join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('sent-speak').addEventListener('click', () => {
+        sfx.speak(item.ex, langData.speechLang);
+      });
+
+      document.getElementById('sent-options').addEventListener('click', (e) => {
+        const btn = e.target.closest('.blitz-opt');
+        if (!btn || locked) return;
+        locked = true;
+
+        this.stage.querySelectorAll('.blitz-opt').forEach((b) => {
+          if (b.dataset.id === item.id) b.classList.add('is-correct');
+        });
+        const blank = document.getElementById('cloze-blank');
+        if (blank) {
+          blank.textContent = item.bare || item.word;
+          blank.classList.add('is-filled');
+        }
+
+        if (btn.dataset.id === item.id) {
+          score++;
+          const rect = btn.getBoundingClientRect();
+          this.cb.onReward(40, item.id, rect.left + rect.width / 2, rect.top);
+          sfx.speak(item.ex, langData.speechLang);
+        } else {
+          btn.classList.add('is-wrong');
+          this.cb.onMiss(item.id);
+        }
+
+        setTimeout(() => {
+          idx++;
+          renderStep();
+        }, 1250);
+      });
+    };
+
+    const onKey = (e) => {
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    this.cleanup = () => window.removeEventListener('keydown', onKey);
+    renderStep();
+  }
+
+  // =========================================================================
+  // 06. YAĞMUR ARENASI (60 FPS Arcade Survival Minigame)
+  // =========================================================================
+  _renderRain(langData, level, words) {
+    let lives = 3;
+    let cleared = 0;
+    let wave = 1;
+    let activeWord = null;
+    let yPct = 0;
+    let raf = 0;
+    let lastTs = performance.now();
+    let ended = false;
+    const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
+
+    this.stage.innerHTML = `
+      <div class="rain-arena">
+        <div class="rain-hud">
+          <span class="micro-tag">DALGA <strong id="rain-wave">1</strong> · ${langData.native} ${level}</span>
+          <span class="rain-lives" id="rain-lives">♥ ♥ ♥</span>
+          <span class="micro-tag">VURULAN: <strong id="rain-score">0</strong></span>
+        </div>
+
+        <div class="rain-sky" id="rain-sky">
+          <div class="rain-drop" id="rain-drop">
+            <span class="drop-word" id="drop-word">...</span>
+            <span class="drop-translit" id="drop-translit"></span>
+          </div>
+          <div class="rain-laser" id="rain-laser"></div>
+          <div class="rain-danger-line"><span>SAVUNMA HATTI</span></div>
+        </div>
+
+        <div class="rain-controls" id="rain-controls"></div>
+      </div>
+    `;
+
+    const dropEl = document.getElementById('rain-drop');
+    const dropWordEl = document.getElementById('drop-word');
+    const dropTranslitEl = document.getElementById('drop-translit');
+    const controlsEl = document.getElementById('rain-controls');
+    const laserEl = document.getElementById('rain-laser');
+
+    const spawnWord = () => {
+      activeWord = words[Math.floor(Math.random() * words.length)];
+      yPct = 4;
+      const xPct = 18 + Math.random() * 64;
+      dropEl.style.left = `${xPct}%`;
+      dropEl.style.top = `${yPct}%`;
+      dropWordEl.textContent = activeWord.word;
+      dropTranslitEl.textContent = activeWord.translit || '';
+
+      const distractors = shuffle(poolAll.filter((w) => w.id !== activeWord.id)).slice(0, 3);
+      const opts = shuffle([activeWord, ...distractors]);
+      controlsEl.innerHTML = opts
+        .map(
+          (o, i) => `
+        <button class="rain-btn" data-id="${o.id}" data-key="${i + 1}">
+          <span class="opt-key">${i + 1}</span>
+          <span>${escapeHtml(o.tr)}</span>
+        </button>`
+        )
+        .join('');
+    };
+
+    const endGame = () => {
+      ended = true;
+      cancelAnimationFrame(raf);
+      sfx.fanfare();
+      this.stage.innerHTML = `
+        <div class="result-card">
+          <span class="micro-tag">YAĞMUR ARENASI BİTTİ · DALGA ${wave}</span>
+          <h2>${cleared} KELİME VURULDU</h2>
+          <p>${cleared >= 12 ? 'Efsanevi savunma! Reflekslerin çok keskin.' : 'İyi savunma — bir el daha atıp rekorunu kır.'}</p>
+          <div class="result-actions">
+            <button class="arena-btn-primary" id="rain-replay">TEKRAR OYNA ↻</button>
+            <button class="arena-btn-outline" id="rain-next">SONRAKİ SEVİYE →</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('rain-replay').addEventListener('click', () => this._renderRain(langData, level, words));
+      document.getElementById('rain-next').addEventListener('click', () => this.cb.onNextLevel());
+    };
+
+    controlsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.rain-btn');
+      if (!btn || ended || !activeWord) return;
+
+      if (btn.dataset.id === activeWord.id) {
+        cleared++;
+        wave = 1 + Math.floor(cleared / 5);
+        document.getElementById('rain-score').textContent = String(cleared);
+        document.getElementById('rain-wave').textContent = String(wave);
+
+        sfx.laser();
+        laserEl.classList.remove('fire');
+        void laserEl.offsetWidth;
+        laserEl.style.left = dropEl.style.left;
+        laserEl.classList.add('fire');
+
+        const rect = dropEl.getBoundingClientRect();
+        this.cb.onReward(30 + wave * 5, activeWord.id, rect.left + rect.width / 2, rect.top + rect.height / 2);
+        spawnWord();
+      } else {
+        btn.classList.add('is-wrong');
+        this.cb.onMiss(activeWord.id);
+        yPct = Math.min(82, yPct + 12);
+      }
+    });
+
+    const loop = (now) => {
+      if (ended) return;
+      const dt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+      const speed = 10.5 + wave * 2.4; // % per second
+      yPct += speed * dt;
+      dropEl.style.top = `${yPct}%`;
+
+      if (yPct >= 84) {
+        lives--;
+        document.getElementById('rain-lives').textContent = '♥ '.repeat(Math.max(0, lives)).trim() || '✕';
+        this.cb.onMiss(activeWord?.id);
+        if (lives <= 0) {
+          endGame();
+          return;
+        }
+        spawnWord();
+      }
+      raf = requestAnimationFrame(loop);
+    };
+
+    const onKey = (e) => {
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        controlsEl.querySelector(`.rain-btn[data-key="${e.key}"]`)?.click();
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+    this.cleanup = () => {
+      ended = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('keydown', onKey);
+    };
+
+    spawnWord();
+    raf = requestAnimationFrame(loop);
   }
 }

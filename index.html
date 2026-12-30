@@ -97,6 +97,8 @@
         <button class="overlay-sublink" data-launch-mode="match" data-cursor="OYNA">02 · Eşleştirme Arenası</button>
         <button class="overlay-sublink" data-launch-mode="blitz" data-cursor="OYNA">03 · Hızlı Düello (Refleks)</button>
         <button class="overlay-sublink" data-launch-mode="cipher" data-cursor="OYNA">04 · Harf Kırıcı (Anagram)</button>
+        <button class="overlay-sublink" data-launch-mode="sentence" data-cursor="OYNA">05 · Cümle Mimarı (Bağlam)</button>
+        <button class="overlay-sublink" data-launch-mode="rain" data-cursor="OYNA">06 · Yağmur Arenası (Arcade)</button>
         <div class="overlay-divider"></div>
         <span class="micro-tag">03 // HIZLI KISAYOL</span>
         <button class="overlay-sublink" id="menu-open-drum" data-cursor="ATLA">3D Seviye Tamburu (A1 → C2)</button>
@@ -160,7 +162,7 @@
           <div class="hero-stats-row">
             <div class="hstat"><strong>360</strong><span>SEÇKİN KELİME</span></div>
             <div class="hstat"><strong>18</strong><span>CEFR KATMANI</span></div>
-            <div class="hstat"><strong>4</strong><span>MİNİ OYUN</span></div>
+            <div class="hstat"><strong>6</strong><span>MİNİ OYUN</span></div>
           </div>
         </div>
       </div>
@@ -274,10 +276,10 @@
     <section class="bento-section" id="minigames">
       <div class="section-header-strip">
         <span class="micro-tag">04 // INTERACTIVE ARENA MODES</span>
-        <h3>Dört Farklı Mekanik. Sıfır Sıkılma.</h3>
+        <h3>Altı Farklı Mekanik. Sıfır Sıkılma.</h3>
       </div>
 
-      <div class="bento-grid">
+      <div class="bento-grid bento-6">
         <article class="bento-card" data-launch-mode="book" data-cursor="KİTABI AÇ">
           <div class="bento-visual visual-book">
             <div class="mini-3d-book">
@@ -328,6 +330,35 @@
             <span class="micro-tag">MOD 04 · ANAGRAM ENGINE</span>
             <h4>HARF KIRICI</h4>
             <p>Karışık harf taşlarını dizerek kelimeyi kur. Rusça Kiril ve Almanca umlaut klavyesi gerekmez — ekrandan tıkla.</p>
+          </div>
+        </article>
+
+        <article class="bento-card" data-launch-mode="sentence" data-cursor="CÜMLE KUR">
+          <div class="bento-visual visual-sentence">
+            <div class="mini-sentence-preview">
+              <span>Ich trinke kaltes</span>
+              <i class="mini-blank">Wasser</i>
+            </div>
+          </div>
+          <div class="bento-info">
+            <span class="micro-tag">MOD 05 · CONTEXT CLOZE</span>
+            <h4>CÜMLE MİMARI</h4>
+            <p>Kelimeyi tek başına değil gerçek cümle içinde yakala; boşluğu doldurunca tam cümleyi sesli dinle.</p>
+          </div>
+        </article>
+
+        <article class="bento-card" data-launch-mode="rain" data-cursor="ATEŞ ET">
+          <div class="bento-visual visual-rain">
+            <div class="mini-rain-preview">
+              <span class="mr-word">Freiheit</span>
+              <span class="mr-beam"></span>
+              <span class="mr-line"></span>
+            </div>
+          </div>
+          <div class="bento-info">
+            <span class="micro-tag">MOD 06 · ARCADE SURVIVAL</span>
+            <h4>YAĞMUR ARENASI</h4>
+            <p>Gökyüzünden düşen kelimeleri savunma hattına değmeden lazerle vur. 3 can, hızlanan dalgalar.</p>
           </div>
         </article>
       </div>
@@ -442,10 +473,15 @@
         <button class="mode-tab active" data-mode="book">01 KİTAP</button>
         <button class="mode-tab" data-mode="match">02 EŞLEŞTİR</button>
         <button class="mode-tab" data-mode="blitz">03 DÜELLO</button>
-        <button class="mode-tab" data-mode="cipher">04 HARF KIRICI</button>
+        <button class="mode-tab" data-mode="cipher">04 HARF</button>
+        <button class="mode-tab" data-mode="sentence">05 CÜMLE</button>
+        <button class="mode-tab" data-mode="rain">06 YAĞMUR</button>
       </div>
 
       <div class="arena-hud">
+        <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Yanlış yaptığın kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
+        <button class="hud-chip hud-toggle" id="arena-dir-toggle" title="Soru yönünü çevir"><strong id="arena-dir-label">DİL→TR</strong></button>
+        <button class="hud-chip hud-toggle" id="arena-rate-toggle" title="Telaffuz hızını değiştir"><strong id="arena-rate-label">1.0x</strong></button>
         <div class="hud-chip"><span>SERİ</span><strong id="arena-streak">0x</strong></div>
         <div class="hud-chip"><span>XP</span><strong id="arena-session-xp">+0</strong></div>
       </div>
