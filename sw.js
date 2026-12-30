@@ -1,10 +1,11 @@
 // Offline-First Service Worker for LEXIMAKER (GitHub Pages PWA)
-const CACHE_NAME = 'leximaker-v4-shell';
+const CACHE_NAME = 'leximaker-v5-shell';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './js/app.js',
+  './js/arena-fx.js',
   './js/audio.js',
   './js/games.js',
   './js/grammar.js',

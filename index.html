@@ -66,6 +66,7 @@
         <span id="hud-rank-name">DEMİR I</span>
         <span class="rank-xp" id="hud-xp">0 XP</span>
       </button>
+      <button class="icon-btn" id="globe-trigger" data-cursor="3D EVREN">✦ 3D EVREN</button>
       <button class="icon-btn" id="vault-trigger" data-cursor="KELİME KASAM">KASAM</button>
       <button class="icon-btn" id="sound-toggle" title="Ses Efektleri" data-cursor="SES">
         <span id="sound-label">SFX ON</span>
@@ -158,6 +159,9 @@
             </button>
             <button class="btn-ghost" id="hero-jump-drum" data-cursor="SEVİYE SEÇ">
               <span>A1 → C2 TAMBURU</span>
+            </button>
+            <button class="btn-ghost" id="hero-open-globe" data-cursor="3D EVREN">
+              <span>✦ 3D KELİME EVRENİ</span>
             </button>
           </div>
         </div>
@@ -512,6 +516,7 @@
 
   <!-- FULL-SCREEN INTERACTIVE GAME STUDIO MODAL -->
   <section class="arena-modal" id="arena-modal" aria-hidden="true">
+    <canvas id="arena-bg-canvas" class="arena-bg-canvas" aria-hidden="true"></canvas>
     <div class="arena-topbar">
       <div class="arena-left">
         <button class="arena-back" id="arena-close" data-cursor="ÇIKIŞ">← ARENADAN ÇIK</button>
@@ -602,6 +607,28 @@
       </div>
       <p class="grammar-sub" id="grammar-sub"></p>
       <div id="grammar-body" class="grammar-body"></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE 3D WORD UNIVERSE MODAL (Drag to Orbit 360 Words) -->
+  <div class="search-modal" id="globe-modal" aria-hidden="true">
+    <div class="globe-shell">
+      <div class="globe-topbar">
+        <div>
+          <span class="micro-tag">✦ 3D KELİME EVRENİ · SÜRÜKLE & DÖNDÜR · YILDIZA TIKLA DİNLE</span>
+        </div>
+        <div class="globe-controls">
+          <button class="filter-chip active" data-glang="all">TÜMÜ (360)</button>
+          <button class="filter-chip" data-glang="de">DEUTSCH</button>
+          <button class="filter-chip" data-glang="en">ENGLISH</button>
+          <button class="filter-chip" data-glang="ru">РУССКИЙ</button>
+          <button class="close-btn" id="globe-close">ESC ✕</button>
+        </div>
+      </div>
+      <div class="globe-canvas-wrap">
+        <canvas id="globe-canvas" class="globe-canvas"></canvas>
+        <div id="globe-tooltip" class="globe-tooltip"></div>
+      </div>
     </div>
   </div>
 

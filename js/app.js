@@ -4,6 +4,7 @@ import { EN_DATA } from '../data/en.js';
 import { RU_DATA } from '../data/ru.js';
 import { sfx } from './audio.js';
 import { initFeatherCanvas, initPanelCanvases, FXBurst, setBackgroundPaused } from './shaders.js';
+import { ArenaReactiveField, WordGlobe3D } from './arena-fx.js';
 import { GameController } from './games.js';
 import {
   normalizeState,
@@ -399,6 +400,7 @@ function updateTelemetryUI() {
 // GAME ARENA MODAL CONTROLLER
 // =========================================================================
 const fx = new FXBurst(document.getElementById('fx-canvas'));
+const arenaField = new ArenaReactiveField(document.getElementById('arena-bg-canvas'));
 const arenaModal = document.getElementById('arena-modal');
 const arenaStage = document.getElementById('arena-stage');
 let calloutTimer = 0;
@@ -450,6 +452,7 @@ const gameCtrl = new GameController(arenaStage, {
 
     const accent = LANGS[currentLang].accent;
     fx.spawn(x, y, accent, sessionStreak >= 5 ? 42 : 24);
+    arenaField.pulse(x, y, false);
     sfx.success(sessionStreak);
 
     const newRank = getRankInfo(state.xp).current.name;
@@ -475,6 +478,7 @@ const gameCtrl = new GameController(arenaStage, {
       updateDeckBadges();
     }
     sfx.error();
+    arenaField.pulse(window.innerWidth / 2, window.innerHeight / 2, true);
     arenaStage.classList.add('shake');
     setTimeout(() => arenaStage.classList.remove('shake'), 320);
   },
@@ -567,6 +571,7 @@ function setThemeAccent(langCode) {
   if (!lang) return;
   document.documentElement.style.setProperty('--accent-active', lang.accent);
   document.documentElement.style.setProperty('--accent-glow', lang.accentGlow || 'rgba(245,158,11,0.24)');
+  arenaField.setAccentHex(lang.accent);
 }
 
 function openArena(langCode, level, mode = 'book') {
@@ -583,18 +588,21 @@ function openArena(langCode, level, mode = 'book') {
 
   closeMenu();
   closeSearch();
+  closeGlobe();
 
   playMaskTransition(`${LANGS[currentLang].native} · ${currentLevel}`, () => {
     setBackgroundPaused(true);
     arenaModal.classList.add('is-open');
     arenaModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    arenaField.start();
     launchActiveGame();
   });
 }
 
 function closeArena() {
   playMaskTransition('LEXIMAKER // LOBBY', () => {
+    arenaField.stop();
     gameCtrl.destroy();
     arenaModal.classList.remove('is-open');
     arenaModal.setAttribute('aria-hidden', 'true');
@@ -790,6 +798,57 @@ function closeGrammar() {
   grammarModal?.setAttribute('aria-hidden', 'true');
 }
 
+const globeModal = document.getElementById('globe-modal');
+const globeEngine = new WordGlobe3D(
+  document.getElementById('globe-canvas'),
+  document.getElementById('globe-tooltip'),
+  {
+    onSpeak: (item) => sfx.speak(item.word, item.speechLang, item.id),
+    onSelect: (item) => {
+      closeGlobe();
+      openArena(item.langCode, item.level, 'book');
+    },
+  }
+);
+
+function buildGlobeItems(filterLang = 'all') {
+  const out = [];
+  for (const [code, data] of Object.entries(LANGS)) {
+    if (filterLang !== 'all' && filterLang !== code) continue;
+    for (const lv of LEVELS) {
+      for (const w of data.levels[lv] || []) {
+        out.push({
+          ...w,
+          langCode: code,
+          level: lv,
+          accent: data.accent,
+          speechLang: data.speechLang,
+        });
+      }
+    }
+  }
+  return out;
+}
+
+function openGlobe(filterLang = 'all') {
+  closeMenu();
+  closeSearch();
+  closeVault();
+  setBackgroundPaused(true);
+  globeModal?.classList.add('is-open');
+  globeModal?.setAttribute('aria-hidden', 'false');
+  globeEngine.setWords(buildGlobeItems(filterLang));
+  setTimeout(() => globeEngine.start(), 40);
+  sfx.whoosh();
+}
+
+function closeGlobe() {
+  globeEngine.stop();
+  globeModal?.classList.remove('is-open');
+  globeModal?.setAttribute('aria-hidden', 'true');
+  if (!arenaModal.classList.contains('is-open')) setBackgroundPaused(false);
+}
+
 function initScrollProgress() {
   const bar = document.getElementById('scroll-progress');
   if (!bar) return;
@@ -828,6 +887,17 @@ function boot() {
   document.getElementById('search-trigger').addEventListener('click', openSearch);
   document.getElementById('search-close').addEventListener('click', closeSearch);
   document.getElementById('vault-trigger')?.addEventListener('click', openVault);
+  document.getElementById('globe-trigger')?.addEventListener('click', () => openGlobe('all'));
+  document.getElementById('hero-open-globe')?.addEventListener('click', () => openGlobe('all'));
+  document.getElementById('globe-close')?.addEventListener('click', closeGlobe);
+  document.querySelectorAll('[data-glang]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('[data-glang]').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      sfx.tick(640);
+      globeEngine.setWords(buildGlobeItems(chip.dataset.glang));
+    });
+  });
   document.getElementById('open-vault-inline')?.addEventListener('click', openVault);
   document.getElementById('vault-close')?.addEventListener('click', closeVault);
   document.getElementById('rank-pill').addEventListener('click', () => {
@@ -1051,7 +1121,8 @@ function boot() {
   // Global ESC key
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (grammarModal?.classList.contains('is-open')) closeGrammar();
+      if (globeModal?.classList.contains('is-open')) closeGlobe();
+      else if (grammarModal?.classList.contains('is-open')) closeGrammar();
       else if (vaultModal?.classList.contains('is-open')) closeVault();
       else if (searchModal.classList.contains('is-open')) closeSearch();
       else if (overlayMenu.classList.contains('is-open')) closeMenu();

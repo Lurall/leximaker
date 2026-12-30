@@ -1,12 +1,14 @@
-// 8 Interactive Minigame & Exam Engines:
-// 01. 3D Book Page-Curl + Anki SM-2 Ratings (Tekrar / Zor / İyi / Kolay)
-// 02. Kinetic Match Matrix (match)
-// 03. Blitz Reflex Duel (blitz) — bidirectional Target<->TR
-// 04. Letter Cipher / Anagram Builder (cipher)
-// 05. Sentence Forge / Contextual Cloze (sentence)
-// 06. Word Rain Arcade Survival (rain)
-// 07. Listening Arena / Audio-First Ear Training (listen)
-// 08. CEFR Boss Exam / Mastery Seal Challenge (boss)
+// 10 Tactile, Anti-Slop Interactive Minigame & Exam Engines:
+// 01. Viral 3D Physical Codex Book (Archival Paper, Leather Spine, Silk Ribbon, Analog Drag-Flip, 5-Sheet Riffle)
+// 02. Kinetic Match Matrix + Live SVG Energy Tether Beam
+// 03. Blitz Reflex Duel + Codrops Scramble-Decrypt + Circular SVG Chronograph
+// 04. Letter Cipher / Mechanical Keycap Anagram Builder
+// 05. Sentence Forge / Contextual Cloze + Neural Sentence Audio
+// 06. Word Rain Arcade Cockpit + Aimed SVG Turret Laser + Floating +XP
+// 07. Listening Arena + 60 FPS Canvas Radial Acoustic Sonar Visualizer
+// 08. CEFR Boss Exam / Mastery Seal Challenge
+// 09. Active Typing Recall + Fuzzy Typo Tolerance + Virtual Cyrillic/Umlaut Keys
+// 10. 3D Holographic Foil Memory Card Game
 
 import { sfx } from './audio.js';
 import { formatWordHTML, getNextIntervalLabel } from './srs.js';
@@ -32,7 +34,6 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Levenshtein edit distance for forgiving Active Typing typo detection
 function editDistance(a, b) {
   const m = a.length;
   const n = b.length;
@@ -49,10 +50,35 @@ function editDistance(a, b) {
   return dp[m][n];
 }
 
+// Codrops-style kinetic text-scramble decrypt effect
+function scrambleReveal(el, finalHTML, plainText) {
+  if (!el) return;
+  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜЖДФЯ0123456789';
+  let frame = 0;
+  const total = 14;
+  const step = () => {
+    frame++;
+    if (frame >= total) {
+      el.innerHTML = finalHTML;
+      return;
+    }
+    const revealed = Math.floor((frame / total) * plainText.length);
+    let out = '';
+    for (let i = 0; i < plainText.length; i++) {
+      if (plainText[i] === ' ') out += ' ';
+      else if (i < revealed) out += plainText[i];
+      else out += glyphs[Math.floor(Math.random() * glyphs.length)];
+    }
+    el.textContent = out;
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 export class GameController {
   constructor(stageEl, callbacks) {
     this.stage = stageEl;
-    this.cb = callbacks; // { onReward, onMiss, onNextLevel, onBossPass, isLearned, callout, getDirection, getState }
+    this.cb = callbacks;
     this.cleanup = null;
   }
 
@@ -84,13 +110,31 @@ export class GameController {
   }
 
   // =========================================================================
-  // 01. 3D BOOK PAGE-CURL + ANKI SM-2 INTERVAL RATINGS
+  // 01. VIRAL 3D PHYSICAL CODEX BOOK (Archival Paper + Analog Drag-Flip + 5-Sheet Riffle)
   // =========================================================================
   _renderBook(langData, level, words) {
     let deck = shuffle(words);
     let idx = 0;
     let flipped = false;
     let autoSpeak = false;
+
+    const triggerRiffle = (onDone) => {
+      const riffleWrap = document.getElementById('book-riffle-layer');
+      if (!riffleWrap) {
+        onDone();
+        return;
+      }
+      riffleWrap.innerHTML = Array.from({ length: 5 }, (_, i) => `<div class="riffle-sheet" style="--d:${i * 75}ms"></div>`).join('');
+      riffleWrap.classList.add('is-riffling');
+      for (let i = 0; i < 4; i++) {
+        setTimeout(() => sfx.pageFlip(), i * 95);
+      }
+      setTimeout(() => {
+        riffleWrap.classList.remove('is-riffling');
+        riffleWrap.innerHTML = '';
+        onDone();
+      }, 620);
+    };
 
     const renderCard = () => {
       const item = deck[idx];
@@ -104,60 +148,86 @@ export class GameController {
       const intEasy = st ? getNextIntervalLabel(st, item.id, 5) : '4 gün';
 
       this.stage.innerHTML = `
-        <div class="book-arena">
+        <div class="book-arena codex-desk">
           <div class="book-progress-bar"><i style="width:${progressPct}%"></i></div>
-          <div class="book-spread ${flipped ? 'is-flipped' : ''}" id="book-spread">
-            <div class="book-page book-left">
-              <div class="page-head">
-                <span class="micro-tag">${langData.native} · ${level}</span>
-                <span class="micro-tag">${String(idx + 1).padStart(2, '0')} / ${String(deck.length).padStart(2, '0')}</span>
-              </div>
-              <div class="book-left-body">
-                <div>
-                  <span class="cat-badge">${escapeHtml(item.cat || 'Kelime')}</span>
-                  ${learned ? '<span class="mastered-badge">✓ USTALAŞILDI</span>' : ''}
-                  ${langData.code === 'de' ? '<span class="gender-legend"><i class="art-der">der</i> · <i class="art-die">die</i> · <i class="art-das">das</i></span>' : ''}
-                </div>
-                <h3 class="book-prompt-label">SAYFAYI ÇEVİR & SM-2 PUANLA</h3>
-                <p class="book-hint-box">
-                  <strong>İpucu / Okunuş:</strong><br/>
-                  ${item.translit ? `<span class="translit-pill">${escapeHtml(item.translit)}</span> ` : ''}
-                  ${escapeHtml(item.hint || 'Kartı çevirmek için tıkla veya SPACE tuşuna bas.')}
-                </p>
-                <div class="book-audio-row">
-                  <button class="arena-btn-outline" id="book-speak">🔊 DİNLE (${escapeHtml(voiceLabel)})</button>
-                  <button class="arena-btn-outline ${autoSpeak ? 'is-on' : ''}" id="book-autospeak">${autoSpeak ? 'OTO-SES: AÇIK' : 'OTO-SES: KAPALI'}</button>
-                  <button class="arena-btn-outline" id="book-shuffle">↻ KARIŞTIR</button>
-                </div>
-              </div>
-              <div class="page-foot">
-                <span>SPACE: ÇEVİR · ← →: SAYFA · S: DİNLE</span>
-              </div>
-            </div>
 
-            <div class="book-leaf-slot" id="book-leaf-slot" title="Sayfayı çevirmek için tıkla">
-              <div class="book-page-stack" aria-hidden="true"></div>
-              <div class="book-leaf ${flipped ? 'turned' : ''}" id="book-leaf">
-                <div class="leaf-face leaf-front">
-                  <div class="leaf-corner-peel"></div>
-                  <span class="micro-tag">${langData.trName.toUpperCase()} KARŞILIĞINI TAHMİN ET</span>
-                  <div class="leaf-word">${formatWordHTML(item.word, langData.code)}</div>
-                  ${item.translit ? `<div class="leaf-translit">${escapeHtml(item.translit)}</div>` : ''}
-                  <div class="leaf-tap-cue">SAYFAYI ÇEVİR ↻</div>
+          <!-- 3D Physical Hardcover Codex -->
+          <div class="codex-stage" id="codex-stage">
+            <div class="codex-hardcover" id="book-spread">
+              <div class="codex-spine" aria-hidden="true">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <div class="codex-ribbon" aria-hidden="true"></div>
+
+              <!-- Left Archival Cream Paper Page -->
+              <div class="codex-page codex-left">
+                <div class="paper-grain"></div>
+                <div class="codex-head">
+                  <span class="ink-tag">CODEX // ${langData.native} · ${level}</span>
+                  <span class="ink-tag">SAYFA ${String(idx + 1).padStart(2, '0')} / ${String(deck.length).padStart(2, '0')}</span>
                 </div>
-                <div class="leaf-face leaf-back">
-                  <span class="micro-tag">TÜRKÇE ANLAMI</span>
-                  <div class="leaf-tr">${escapeHtml(item.tr)}</div>
-                  <div class="leaf-example">
-                    <p class="ex-target">“${escapeHtml(item.ex)}”</p>
-                    <p class="ex-tr">${escapeHtml(item.exTr)}</p>
-                    <button class="ex-speak-btn" id="book-speak-ex">🔊 CÜMLEYİ DİNLE</button>
+
+                <div class="codex-left-body">
+                  <div class="codex-badges">
+                    <span class="ink-stamp">${escapeHtml(item.cat || 'Kelime')}</span>
+                    ${learned ? '<span class="wax-seal">✓ USTA</span>' : ''}
+                    ${langData.code === 'de' ? '<span class="ink-gender"><i class="art-der">der</i> · <i class="art-die">die</i> · <i class="art-das">das</i></span>' : ''}
                   </div>
-                  <div class="sm2-grid" id="leaf-actions">
-                    <button class="sm2-btn sm2-again" data-q="1"><strong>TEKRAR</strong><span>${intAgain}</span></button>
-                    <button class="sm2-btn sm2-hard" data-q="3"><strong>ZOR</strong><span>${intHard}</span></button>
-                    <button class="sm2-btn sm2-good" data-q="4"><strong>İYİ</strong><span>${intGood}</span></button>
-                    <button class="sm2-btn sm2-easy" data-q="5"><strong>KOLAY</strong><span>${intEasy}</span></button>
+
+                  <div class="codex-marginalia">
+                    <span class="ink-kicker">OKUNUŞ & İPUCU</span>
+                    <p class="codex-hint">
+                      ${item.translit ? `<strong class="ink-translit">${escapeHtml(item.translit)}</strong><br/>` : ''}
+                      ${escapeHtml(item.hint || 'Sayfa köşesini tutup sola sürükle veya tıkla.')}
+                    </p>
+                  </div>
+
+                  <div class="codex-tools">
+                    <button class="ink-btn" id="book-speak">🔊 ${escapeHtml(voiceLabel)}</button>
+                    <button class="ink-btn ${autoSpeak ? 'is-on' : ''}" id="book-autospeak">${autoSpeak ? 'OTO: AÇIK' : 'OTO: KAPALI'}</button>
+                    <button class="ink-btn" id="book-shuffle">↻ RIFFLE</button>
+                  </div>
+                </div>
+
+                <div class="codex-foot">
+                  <span>KÖŞEDEN SÜRÜKLE · SPACE ÇEVİR · S DİNLE</span>
+                </div>
+              </div>
+
+              <!-- Right Interactive 3D Turning Archival Leaf -->
+              <div class="codex-leaf-slot" id="book-leaf-slot" title="Sayfayı sürükle veya tıkla">
+                <div class="codex-underpage" aria-hidden="true">
+                  <span>SONRAKİ SAYFA</span>
+                </div>
+                <div class="codex-paper-edges" aria-hidden="true"></div>
+                <div class="book-riffle-layer" id="book-riffle-layer" aria-hidden="true"></div>
+
+                <div class="book-leaf codex-leaf ${flipped ? 'turned' : ''}" id="book-leaf">
+                  <div class="leaf-face codex-front">
+                    <div class="paper-grain"></div>
+                    <div class="codex-corner-peel" id="codex-corner"></div>
+                    <span class="ink-tag">FOLIO № ${String(idx + 1).padStart(3, '0')}</span>
+                    <div class="codex-word">${formatWordHTML(item.word, langData.code)}</div>
+                    ${item.translit ? `<div class="codex-word-sub">${escapeHtml(item.translit)}</div>` : ''}
+                    <div class="codex-rule"></div>
+                    <div class="codex-drag-cue">← KÖŞEDEN ÇEVİR VEYA TIKLA</div>
+                  </div>
+
+                  <div class="leaf-face codex-back">
+                    <div class="paper-grain"></div>
+                    <span class="ink-tag">TÜRKÇE KARŞILIĞI</span>
+                    <div class="codex-tr">${escapeHtml(item.tr)}</div>
+                    <div class="codex-quote">
+                      <p class="cq-target">“${escapeHtml(item.ex)}”</p>
+                      <p class="cq-tr">${escapeHtml(item.exTr)}</p>
+                      <button class="ink-btn small" id="book-speak-ex">🔊 CÜMLEYİ DİNLE</button>
+                    </div>
+                    <div class="sm2-grid codex-sm2" id="leaf-actions">
+                      <button class="sm2-btn sm2-again" data-q="1"><strong>TEKRAR</strong><span>${intAgain}</span></button>
+                      <button class="sm2-btn sm2-hard" data-q="3"><strong>ZOR</strong><span>${intHard}</span></button>
+                      <button class="sm2-btn sm2-good" data-q="4"><strong>İYİ</strong><span>${intGood}</span></button>
+                      <button class="sm2-btn sm2-easy" data-q="5"><strong>KOLAY</strong><span>${intEasy}</span></button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -165,23 +235,82 @@ export class GameController {
           </div>
 
           <div class="book-nav-row">
-            <button class="arena-btn-outline" id="book-prev">← ÖNCEKİ</button>
-            <button class="arena-btn-primary" id="book-flip-btn">${flipped ? 'ÖN YÜZÜ GÖSTER' : 'SAYFAYI ÇEVİR ↻'}</button>
-            <button class="arena-btn-outline" id="book-next">SONRAKİ →</button>
+            <button class="arena-btn-outline" id="book-prev">← ÖNCEKİ YAPRAK</button>
+            <button class="arena-btn-primary" id="book-flip-btn">${flipped ? 'ÖN YÜZE DÖN' : 'SAYFAYI ÇEVİR ↻'}</button>
+            <button class="arena-btn-outline" id="book-next">SONRAKİ YAPRAK →</button>
           </div>
         </div>
       `;
 
       if (autoSpeak) sfx.speak(item.word, langData.speechLang, item.id);
 
-      const toggleFlip = () => {
-        flipped = !flipped;
+      const codexStage = document.getElementById('codex-stage');
+      const hardcover = document.getElementById('book-spread');
+      const leaf = document.getElementById('book-leaf');
+      const slot = document.getElementById('book-leaf-slot');
+
+      // Subtle tactile 3D desk tilt following mouse
+      if (!window.matchMedia('(pointer: coarse)').matches) {
+        codexStage.addEventListener('pointermove', (e) => {
+          const r = codexStage.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          hardcover.style.transform = `rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg)`;
+        });
+        codexStage.addEventListener('pointerleave', () => {
+          hardcover.style.transform = 'rotateX(2deg) rotateY(0deg)';
+        });
+      }
+
+      const setFlipped = (stateBool) => {
+        flipped = stateBool;
         sfx.pageFlip();
-        document.getElementById('book-leaf')?.classList.toggle('turned', flipped);
-        document.getElementById('book-spread')?.classList.toggle('is-flipped', flipped);
+        if (leaf) {
+          leaf.style.transition = '';
+          leaf.style.transform = '';
+          leaf.classList.toggle('turned', flipped);
+        }
         const btn = document.getElementById('book-flip-btn');
-        if (btn) btn.textContent = flipped ? 'ÖN YÜZÜ GÖSTER' : 'SAYFAYI ÇEVİR ↻';
+        if (btn) btn.textContent = flipped ? 'ÖN YÜZE DÖN' : 'SAYFAYI ÇEVİR ↻';
       };
+
+      // Real analog drag-to-curl page turn (follows exact cursor angle 0 -> -180deg!)
+      let dragStart = null;
+      let dragged = false;
+      slot.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
+        dragStart = e.clientX;
+        dragged = false;
+        leaf.style.transition = 'none';
+      });
+      slot.addEventListener('pointermove', (e) => {
+        if (dragStart === null) return;
+        const dx = e.clientX - dragStart;
+        if (Math.abs(dx) > 10) dragged = true;
+        const w = slot.getBoundingClientRect().width || 360;
+        let deg = flipped ? -180 + Math.max(0, Math.min(180, (dx / w) * 200)) : Math.min(0, Math.max(-180, (dx / w) * 200));
+        leaf.style.transform = `rotateY(${deg.toFixed(1)}deg)`;
+      });
+      const endDrag = (e) => {
+        if (dragStart === null) return;
+        const dx = e.clientX - dragStart;
+        dragStart = null;
+        leaf.style.transition = '';
+        leaf.style.transform = '';
+        if (dragged) {
+          if (!flipped && dx < -55) setFlipped(true);
+          else if (flipped && dx > 55) setFlipped(false);
+        }
+      };
+      slot.addEventListener('pointerup', endDrag);
+      slot.addEventListener('pointerleave', endDrag);
+      slot.addEventListener('click', (e) => {
+        if (dragged || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) {
+          dragged = false;
+          return;
+        }
+        setFlipped(!flipped);
+      });
 
       const goNext = () => {
         sfx.pageFlip();
@@ -189,7 +318,6 @@ export class GameController {
         flipped = false;
         renderCard();
       };
-
       const goPrev = () => {
         sfx.pageFlip();
         idx = (idx - 1 + deck.length) % deck.length;
@@ -197,25 +325,7 @@ export class GameController {
         renderCard();
       };
 
-      const slot = document.getElementById('book-leaf-slot');
-      let dragStartX = null;
-      slot.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
-        dragStartX = e.clientX;
-      });
-      slot.addEventListener('pointerup', (e) => {
-        if (dragStartX === null) return;
-        const dx = e.clientX - dragStartX;
-        dragStartX = null;
-        if (Math.abs(dx) > 42) {
-          toggleFlip();
-        }
-      });
-      slot.addEventListener('click', (e) => {
-        if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
-        toggleFlip();
-      });
-      document.getElementById('book-flip-btn').addEventListener('click', toggleFlip);
+      document.getElementById('book-flip-btn').addEventListener('click', () => setFlipped(!flipped));
       document.getElementById('book-next').addEventListener('click', goNext);
       document.getElementById('book-prev').addEventListener('click', goPrev);
       document.getElementById('book-speak').addEventListener('click', (e) => {
@@ -234,11 +344,12 @@ export class GameController {
         renderCard();
       });
       document.getElementById('book-shuffle').addEventListener('click', () => {
-        sfx.click();
-        deck = shuffle(words);
-        idx = 0;
-        flipped = false;
-        renderCard();
+        triggerRiffle(() => {
+          deck = shuffle(words);
+          idx = 0;
+          flipped = false;
+          renderCard();
+        });
       });
       document.getElementById('leaf-actions').addEventListener('click', (e) => {
         const btn = e.target.closest('.sm2-btn');
@@ -277,7 +388,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 02. KINETIC MATCH MATRIX
+  // 02. KINETIC MATCH MATRIX + LIVE SVG ENERGY TETHER BEAM
   // =========================================================================
   _renderMatch(langData, level, words) {
     let round = 1;
@@ -289,14 +400,12 @@ export class GameController {
       const picked = shuffle(words).slice(0, pairCount);
       const cards = shuffle([
         ...picked.map((w) => ({
-          uid: w.id + '-src',
           pairId: w.id,
           side: 'src',
           html: formatWordHTML(w.word, langData.code),
           sub: w.translit || langData.native,
         })),
         ...picked.map((w) => ({
-          uid: w.id + '-tr',
           pairId: w.id,
           side: 'tr',
           html: escapeHtml(w.tr),
@@ -316,16 +425,19 @@ export class GameController {
             <span class="match-timer" id="match-timer">00.0s</span>
             <span class="micro-tag" id="match-left">${pairCount} ÇİFT KALDI</span>
           </div>
-          <div class="match-grid" id="match-grid">
-            ${cards
-              .map(
-                (c, i) => `
-              <button class="match-card side-${c.side}" data-idx="${i}">
-                <span class="mcard-sub">${escapeHtml(c.sub)}</span>
-                <strong class="mcard-label">${c.html}</strong>
-              </button>`
-              )
-              .join('')}
+          <div class="match-board-wrap">
+            <svg class="tether-svg" id="match-tether-svg"></svg>
+            <div class="match-grid" id="match-grid">
+              ${cards
+                .map(
+                  (c, i) => `
+                <button class="match-card side-${c.side}" data-idx="${i}">
+                  <span class="mcard-sub">${escapeHtml(c.sub)}</span>
+                  <strong class="mcard-label">${c.html}</strong>
+                </button>`
+                )
+                .join('')}
+            </div>
           </div>
         </div>
       `;
@@ -337,13 +449,31 @@ export class GameController {
         if (el) el.textContent = elapsed.toFixed(1) + 's';
       }, 100);
 
+      const fireTether = (elA, elB) => {
+        const svg = document.getElementById('match-tether-svg');
+        if (!svg) return;
+        const sr = svg.getBoundingClientRect();
+        const a = elA.getBoundingClientRect();
+        const b = elB.getBoundingClientRect();
+        const x1 = a.left + a.width / 2 - sr.left;
+        const y1 = a.top + a.height / 2 - sr.top;
+        const x2 = b.left + b.width / 2 - sr.left;
+        const y2 = b.top + b.height / 2 - sr.top;
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
+        line.setAttribute('class', 'tether-beam');
+        svg.appendChild(line);
+        setTimeout(() => line.remove(), 420);
+      };
+
       document.getElementById('match-grid').addEventListener('click', (e) => {
         const btn = e.target.closest('.match-card');
         if (!btn || locked || btn.classList.contains('is-matched')) return;
 
-        const cIdx = Number(btn.dataset.idx);
-        const card = cards[cIdx];
-
+        const card = cards[Number(btn.dataset.idx)];
         if (selected && selected.btn === btn) {
           btn.classList.remove('is-selected');
           selected = null;
@@ -361,6 +491,7 @@ export class GameController {
 
         if (selected.card.pairId === card.pairId && selected.card.side !== card.side) {
           const prevBtn = selected.btn;
+          fireTether(prevBtn, btn);
           prevBtn.classList.remove('is-selected');
           btn.classList.remove('is-selected');
           prevBtn.classList.add('is-matched');
@@ -420,7 +551,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 03. BLITZ REFLEX DUEL (Bidirectional)
+  // 03. BLITZ REFLEX DUEL + CODROPS SCRAMBLE-DECRYPT + SVG CHRONOGRAPH
   // =========================================================================
   _renderBlitz(langData, level, words) {
     const totalQ = Math.min(10, words.length);
@@ -430,6 +561,7 @@ export class GameController {
     let rafTimer = 0;
     let answered = false;
     const LIMIT_MS = 7500;
+    const CIRC = 2 * Math.PI * 34;
 
     const renderQuestion = () => {
       cancelAnimationFrame(rafTimer);
@@ -465,12 +597,20 @@ export class GameController {
             <span class="micro-tag">SORU ${qIdx + 1} / ${totalQ} · ${reverse ? 'TR → ' + langData.native : langData.native + ' → TR'}</span>
             ${!reverse ? `<button class="arena-btn-outline small" id="blitz-speak">🔊 DİNLE</button>` : ''}
           </div>
-          <div class="blitz-timer-track"><div class="blitz-timer-fill" id="blitz-bar"></div></div>
 
-          <div class="blitz-prompt-card">
-            <span class="cat-badge">${escapeHtml(target.cat || level)}</span>
-            <div class="blitz-word">${reverse ? escapeHtml(target.tr) : formatWordHTML(target.word, langData.code)}</div>
-            ${!reverse && target.translit ? `<div class="blitz-translit">${escapeHtml(target.translit)}</div>` : ''}
+          <div class="blitz-prompt-card blitz-chrono-card">
+            <div class="chrono-ring">
+              <svg viewBox="0 0 80 80">
+                <circle cx="40" cy="40" r="34" class="chrono-bg" />
+                <circle cx="40" cy="40" r="34" class="chrono-arc" id="chrono-arc" stroke-dasharray="${CIRC.toFixed(1)}" stroke-dashoffset="0" />
+              </svg>
+              <span id="chrono-sec">7.5</span>
+            </div>
+            <div class="blitz-word-col">
+              <span class="cat-badge">${escapeHtml(target.cat || level)}</span>
+              <div class="blitz-word" id="blitz-word-display">...</div>
+              ${!reverse && target.translit ? `<div class="blitz-translit">${escapeHtml(target.translit)}</div>` : ''}
+            </div>
           </div>
 
           <div class="blitz-options" id="blitz-options">
@@ -486,6 +626,10 @@ export class GameController {
           </div>
         </div>
       `;
+
+      const wordEl = document.getElementById('blitz-word-display');
+      const finalHtml = reverse ? escapeHtml(target.tr) : formatWordHTML(target.word, langData.code);
+      scrambleReveal(wordEl, finalHtml, reverse ? target.tr : target.word);
 
       document.getElementById('blitz-speak')?.addEventListener('click', () => {
         sfx.speak(target.word, langData.speechLang, target.id);
@@ -522,11 +666,13 @@ export class GameController {
       });
 
       const start = performance.now();
-      const bar = document.getElementById('blitz-bar');
+      const arc = document.getElementById('chrono-arc');
+      const secEl = document.getElementById('chrono-sec');
       const tick = (now) => {
         if (answered) return;
         const left = Math.max(0, 1 - (now - start) / LIMIT_MS);
-        if (bar) bar.style.transform = `scaleX(${left})`;
+        if (arc) arc.style.strokeDashoffset = String((1 - left) * CIRC);
+        if (secEl) secEl.textContent = ((left * LIMIT_MS) / 1000).toFixed(1);
         if (left <= 0) {
           resolveAnswer(null, null);
           return;
@@ -552,7 +698,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 04. HARF KIRICI (Kinetic Cipher / Anagram Builder)
+  // 04. HARF KIRICI (Mechanical Keycap Cipher)
   // =========================================================================
   _renderCipher(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(8, words.length));
@@ -617,7 +763,7 @@ export class GameController {
               ${pool
                 .map(
                   (tile) => `
-                <button class="cipher-tile ${tile.used ? 'is-used' : ''}" data-tid="${tile.id}" ${tile.used ? 'disabled' : ''}>
+                <button class="cipher-tile keycap-3d ${tile.used ? 'is-used' : ''}" data-tid="${tile.id}" ${tile.used ? 'disabled' : ''}>
                   ${escapeHtml(tile.ch)}
                 </button>`
                 )
@@ -823,6 +969,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
       }
@@ -833,13 +980,14 @@ export class GameController {
   }
 
   // =========================================================================
-  // 06. YAĞMUR ARENASI (60 FPS Arcade Survival)
+  // 06. YAĞMUR ARENASI (Aimed Turret Laser SVG + Floating +XP Popups)
   // =========================================================================
   _renderRain(langData, level, words) {
     let lives = 3;
     let cleared = 0;
     let wave = 1;
     let activeWord = null;
+    let xPct = 50;
     let yPct = 0;
     let raf = 0;
     let lastTs = performance.now();
@@ -855,11 +1003,12 @@ export class GameController {
         </div>
 
         <div class="rain-sky" id="rain-sky">
+          <svg class="tether-svg" id="rain-laser-svg"></svg>
           <div class="rain-drop" id="rain-drop">
             <span class="drop-word" id="drop-word">...</span>
             <span class="drop-translit" id="drop-translit"></span>
           </div>
-          <div class="rain-laser" id="rain-laser"></div>
+          <div class="rain-turret" aria-hidden="true">▲</div>
           <div class="rain-danger-line"><span>SAVUNMA HATTI</span></div>
         </div>
 
@@ -867,16 +1016,42 @@ export class GameController {
       </div>
     `;
 
+    const skyEl = document.getElementById('rain-sky');
     const dropEl = document.getElementById('rain-drop');
     const dropWordEl = document.getElementById('drop-word');
     const dropTranslitEl = document.getElementById('drop-translit');
     const controlsEl = document.getElementById('rain-controls');
-    const laserEl = document.getElementById('rain-laser');
+
+    const fireTurretBeam = (xpGain) => {
+      const svg = document.getElementById('rain-laser-svg');
+      if (!svg) return;
+      const sr = svg.getBoundingClientRect();
+      const dr = dropEl.getBoundingClientRect();
+      const tx = dr.left + dr.width / 2 - sr.left;
+      const ty = dr.top + dr.height / 2 - sr.top;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', sr.width * 0.5);
+      line.setAttribute('y1', sr.height - 22);
+      line.setAttribute('x2', tx);
+      line.setAttribute('y2', ty);
+      line.setAttribute('class', 'tether-beam');
+      svg.appendChild(line);
+      setTimeout(() => line.remove(), 340);
+
+      const pop = document.createElement('div');
+      pop.className = 'float-xp';
+      pop.textContent = `+${xpGain} XP`;
+      pop.style.left = `${tx}px`;
+      pop.style.top = `${ty}px`;
+      skyEl.appendChild(pop);
+      setTimeout(() => pop.remove(), 700);
+    };
 
     const spawnWord = () => {
       activeWord = words[Math.floor(Math.random() * words.length)];
       yPct = 4;
-      const xPct = 18 + Math.random() * 64;
+      xPct = 18 + Math.random() * 64;
       dropEl.style.left = `${xPct}%`;
       dropEl.style.top = `${yPct}%`;
       dropWordEl.innerHTML = formatWordHTML(activeWord.word, langData.code);
@@ -924,14 +1099,12 @@ export class GameController {
         document.getElementById('rain-score').textContent = String(cleared);
         document.getElementById('rain-wave').textContent = String(wave);
 
+        const gain = 30 + wave * 5;
         sfx.laser();
-        laserEl.classList.remove('fire');
-        void laserEl.offsetWidth;
-        laserEl.style.left = dropEl.style.left;
-        laserEl.classList.add('fire');
+        fireTurretBeam(gain);
 
         const rect = dropEl.getBoundingClientRect();
-        this.cb.onReward(30 + wave * 5, activeWord.id, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
+        this.cb.onReward(gain, activeWord.id, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
         spawnWord();
       } else {
         btn.classList.add('is-wrong');
@@ -944,11 +1117,10 @@ export class GameController {
       if (ended) return;
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
-      const speed = 10.5 + wave * 2.4;
-      yPct += speed * dt;
+      yPct += (10.5 + wave * 2.4) * dt;
       dropEl.style.top = `${yPct}%`;
 
-      if (yPct >= 84) {
+      if (yPct >= 82) {
         lives--;
         document.getElementById('rain-lives').textContent = '♥ '.repeat(Math.max(0, lives)).trim() || '✕';
         this.cb.onMiss(activeWord?.id);
@@ -962,6 +1134,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
         controlsEl.querySelector(`.rain-btn[data-key="${e.key}"]`)?.click();
       }
@@ -979,15 +1152,18 @@ export class GameController {
   }
 
   // =========================================================================
-  // 07. DİNLE & YAKALA (Audio-First Ear Training — Beats Duolingo/Anki!)
+  // 07. DİNLE & YAKALA + 60 FPS CANVAS RADIAL ACOUSTIC SONAR VISUALIZER
   // =========================================================================
   _renderListen(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(10, words.length));
     let idx = 0;
     let score = 0;
     let locked = false;
+    let sonarRaf = 0;
+    let energy = 0;
 
     const renderStep = () => {
+      cancelAnimationFrame(sonarRaf);
       if (idx >= queue.length) {
         sfx.fanfare();
         this.stage.innerHTML = `
@@ -1019,10 +1195,8 @@ export class GameController {
             <span class="micro-tag">SPACE: TEKRAR ÇAL</span>
           </div>
 
-          <div class="listen-stage-card" id="listen-play-card">
-            <div class="wave-bars" id="wave-bars">
-              <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
+          <div class="listen-stage-card">
+            <canvas id="sonar-canvas" class="sonar-canvas" width="220" height="140"></canvas>
             <button class="arena-btn-primary" id="listen-play-btn">🔊 KELİMEYİ DİNLE</button>
             <div class="listen-reveal" id="listen-reveal">Yazı gizli — kulağınla yakala</div>
           </div>
@@ -1041,11 +1215,44 @@ export class GameController {
         </div>
       `;
 
+      // Real-time radial acoustic sonar canvas
+      const sCanvas = document.getElementById('sonar-canvas');
+      const sCtx = sCanvas.getContext('2d');
+      const drawSonar = (now) => {
+        const t = now * 0.005;
+        energy *= 0.96;
+        sCtx.clearRect(0, 0, 220, 140);
+        const cx = 110;
+        const cy = 70;
+        for (let ring = 0; ring < 3; ring++) {
+          const r = 24 + ring * 16 + Math.sin(t + ring) * (3 + energy * 14);
+          sCtx.beginPath();
+          sCtx.arc(cx, cy, Math.max(8, r), 0, Math.PI * 2);
+          sCtx.strokeStyle = langData.accent;
+          sCtx.globalAlpha = 0.22 + energy * 0.55 - ring * 0.06;
+          sCtx.lineWidth = ring === 0 ? 2 : 1;
+          sCtx.stroke();
+        }
+        // Harmonic waveform across center
+        sCtx.globalAlpha = 0.85;
+        sCtx.beginPath();
+        for (let x = 20; x <= 200; x += 4) {
+          const env = Math.sin(((x - 20) / 180) * Math.PI);
+          const y = cy + Math.sin(x * 0.09 + t * 2.5) * env * (4 + energy * 28);
+          if (x === 20) sCtx.moveTo(x, y);
+          else sCtx.lineTo(x, y);
+        }
+        sCtx.strokeStyle = '#FFFFFF';
+        sCtx.lineWidth = 1.6;
+        sCtx.stroke();
+        sCtx.globalAlpha = 1;
+        sonarRaf = requestAnimationFrame(drawSonar);
+      };
+      sonarRaf = requestAnimationFrame(drawSonar);
+
       const playAudio = () => {
-        const bars = document.getElementById('wave-bars');
-        bars?.classList.add('is-playing');
+        energy = 1.0;
         sfx.speak(item.word, langData.speechLang, item.id);
-        setTimeout(() => bars?.classList.remove('is-playing'), 1100);
       };
 
       document.getElementById('listen-play-btn').addEventListener('click', playAudio);
@@ -1091,12 +1298,15 @@ export class GameController {
       }
     };
     window.addEventListener('keydown', onKey);
-    this.cleanup = () => window.removeEventListener('keydown', onKey);
+    this.cleanup = () => {
+      cancelAnimationFrame(sonarRaf);
+      window.removeEventListener('keydown', onKey);
+    };
     renderStep();
   }
 
   // =========================================================================
-  // 08. BOSS SINAVI (CEFR Level Mastery Seal — 80% Pass Required!)
+  // 08. BOSS SINAVI (CEFR Mastery Seal)
   // =========================================================================
   _renderBoss(langData, level, words) {
     const totalQ = Math.min(12, words.length);
@@ -1120,7 +1330,7 @@ export class GameController {
             <span class="micro-tag">BOSS SINAVI · ${langData.native} ${level}</span>
             <h2>${passed ? '👑 MÜHÜR KAZANILDI' : 'SINAV BAŞARISIZ'}</h2>
             <div class="boss-score-big">${score} / ${totalQ} (%${pct})</div>
-            <p>${passed ? `${langData.trName} ${level} seviye mührünü açtın (+150 Bonus XP)!` : 'Mührü açmak için en az %80 (10/12) doğruluk gerekiyor. Zayıf kelimelerini çalışıp tekrar dene.'}</p>
+            <p>${passed ? `${langData.trName} ${level} seviye mührünü açtın (+150 Bonus XP)!` : 'Mührü açmak için en az %80 (10/12) doğruluk gerekiyor.'}</p>
             <div class="result-actions">
               <button class="arena-btn-primary" id="boss-replay">${passed ? 'SONRAKİ SEVİYE →' : 'TEKRAR DENE ↻'}</button>
             </div>
@@ -1138,7 +1348,6 @@ export class GameController {
       const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
       const distractors = shuffle(poolAll.filter((w) => w.id !== item.id)).slice(0, 3);
       const options = shuffle([item, ...distractors]);
-      // Mix 3 boss styles: 0 = Target->TR, 1 = TR->Target, 2 = Audio-only
       const style = idx % 3;
 
       this.stage.innerHTML = `
@@ -1203,6 +1412,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
       }
@@ -1213,7 +1423,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 09. YAZAR MODU (Active Typing Recall + Fuzzy Typo Tolerance + Virtual Keys)
+  // 09. YAZAR MODU (Active Typing Recall + Virtual Keys)
   // =========================================================================
   _renderType(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(8, words.length));
@@ -1280,7 +1490,7 @@ export class GameController {
           ${
             keys.length
               ? `<div class="vkeys-wrap" id="vkeys-wrap">
-                  ${keys.map((k) => `<button type="button" class="vkey-btn" data-ch="${k}">${k}</button>`).join('')}
+                  ${keys.map((k) => `<button type="button" class="vkey-btn keycap-3d" data-ch="${k}">${k}</button>`).join('')}
                 </div>`
               : ''
           }
@@ -1297,8 +1507,7 @@ export class GameController {
 
       document.getElementById('type-hint').addEventListener('click', () => {
         const cur = input.value;
-        const nextLen = Math.min(targetBare.length, cur.length + 1);
-        input.value = targetBare.slice(0, nextLen);
+        input.value = targetBare.slice(0, Math.min(targetBare.length, cur.length + 1));
         input.focus();
         sfx.tick(680);
       });
@@ -1351,7 +1560,7 @@ export class GameController {
   }
 
   // =========================================================================
-  // 10. HAFIZA ZİNCİRİ (3D Face-Down Flip Card Memory Game)
+  // 10. 3D HAFIZA ZİNCİRİ (Holographic Foil Tarot Flip Cards)
   // =========================================================================
   _renderMemory(langData, level, words) {
     const pairCount = Math.min(6, words.length);
@@ -1362,14 +1571,12 @@ export class GameController {
         side: 'src',
         html: formatWordHTML(w.word, langData.code),
         sub: w.translit || langData.native,
-        word: w.word,
       })),
       ...picked.map((w) => ({
         pairId: w.id,
         side: 'tr',
         html: escapeHtml(w.tr),
         sub: 'TÜRKÇE',
-        word: w.word,
       })),
     ]);
 
@@ -1381,7 +1588,7 @@ export class GameController {
     this.stage.innerHTML = `
       <div class="memory-arena">
         <div class="match-meta">
-          <span class="micro-tag">3D HAFIZA KARTLARI · ${langData.native} ${level}</span>
+          <span class="micro-tag">HOLOGRAFİK 3D KARTLAR · ${langData.native} ${level}</span>
           <span class="match-timer" id="mem-moves">0 HAMLE</span>
           <span class="micro-tag" id="mem-left">${pairCount} ÇİFT KALDI</span>
         </div>
@@ -1389,10 +1596,11 @@ export class GameController {
           ${cards
             .map(
               (c, i) => `
-            <button class="mem-card" data-idx="${i}">
+            <button class="mem-card holo-card" data-idx="${i}">
               <div class="mem-inner">
                 <div class="mem-face mem-back">
-                  <span class="mem-sigil">◆</span>
+                  <div class="holo-sheen"></div>
+                  <span class="mem-sigil">✦</span>
                   <span class="micro-tag">${String(i + 1).padStart(2, '0')}</span>
                 </div>
                 <div class="mem-face mem-front side-${c.side}">
@@ -1407,7 +1615,19 @@ export class GameController {
       </div>
     `;
 
-    document.getElementById('memory-grid').addEventListener('click', (e) => {
+    // Holographic foil pointer shimmer on cards
+    const grid = document.getElementById('memory-grid');
+    grid.addEventListener('pointermove', (e) => {
+      const cardEl = e.target.closest('.holo-card');
+      if (!cardEl) return;
+      const r = cardEl.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * 100;
+      const py = ((e.clientY - r.top) / r.height) * 100;
+      cardEl.style.setProperty('--hx', `${px.toFixed(1)}%`);
+      cardEl.style.setProperty('--hy', `${py.toFixed(1)}%`);
+    });
+
+    grid.addEventListener('click', (e) => {
       const btn = e.target.closest('.mem-card');
       if (!btn || locked || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
 
@@ -1442,7 +1662,7 @@ export class GameController {
               <div class="result-card">
                 <span class="micro-tag">3D HAFIZA ZİNCİRİ TAMAMLANDI</span>
                 <h2>${stars} · ${moves} HAMLE</h2>
-                <p>Tüm 3D kart çiftlerini hafızandan eşleştirdin.</p>
+                <p>Tüm holografik 3D kart çiftlerini hafızandan eşleştirdin.</p>
                 <div class="result-actions">
                   <button class="arena-btn-primary" id="mem-replay">YENİ DESTE ↻</button>
                   <button class="arena-btn-outline" id="mem-next">SONRAKİ SEVİYE →</button>
