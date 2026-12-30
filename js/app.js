@@ -3,7 +3,7 @@ import { DE_DATA } from '../data/de.js';
 import { EN_DATA } from '../data/en.js';
 import { RU_DATA } from '../data/ru.js';
 import { sfx } from './audio.js';
-import { initFeatherCanvas, initPanelCanvases, FXBurst } from './shaders.js';
+import { initFeatherCanvas, initPanelCanvases, FXBurst, setBackgroundPaused } from './shaders.js';
 import { GameController } from './games.js';
 
 const LANGS = { de: DE_DATA, en: EN_DATA, ru: RU_DATA };
@@ -105,30 +105,61 @@ function initMagneticCursor() {
   const pillText = document.getElementById('cursor-pill-text');
   if (!cursor || window.matchMedia('(pointer: coarse)').matches) return;
 
-  let mx = window.innerWidth / 2;
-  let my = window.innerHeight / 2;
+  let mx = -100;
+  let my = -100;
   let cx = mx;
   let cy = my;
-
-  window.addEventListener('pointermove', (e) => {
-    mx = e.clientX;
-    my = e.clientY;
-    const target = e.target.closest('[data-cursor]');
-    if (target) {
-      cursor.classList.add('is-pill');
-      pillText.textContent = target.dataset.cursor;
-    } else {
-      cursor.classList.remove('is-pill');
-    }
-  });
+  let raf = 0;
 
   const tick = () => {
-    cx += (mx - cx) * 0.18;
-    cy += (my - cy) * 0.18;
+    const dx = mx - cx;
+    const dy = my - cy;
+    cx += dx * 0.22;
+    cy += dy * 0.22;
     cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-    requestAnimationFrame(tick);
+    if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
+      raf = requestAnimationFrame(tick);
+    } else {
+      raf = 0;
+    }
   };
-  tick();
+
+  window.addEventListener(
+    'pointermove',
+    (e) => {
+      mx = e.clientX;
+      my = e.clientY;
+      const target = e.target.closest('[data-cursor]');
+      if (target) {
+        cursor.classList.add('is-pill');
+        pillText.textContent = target.dataset.cursor;
+      } else {
+        cursor.classList.remove('is-pill');
+      }
+      if (!raf) raf = requestAnimationFrame(tick);
+    },
+    { passive: true }
+  );
+}
+
+// Live Lightweight FPS Counter in Header
+function initFPSMeter() {
+  const el = document.getElementById('fps-meter');
+  if (!el) return;
+  let frames = 0;
+  let last = performance.now();
+  const step = (now) => {
+    frames++;
+    if (now - last >= 600) {
+      const fps = Math.round((frames * 1000) / (now - last));
+      el.textContent = `${fps} FPS`;
+      el.style.color = fps >= 55 ? '#34d399' : fps >= 35 ? '#f59e0b' : '#ef4444';
+      frames = 0;
+      last = now;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 // =========================================================================
@@ -397,6 +428,7 @@ function openArena(langCode, level, mode = 'book') {
   closeSearch();
 
   playMaskTransition(`${LANGS[currentLang].native} · ${currentLevel}`, () => {
+    setBackgroundPaused(true);
     arenaModal.classList.add('is-open');
     arenaModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -410,6 +442,7 @@ function closeArena() {
     arenaModal.classList.remove('is-open');
     arenaModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
+    setBackgroundPaused(false);
     updateTelemetryUI();
     refreshDrumFn?.();
   });
@@ -504,8 +537,9 @@ function renderSearchResults() {
 function boot() {
   runPreloader();
   initMagneticCursor();
-  initFeatherCanvas(document.getElementById('hero-canvas'), { blades: 18, accentRGB: '245, 158, 11' });
-  initFeatherCanvas(document.getElementById('footer-canvas'), { blades: 12, accentRGB: '56, 189, 248' });
+  initFPSMeter();
+  initFeatherCanvas(document.getElementById('hero-canvas'), { blades: 14, accentRGB: '245, 158, 11' });
+  initFeatherCanvas(document.getElementById('footer-canvas'), { blades: 10, accentRGB: '56, 189, 248' });
   initPanelCanvases();
   refreshDrumFn = initDrumSelector();
   updateTelemetryUI();
