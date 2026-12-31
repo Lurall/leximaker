@@ -80,6 +80,8 @@ export class BookEngine {
       const intGood = st ? getNextIntervalLabel(st, item.id, 4) : '1 gün';
       const intEasy = st ? getNextIntervalLabel(st, item.id, 5) : '4 gün';
 
+      const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
       this.stage.innerHTML = `
         <div class="lectern-wrap">
           <div class="lectern-bar">
@@ -90,6 +92,16 @@ export class BookEngine {
 
           <div class="codex-stage" id="codex-stage">
             <div class="codex-hardcover ${learned ? 'is-enchanted' : ''}" id="book-spread">
+              <!-- Physical Leather CEFR Index Chapter Tabs on Right Edge -->
+              <div class="codex-chapter-tabs" id="codex-chapter-tabs" aria-label="CEFR Bölümleri">
+                ${levels
+                  .map(
+                    (lv) =>
+                      `<button class="chapter-tab ${lv === level ? 'is-active' : ''}" data-chapter="${lv}" title="${lv} Bölümüne Geç">${lv}</button>`
+                  )
+                  .join('')}
+              </div>
+
               <!-- Pixel-beveled book spine & crimson bookmark -->
               <div class="codex-spine" aria-hidden="true">
                 <span></span><span></span><span></span><span></span>
@@ -268,9 +280,11 @@ export class BookEngine {
           ? Math.max(-180, Math.min(0, -180 + ratio * 195))
           : Math.max(-180, Math.min(0, ratio * 195));
         lastDeg = deg;
-        // Slight vertical lift curve as page turns past 90deg
-        const lift = Math.sin((Math.abs(deg) / 180) * Math.PI) * 14;
-        leaf.style.transform = `translateZ(${lift.toFixed(1)}px) rotateY(${deg.toFixed(1)}deg)`;
+        // Realistic paper flex: lift Z + subtle vertical bend skew peaks at 90deg!
+        const liftCurve = Math.sin((Math.abs(deg) / 180) * Math.PI);
+        const lift = liftCurve * 18;
+        const skew = (deg < -90 ? 1 : -1) * liftCurve * 3.8;
+        leaf.style.transform = `translateZ(${lift.toFixed(1)}px) rotateY(${deg.toFixed(1)}deg) skewY(${skew.toFixed(2)}deg)`;
         updateDynamicLighting(deg);
       });
 
@@ -315,6 +329,12 @@ export class BookEngine {
       document.getElementById('book-flip-btn').addEventListener('click', () => setFlipped(!flipped));
       document.getElementById('book-next').addEventListener('click', goNext);
       document.getElementById('book-prev').addEventListener('click', goPrev);
+      document.getElementById('codex-chapter-tabs')?.addEventListener('click', (e) => {
+        const tab = e.target.closest('.chapter-tab');
+        if (!tab || busy || tab.dataset.chapter === level) return;
+        const targetLv = tab.dataset.chapter;
+        triggerRiffle(() => this.cb.onSelectLevel?.(targetLv));
+      });
       document.getElementById('book-dots')?.addEventListener('click', (e) => {
         const dot = e.target.closest('.book-dot');
         if (!dot || busy) return;

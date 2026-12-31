@@ -19,6 +19,7 @@ import {
   getLast7DaysHeatmap,
 } from './srs.js';
 import { GRAMMAR_GUIDES } from './grammar.js';
+import { ADVANCEMENTS, evaluateAdvancements } from './advancements.js';
 
 const LANGS = { de: DE_DATA, en: EN_DATA, ru: RU_DATA };
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -219,6 +220,34 @@ function renderModeBentoGrid() {
   });
 }
 
+function renderHotbarSlots() {
+  const dock = document.getElementById('arena-mode-tabs');
+  if (!dock) return;
+  dock.innerHTML = MODE_CARDS.map(
+    (m, i) => `
+    <button class="hotbar-slot mode-tab ${m.mode === currentMode ? 'active' : ''}" data-mode="${m.mode}" title="${m.title}">
+      <span class="hb-key">${i === 9 ? '0' : i + 1}</span>
+      ${sprite(m.icon, 'px-md')}
+      <span class="hb-label">${m.title.split(' ')[0]}</span>
+    </button>
+  `
+  ).join('');
+}
+
+let advTimer = 0;
+function showAdvancementToast(adv) {
+  const el = document.getElementById('mc-adv-toast');
+  if (!el || !adv) return;
+  document.getElementById('adv-toast-icon').innerHTML = sprite(adv.icon, 'px-md');
+  document.getElementById('adv-toast-kicker').textContent =
+    adv.tier === 'challenge' ? 'MEYDAN OKUMA TAMAMLANDI!' : adv.tier === 'goal' ? 'HEDEF TAMAMLANDI!' : 'BAŞARIM KAZANILDI!';
+  document.getElementById('adv-toast-title').textContent = adv.title;
+  el.className = `mc-adv-toast tier-${adv.tier} show`;
+  sfx.fanfare();
+  clearTimeout(advTimer);
+  advTimer = setTimeout(() => el.classList.remove('show'), 3600);
+}
+
 // 3D Vertical Enchanting Tier Drum
 let drumLang = 'de';
 let drumIndex = 0;
@@ -322,6 +351,35 @@ function updateTelemetryUI() {
     hudRank.style.color = current.color;
   }
   if (hudXp) hudXp.textContent = `${state.xp} XP`;
+
+  // Update Minecraft Hotbar XP Level & Progress Bar (100 XP per MC level)
+  const mcLvl = Math.floor(state.xp / 100) + 1;
+  const lvlPct = state.xp % 100;
+  const hbLvl = document.getElementById('hotbar-lvl-num');
+  const hbFill = document.getElementById('hotbar-xp-fill');
+  if (hbLvl) hbLvl.textContent = String(mcLvl);
+  if (hbFill) hbFill.style.width = `${lvlPct}%`;
+
+  // Render 12 Minecraft Advancements Trophy Grid
+  const advGrid = document.getElementById('advancements-grid');
+  const advCount = document.getElementById('adv-count');
+  const unlockedIds = state.advancements || [];
+  updateF3Overlay();
+  if (advCount) advCount.textContent = `${unlockedIds.length} / ${ADVANCEMENTS.length}`;
+  if (advGrid) {
+    advGrid.innerHTML = ADVANCEMENTS.map((a) => {
+      const done = unlockedIds.includes(a.id);
+      return `
+        <div class="adv-card tier-${a.tier} ${done ? 'is-unlocked' : 'is-locked'}" title="${a.desc}">
+          <div class="adv-card-icon">${sprite(a.icon, 'px-md')}</div>
+          <div class="adv-card-body">
+            <strong>${a.title}</strong>
+            <span>${a.desc}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
 
   const teleRank = document.getElementById('tele-rank');
   const teleNext = document.getElementById('tele-next-rank');
@@ -454,6 +512,7 @@ const gameCtrl = new GameController(arenaStage, {
     }
 
     const { newlyCompleted } = evaluateQuests(state);
+    const unlockedAdvs = evaluateAdvancements(state);
     saveState();
     updateTelemetryUI();
     updateDeckBadges();
@@ -467,7 +526,9 @@ const gameCtrl = new GameController(arenaStage, {
     sfx.success(sessionStreak);
 
     const newRank = getRankInfo(state.xp).current.name;
-    if (newRank !== prevRank) {
+    if (unlockedAdvs.length) {
+      showAdvancementToast(unlockedAdvs[0]);
+    } else if (newRank !== prevRank) {
       sfx.fanfare();
       showCallout(`SEVİYE ATLADIN · ${newRank}!`, 2400);
     } else if (newlyCompleted.length) {
@@ -499,9 +560,20 @@ const gameCtrl = new GameController(arenaStage, {
     state.bossSeals[key] = { bestPct: Math.max(prev?.bestPct || 0, pct), passedAt: Date.now() };
     state.xp += 150;
     recordDailyXp(state, 150);
+    const unlockedAdvs = evaluateAdvancements(state);
     saveState();
     updateTelemetryUI();
     fx.spawn(window.innerWidth / 2, window.innerHeight / 2, '#c084fc', 56);
+    if (unlockedAdvs.length) showAdvancementToast(unlockedAdvs[0]);
+  },
+  onSelectLevel: (lv) => {
+    if (!LEVELS.includes(lv)) return;
+    deckFilter = 'level';
+    currentLevel = lv;
+    document.getElementById('arena-level-select').value = currentLevel;
+    document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    launchActiveGame();
   },
   onNextLevel: () => {
     deckFilter = 'level';
@@ -534,6 +606,13 @@ function updateDeckBadges() {
 
 function launchActiveGame() {
   updateDeckBadges();
+  const modeMeta = MODE_CARDS.find((m) => m.mode === currentMode);
+  const titleEl = document.getElementById('arena-mode-title');
+  if (titleEl && modeMeta) {
+    const num = String(MODE_CARDS.indexOf(modeMeta) + 1).padStart(2, '0');
+    titleEl.textContent = `${num} · ${modeMeta.title}`;
+  }
+  updateF3Overlay();
   let custom = null;
   let label = currentLevel;
   if (currentMode === 'boss') {
@@ -836,12 +915,24 @@ function promptChangeNick() {
   }
 }
 
+function injectCustomWordsIntoLangs() {
+  for (const cw of state.customWords || []) {
+    const lang = LANGS[cw.lang];
+    if (!lang || !lang.levels[cw.level]) continue;
+    if (!lang.levels[cw.level].some((w) => w.id === cw.id)) {
+      lang.levels[cw.level].push(cw);
+    }
+  }
+}
+
 function boot() {
+  injectCustomWordsIntoLangs();
   runPreloader();
   initMagneticCursor();
   initScrollProgress();
   initFPSMeter();
   renderModeBentoGrid();
+  renderHotbarSlots();
   loadMinecraftAvatar(document.getElementById('mc-avatar-img'), mcNick);
   sfx.onVoiceWarning = (msg) => showCallout(msg, 3800);
 
@@ -990,6 +1081,11 @@ function boot() {
     const rate = sfx.toggleRate();
     document.getElementById('arena-rate-label').textContent = rate < 0.8 ? '0.75x' : '1.0x';
   });
+  document.getElementById('arena-fullscreen-btn')?.addEventListener('click', () => {
+    sfx.click();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.().catch(() => {});
+  });
 
   searchInput.addEventListener('input', renderSearchResults);
   document.querySelectorAll('[data-sfilter]').forEach((chip) => {
@@ -1047,6 +1143,46 @@ function boot() {
       openArena(code, lvl, 'book');
     }
   });
+  document.getElementById('vault-add-toggle')?.addEventListener('click', () => {
+    const f = document.getElementById('custom-word-form');
+    if (f) {
+      f.hidden = !f.hidden;
+      sfx.click();
+      if (!f.hidden) document.getElementById('cw-word')?.focus();
+    }
+  });
+  document.getElementById('custom-word-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const lang = document.getElementById('cw-lang').value;
+    const level = document.getElementById('cw-level').value;
+    const word = document.getElementById('cw-word').value.trim();
+    const tr = document.getElementById('cw-tr').value.trim();
+    const ex = document.getElementById('cw-ex').value.trim() || `${word} — ${tr}`;
+    if (!word || !tr) return;
+    const bare = word.replace(/^(der|die|das)\s+/i, '').trim() || word;
+    const entry = {
+      id: `custom-${lang}-${Date.now()}`,
+      lang,
+      level,
+      word,
+      bare,
+      tr,
+      hint: 'Özel Eklenen Kelime',
+      ex,
+      exTr: tr,
+      cat: 'Özel',
+    };
+    state.customWords.push(entry);
+    LANGS[lang].levels[level].push(entry);
+    saveState();
+    sfx.anvil();
+    e.target.reset();
+    e.target.hidden = true;
+    renderVault();
+    updateTelemetryUI();
+    refreshDrumFn?.();
+    showCallout(`ÖZEL KELİME EKLENDİ: ${word}`, 2200);
+  });
   document.getElementById('vault-export')?.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -1065,6 +1201,7 @@ function boot() {
       try {
         const parsed = JSON.parse(String(reader.result));
         Object.assign(state, normalizeState(parsed));
+        injectCustomWordsIntoLangs();
         saveState();
         updateTelemetryUI();
         refreshDrumFn?.();
@@ -1085,8 +1222,52 @@ function boot() {
       else if (searchModal.classList.contains('is-open')) closeSearch();
       else if (overlayMenu.classList.contains('is-open')) closeMenu();
       else if (arenaModal.classList.contains('is-open')) closeArena();
+      return;
+    }
+    if (e.target.matches('input, select, textarea')) return;
+
+    // F3 or ? toggles authentic Minecraft F3 Debug Telemetry Overlay
+    if (e.key === 'F3' || e.key === '?') {
+      e.preventDefault();
+      const f3 = document.getElementById('f3-overlay');
+      if (f3) {
+        const vis = f3.classList.toggle('is-visible');
+        if (vis) updateF3Overlay();
+      }
+      return;
+    }
+
+    // F toggles fullscreen inside Arena
+    if (e.key.toLowerCase() === 'f' && arenaModal.classList.contains('is-open')) {
+      document.getElementById('arena-fullscreen-btn')?.click();
+      return;
+    }
+
+    // Alt + 1..9 / 0 switches Minecraft Hotbar modes instantly inside Arena
+    if (e.altKey && arenaModal.classList.contains('is-open')) {
+      const idx = e.key === '0' ? 9 : Number(e.key) - 1;
+      if (idx >= 0 && idx < MODE_CARDS.length) {
+        e.preventDefault();
+        currentMode = MODE_CARDS[idx].mode;
+        document.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === currentMode));
+        sfx.click();
+        launchActiveGame();
+      }
     }
   });
+}
+
+function updateF3Overlay() {
+  const f3 = document.getElementById('f3-overlay');
+  if (!f3 || !f3.classList.contains('is-visible')) return;
+  const biomes = { de: 'OVERWORLD_LANTERN', en: 'OCEAN_MONUMENT', ru: 'NETHER_FORTRESS' };
+  const rank = getRankInfo(state.xp).current.name;
+  f3.innerHTML = [
+    `LEXIMAKER 1.21 (MC Edition) // ${mcNick}`,
+    `BIOME: ${biomes[currentLang] || 'OVERWORLD'} · CEFR: ${currentLevel} · MOD: ${currentMode.toUpperCase()}`,
+    `XYZ: ${state.learned.length} / 360 / ${state.xp} XP · RANK: ${rank}`,
+    `KISAYOL: Alt+1..0 (Hotbar) · Space (Kitap) · S (Dinle) · ESC (Çık)`,
+  ].join('<br/>');
 }
 
 boot();

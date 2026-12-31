@@ -2,7 +2,7 @@
 
 **Tarih:** 2026-12-31  
 **Proje:** `C:\XD\leximaker` · `https://github.com/Lurall/leximaker` · `https://lurall.github.io/leximaker/`  
-**Tamamlanan Denetim & İterasyon Turları:** 6 Tur
+**Tamamlanan Denetim & İterasyon Turları:** 12 Tur (~1 Saatlik Sürekli Maraton: 19:37 → 20:30+)
 
 ---
 
@@ -56,12 +56,50 @@
   - `css/style.css`: `<720px` mobil ekranlarda üst bar sıkışmasını önleyen temiz responsive kural eklendi.
 - **Sonuç:** Tüm JS modülleri + `mc_audit.mjs` + `self_test.mjs` 0 hatayla geçti.
 
+### Tur 7 — Minecraft Başarımlar Sistemi & 3D Kitap CEFR Bölüm Sekmeleri
+- **Ne düşündüm:** Kitapta seviye değiştirmek için üst açılır menüye gitmek fiziksel kitap hissini bölüyordu; ayrıca kullanıcı ilerledikçe Minecraft’ın ikonik sağ üstten kayan **"BAŞARIM KAZANILDI!"** popupları eksikti.
+- **Ne değiştirdim:**
+  - `js/advancements.js`: 12 kalıcı Minecraft Başarımı (`İlk Yaprak`, `Büyülü Kombo 5x`, `Durdurulamaz 10x`, `Köylü Tüccarı`, `Kütüphane Bekçisi`, `Büyük Bilge`, `Üç Biyom Kaşifi`, `Usta Zanaatkar`, `Ejderha Katili`, `End Hükümdarı`, `Büyü Masası Gücü`, `Netherite Bilgesi`).
+  - `js/book-engine.js`: Sağ kenardan taşan **fiziksel deri `A1–C2` bölüm sekmeleri** (tıklayınca 5 yaprak Riffle ile o seviyeye geçer), ustalaşılan kartlarda **çapraz mor büyü parıltısı (enchantment glint)** ve 90° kalkışta gerçekçi kâğıt bükülme açısı (`skewY + translateZ`).
+- **Hangi kusuru yakaladım:** Arena üst barındaki düz metin mod sekmeleri Minecraft hissi vermiyordu ve piksel başlık yazı tipi (`Silkscreen`) henüz bağlı değildi.
+- **Bir sonraki turda neyi zorladım:** Gerçek Minecraft alt Hotbar + yeşil XP seviye çubuğu + `Silkscreen` piksel tipografi.
+
+### Tur 8 — Minecraft Alt Hotbar Dock, XP Seviye Çubuğu & Piksel Tipografi
+- **Ne düşündüm:** 10 mini oyun arasında geçiş yapmak tıpkı Minecraft’ta envanter hotbar’ından eşya seçmek gibi hissettirmeli.
+- **Ne değiştirdim:**
+  - `index.html`, `js/app.js`, `css/style.css`: Arena altına **10 slotlu gerçek Minecraft Hotbar** (her slotta 16×16 piksel eşya sprite’ı, beyaz seçim çerçevesi ve üstünde yeşil bölmeli XP seviye barı + seviye numarası), `Silkscreen` + `Inter` tipografi eşleşmesi ve sağ üstten kayan **Başarım Toast’ı** + 12’li **Başarım Vitrin Izgarası** eklendi.
+- **Hangi kusuru yakaladım:** `02 Çalışma Masası`, `04 Örs Şifresi`, `06 Okçu Kulesi` ve `07 Müzik Kutusu` oyunlarında görsel geri bildirim daha da zenginleştirilebilir.
+- **Bir sonraki turda neyi zorladım:** Her oyuna özel mikro-animasyonlar ve eksik ses dosyalarının tamamlanması.
+
+### Tur 9 — Oyun İçi Zanaat & Efekt Polisajı
+- **Ne düşündüm:** Eşleştirme, örs, kule ve müzik kutusu sadece doğru/yanlış renklendirmesi yapmamalı; mekaniğe özel fiziksel tepki vermeli.
+- **Ne değiştirdim:**
+  - `02 Çalışma Masası`: Üstte canlı **Son Üretim Çıktı Çubuğu (`kelime → anlam`)**.
+  - `04 Örs Şifresi`: Kelime dövüldüğünde örs kutusunda **çekiç darbesi + turuncu kıvılcım animasyonu** (`anvil-struck`).
+  - `06 Okçu Kulesi`: Akan piksel gece bulutları + sura blok çarptığında **kırmızı hasar kenar parlaması**.
+  - `07 Müzik Kutusu`: 60 FPS Canvas’ta biyom rengine göre **dönen piksel Minecraft Müzik Plağı** (`Cat / Wait / Pigstep`) + yükselen renkli piksel notalar.
+- **Hangi kusuru yakaladım:** Klavye oyuncuları için Hotbar hızlı geçişi ve canlı F3 hata ayıklama paneli eksikti.
+- **Bir sonraki turda neyi zorladım:** `Alt+1..0` Hotbar kısayolları, canlı `F3 / ?` debug paneli ve 1366×768 dizüstü ekran sığma kontrolü.
+
+### Tur 10 & Tur 11 — Canlı F3 Paneli, Hotbar Kısayolları & 768p Viewport Denetimi
+- **Ne düşündüm:** 1366×768 dizüstü ekranlarda Arena üst barı + 3D Kitap + Alt Hotbar dikey taşma yaratabilir.
+- **Ne değiştirdim:**
+  - `js/app.js`: `F3` / `?` tuşuyla açılan canlı Minecraft F3 koordinat/biyom paneli + `Alt+1..0` ile anlık Hotbar geçişi.
+  - `css/style.css`: `@media (max-height: 820px)` kuralı ile 768p ekranlarda tüm 3D Kitap + Alt Hotbar tek ekrana sıfır kaydırmayla sığdırıldı.
+  - Otomatik QA Tur 3 (`mc_audit.mjs`): **97 DOM ID, 18 sprite, 12 başarım, 16 SW varlığı, 0 ham emoji, 0 hata.**
+
+### Tur 12 — Özel Kelime Örsü (`+ KELİME EKLE`) & Tam Ekran Modu
+- **Ne düşündüm:** Anki’yi vazgeçilmez yapan en büyük özellik kullanıcının kendi kelimesini ekleyebilmesi; ayrıca oyun arenasında tek tıkla tam ekran (`F`) dalma hissi verir.
+- **Ne değiştirdim:**
+  - `index.html`, `js/app.js`, `js/srs.js`, `css/style.css`: Envanter içine **Özel Kelime Üretim Formu (`+ KELİME EKLE`)** eklendi — kullanıcının eklediği DE/EN/RU kelimeler anında 10 oyunun tamamına, SM-2’ye, 3D Kitap’a ve JSON yedeğe dahil olur. Arena üst barına **`TAM EKRAN` (`F`)** eklendi.
+- **Hangi kusuru yakaladım:** JSON yedek geri yüklendiğinde içindeki özel kelimelerin belleğe yeniden enjekte edilmesi gerekiyordu → `injectCustomWordsIntoLangs()` çağrısı import akışına eklendi.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
-1. Kalan 12 Rusça C2 örnek cümle MP3’ünü tamamlayarak gömülü Neural ses arşivini `708/720` → **`720/720`** (%100) yapmak.
-2. Google Chrome remote debugging (`chrome://inspect/#remote-debugging`) açıldığında canlı masaüstü + mobil (`390×844`) ekran görüntülü piksel hizalama denetimi yapmak.
-3. Oyunculara özel **Minecraft Özel Skin / Pelerin Önizleme Kartı** ve `C1–C2` için ek deyim/kalıp desteleri (`360 → 540` kelime) eklemek.
+1. Google Chrome remote debugging (`chrome://inspect/#remote-debugging`) açıldığında canlı masaüstü (`1440×900`, `1366×768`) + mobil (`390×844`) ekran görüntülü görsel piksel denetimi yapmak.
+2. Envanterdeki özel kelimeler için tek tıkla **silme / düzenleme** ve kendi özel desteni paylaşma linki eklemek.
+3. `360 → 540` kelime genişlemesi (seviye başına +10 deyim ve günlük kalıp).
 
 ### Tek Komutluk Devam Promptu
-> `C:\XD\leximaker\AUDIT.md` dosyasını oku; sıradaki 3 iyileştirmeyi (720/720 MP3 tamamlama, canlı Chrome masaüstü+mobil görsel QA ve 540 kelime genişlemesi) sırayla uygulayıp yeni checkpoint ile GitHub Pages'e gönder.
+> `C:\XD\leximaker\AUDIT.md` dosyasını oku; sıradaki 3 iyileştirmeyi (Chrome canlı ekran görüntülü piksel QA, özel kelime silme/düzenleme ve 540 kelime genişlemesi) sırayla uygulayıp yeni checkpoint ile GitHub Pages'e gönder.

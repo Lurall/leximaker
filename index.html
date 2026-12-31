@@ -7,9 +7,20 @@
   <meta name="description" content="Minecraft estetiğinde Almanca, İngilizce ve Rusça A1–C2 Büyülü Kitap, 10 mini oyun, SM-2 tekrar ve 687 Neural sesli dil arenası." />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b0e12" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
+  <!-- Authentic Minecraft Top-Right Advancement Toast -->
+  <div id="mc-adv-toast" class="mc-adv-toast" aria-live="polite">
+    <div class="adv-icon" id="adv-toast-icon"></div>
+    <div class="adv-text">
+      <span class="adv-kicker" id="adv-toast-kicker">BAŞARIM KAZANILDI!</span>
+      <strong class="adv-title" id="adv-toast-title">İlk Yaprak</strong>
+    </div>
+  </div>
   <!-- Scroll XP Progress Laser -->
   <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
 
@@ -145,7 +156,7 @@
         <div class="hero-left-meta">
           <div class="f3-strip">
             <span class="f3-dot"></span>
-            <span>F3 // BIOME: ENCHANTED_LIBRARY · X: 360 Y: 64 Z: 10</span>
+            <span id="f3-hero-line">F3 // BIOME: ENCHANTED_LIBRARY · X: 360 Y: 64 Z: 10</span>
           </div>
           <p class="hero-desc">
             Sıkıcı kelime listesi yok. Fiziksel 3D Büyülü Kitap, Çalışma Masası, Örs Şifresi,
@@ -173,7 +184,7 @@
             <span class="reveal-line accent-line"><span>A1’den C2’ye.</span></span>
           </h1>
           <div class="hero-stats-row">
-            <div class="hstat"><strong>687</strong><span>NEURAL SES KAYDI</span></div>
+            <div class="hstat"><strong>719</strong><span>NEURAL SES KAYDI</span></div>
             <div class="hstat"><strong>18</strong><span>CEFR KATMANI</span></div>
             <div class="hstat"><strong>10</strong><span>MC MİNİ OYUN</span></div>
           </div>
@@ -359,6 +370,11 @@
         </div>
         <div class="quests-grid" id="quests-grid"></div>
         <div class="heatmap-row" id="heatmap-strip"></div>
+
+        <div class="adv-section-head">
+          <span class="mc-tag">MİNECRAFT BAŞARIMLARI · <strong id="adv-count">0 / 12</strong></span>
+        </div>
+        <div class="adv-grid" id="advancements-grid"></div>
       </div>
     </section>
 
@@ -412,18 +428,7 @@
         </div>
       </div>
 
-      <div class="arena-mode-tabs" id="arena-mode-tabs">
-        <button class="mode-tab active" data-mode="book">01 KİTAP</button>
-        <button class="mode-tab" data-mode="match">02 MASA</button>
-        <button class="mode-tab" data-mode="blitz">03 DÜELLO</button>
-        <button class="mode-tab" data-mode="cipher">04 ÖRS</button>
-        <button class="mode-tab" data-mode="sentence">05 TABELA</button>
-        <button class="mode-tab" data-mode="rain">06 KULE</button>
-        <button class="mode-tab" data-mode="listen">07 PLAK</button>
-        <button class="mode-tab" data-mode="boss">08 EJDERHA</button>
-        <button class="mode-tab" data-mode="type">09 YAZAR</button>
-        <button class="mode-tab" data-mode="memory">10 SANDIK</button>
-      </div>
+      <div class="arena-mode-title" id="arena-mode-title">01 · BÜYÜLÜ KİTAP</div>
 
       <div class="arena-hud">
         <button class="hud-chip hud-toggle" id="arena-grammar-btn" title="Alfabe & Gramer Rehberi"><strong>REHBER</strong></button>
@@ -431,12 +436,24 @@
         <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Zayıf kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-dir-toggle" title="Soru yönünü çevir"><strong id="arena-dir-label">DİL→TR</strong></button>
         <button class="hud-chip hud-toggle" id="arena-rate-toggle" title="Telaffuz hızı"><strong id="arena-rate-label">1.0x</strong></button>
+        <button class="hud-chip hud-toggle" id="arena-fullscreen-btn" title="Tam Ekran (F)"><strong>TAM EKRAN</strong></button>
         <div class="hud-chip"><span>SERİ</span><strong id="arena-streak">0x</strong></div>
         <div class="hud-chip"><span>XP</span><strong id="arena-session-xp">+0</strong></div>
       </div>
     </div>
 
     <div class="arena-stage" id="arena-stage"></div>
+
+    <!-- Authentic Minecraft Bottom Hotbar + Segmented XP Level Bar -->
+    <div class="mc-hotbar-dock">
+      <div class="hotbar-xp-row">
+        <span class="hotbar-lvl-num" id="hotbar-lvl-num">1</span>
+        <div class="mc-xp-strip hotbar-xp-bar"><i id="hotbar-xp-fill" style="width:0%"></i></div>
+      </div>
+      <div class="mc-hotbar-slots" id="arena-mode-tabs" role="tablist" aria-label="Oyun Modları Hotbar">
+        <!-- Populated with 10 16x16 pixel item slots by app.js -->
+      </div>
+    </div>
 
     <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
     <div id="callout-toast" class="callout-toast" aria-live="polite"></div>
@@ -446,14 +463,33 @@
   <div class="search-modal" id="vault-modal" aria-hidden="true">
     <div class="mc-panel modal-box vault-box">
       <div class="search-top">
-        <span class="mc-tag">ENVANTER // 360 KELİME · SM-2 & JSON YEDEKLEME</span>
+        <span class="mc-tag">ENVANTER // KELİME KASASI · SM-2 & ÖZEL KELİME ÜRETİMİ</span>
         <div class="vault-io">
+          <button class="mc-btn mc-btn-sm mc-btn-emerald" id="vault-add-toggle">+ KELİME EKLE</button>
           <button class="mc-btn mc-btn-sm" id="vault-export">↓ YEDEKLE</button>
           <button class="mc-btn mc-btn-sm" id="vault-import-btn">↑ YÜKLE</button>
           <input type="file" id="vault-import-file" accept=".json" hidden />
           <button class="mc-btn mc-btn-sm" id="vault-close">ESC ✕</button>
         </div>
       </div>
+
+      <!-- Custom Word Crafting Drawer inside Inventory -->
+      <form class="custom-word-form" id="custom-word-form" hidden>
+        <select id="cw-lang" class="mc-select" aria-label="Dil">
+          <option value="de">DEUTSCH</option>
+          <option value="en">ENGLISH</option>
+          <option value="ru">РУССКИЙ</option>
+        </select>
+        <select id="cw-level" class="mc-select" aria-label="Seviye">
+          <option value="A1">A1</option><option value="A2">A2</option>
+          <option value="B1">B1</option><option value="B2">B2</option>
+          <option value="C1">C1</option><option value="C2">C2</option>
+        </select>
+        <input id="cw-word" class="mc-input" placeholder="Kelime (örn. der Blitz)" required />
+        <input id="cw-tr" class="mc-input" placeholder="Türkçe anlamı (örn. şimşek)" required />
+        <input id="cw-ex" class="mc-input" placeholder="Örnek cümle (isteğe bağlı)" />
+        <button type="submit" class="mc-btn mc-btn-emerald">ÖRSDE ÜRET +</button>
+      </form>
       <div class="search-filters" id="vault-lang-filters">
         <button class="filter-chip active" data-vlang="all">TÜM BİYOMLAR</button>
         <button class="filter-chip" data-vlang="de">DEUTSCH</button>
@@ -502,6 +538,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Live F3 Debug Overlay (Toggle with ? or F3) -->
+  <div id="f3-overlay" class="f3-overlay" aria-hidden="true"></div>
 
   <script type="module" src="./js/app.js"></script>
 </body>

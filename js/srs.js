@@ -19,6 +19,8 @@ export function createDefaultState() {
     weak: [],
     srs: {}, // wordId -> { ease, interval, reps, due }
     bossSeals: {}, // 'de:A1' -> { bestPct, passedAt }
+    advancements: [], // unlocked Minecraft advancement IDs
+    customWords: [], // user-crafted custom vocabulary entries
     daily: {
       date: todayKey(),
       streakDays: 1,
@@ -42,6 +44,8 @@ export function normalizeState(raw) {
     weak: Array.isArray(raw.weak) ? raw.weak : [],
     srs: raw.srs && typeof raw.srs === 'object' ? raw.srs : {},
     bossSeals: raw.bossSeals && typeof raw.bossSeals === 'object' ? raw.bossSeals : {},
+    advancements: Array.isArray(raw.advancements) ? raw.advancements : [],
+    customWords: Array.isArray(raw.customWords) ? raw.customWords : [],
     daily: { ...base.daily, ...(raw.daily || {}) },
   };
   syncDailyRollover(st);

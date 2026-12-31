@@ -187,6 +187,11 @@ export class GameController {
             </div>
           </div>
 
+          <div class="mc-craft-output" id="craft-output">
+            <span class="mc-tag">SON ÜRETİM:</span>
+            <strong id="craft-output-text">İki eşleşen bloğu seçip zümrüt bağıyla birleştir</strong>
+          </div>
+
           <div class="mc-inventory-frame">
             <svg class="tether-svg" id="match-tether-svg"></svg>
             <div class="mc-slot-grid" id="match-grid">
@@ -253,6 +258,11 @@ export class GameController {
         if (selected.card.pairId === card.pairId && selected.card.side !== card.side) {
           const prevBtn = selected.btn;
           fireLink(prevBtn, btn);
+          const outEl = document.getElementById('craft-output-text');
+          if (outEl) {
+            const pairWord = picked.find((w) => w.id === card.pairId);
+            if (pairWord) outEl.innerHTML = `${formatWordHTML(pairWord.word, langData.code)} <span class="craft-arrow">→</span> ${escapeHtml(pairWord.tr)}`;
+          }
           prevBtn.classList.remove('is-selected');
           btn.classList.remove('is-selected');
           prevBtn.classList.add('is-matched');
@@ -512,9 +522,9 @@ export class GameController {
               </div>
             </div>
 
-            <div class="mc-panel anvil-bench">
+            <div class="mc-panel anvil-bench" id="anvil-bench">
               <div class="anvil-header">
-                <div class="anvil-sprite-box">${sprite('anvil', 'px-md')}</div>
+                <div class="anvil-sprite-box" id="anvil-sprite-box">${sprite('anvil', 'px-md')}</div>
                 <div class="anvil-meaning">
                   <span class="mc-tag">İSİM ETİKETİ // TÜRKÇE ANLAMI</span>
                   <h3>${escapeHtml(item.tr)}</h3>
@@ -604,6 +614,7 @@ export class GameController {
           paint();
           const slotsEl = document.getElementById('cipher-slots');
           if (slotsEl) slotsEl.classList.add('is-solved');
+          document.getElementById('anvil-sprite-box')?.classList.add('anvil-struck');
           sfx.anvil();
           const rect = slotsEl ? slotsEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0 };
           this.cb.onReward(45, item.id, rect.left + rect.width / 2, rect.top, 5);
@@ -793,7 +804,9 @@ export class GameController {
 
         <div class="mc-night-sky" id="rain-sky">
           <div class="mc-pixel-stars" aria-hidden="true"></div>
+          <div class="mc-pixel-clouds" aria-hidden="true"><i></i><i></i></div>
           <div class="mc-pixel-moon" aria-hidden="true"></div>
+          <div class="mc-damage-flash" id="rain-dmg-flash" aria-hidden="true"></div>
           <svg class="tether-svg" id="rain-laser-svg"></svg>
           <div class="mc-falling-block" id="rain-drop">
             <span class="drop-word" id="drop-word">...</span>
@@ -919,6 +932,12 @@ export class GameController {
       if (yPct >= 78) {
         lives--;
         document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
+        const dmg = document.getElementById('rain-dmg-flash');
+        if (dmg) {
+          dmg.classList.remove('hit');
+          void dmg.offsetWidth;
+          dmg.classList.add('hit');
+        }
         this.cb.onMiss(activeWord?.id);
         if (lives <= 0) {
           endGame();
@@ -1024,14 +1043,19 @@ export class GameController {
       const jCanvas = document.getElementById('jukebox-canvas');
       const jCtx = jCanvas.getContext('2d');
       const noteColors = ['#34d399', '#4aedd9', '#facc15', '#c084fc', '#fb7185'];
+      const discColors = { de: '#34d399', en: '#4aedd9', ru: '#f43f5e' };
+      const discCol = discColors[langData.code] || '#34d399';
+      let discSpin = 0;
+      let discLift = 0;
 
       const emitNotes = () => {
-        for (let i = 0; i < 6; i++) {
+        discLift = 1;
+        for (let i = 0; i < 7; i++) {
           notes.push({
-            x: 118 + Math.random() * 44,
-            y: 78,
-            vx: (Math.random() - 0.5) * 1.1,
-            vy: -0.9 - Math.random() * 0.9,
+            x: 116 + Math.random() * 48,
+            y: 66,
+            vx: (Math.random() - 0.5) * 1.15,
+            vy: -0.95 - Math.random() * 0.9,
             life: 1,
             ch: i % 2 === 0 ? '♪' : '♫',
             color: noteColors[Math.floor(Math.random() * noteColors.length)],
@@ -1041,15 +1065,31 @@ export class GameController {
 
       const drawJukebox = () => {
         jCtx.clearRect(0, 0, 280, 120);
-        // Pixel jukebox block center bottom
+        discSpin += 0.08 + discLift * 0.16;
+        discLift *= 0.96;
+
+        // Spinning Pixel Music Disc hovering into Jukebox slot
+        const discY = 48 - discLift * 22;
+        jCtx.save();
+        jCtx.translate(140, discY);
+        jCtx.rotate(discSpin);
+        jCtx.fillStyle = '#18181b';
+        jCtx.fillRect(-16, -16, 32, 32);
+        jCtx.fillStyle = discCol;
+        jCtx.fillRect(-8, -8, 16, 16);
+        jCtx.fillStyle = '#09090b';
+        jCtx.fillRect(-3, -3, 6, 6);
+        jCtx.restore();
+
+        // Pixel Jukebox Wood Block
         jCtx.fillStyle = '#4f2915';
-        jCtx.fillRect(114, 62, 52, 52);
+        jCtx.fillRect(114, 60, 52, 54);
         jCtx.fillStyle = '#7c4223';
-        jCtx.fillRect(118, 66, 44, 44);
-        jCtx.fillStyle = '#111827';
-        jCtx.fillRect(126, 72, 28, 6);
-        jCtx.fillStyle = '#34d399';
-        jCtx.fillRect(136, 88, 8, 8);
+        jCtx.fillRect(118, 64, 44, 46);
+        jCtx.fillStyle = '#0f172a';
+        jCtx.fillRect(126, 70, 28, 6);
+        jCtx.fillStyle = discCol;
+        jCtx.fillRect(136, 86, 8, 8);
 
         jCtx.font = 'bold 18px monospace';
         jCtx.textAlign = 'center';
