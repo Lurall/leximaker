@@ -73,7 +73,11 @@ export class BookEngine {
       const item = deck[idx];
       const st = this.cb.getState?.();
       const learned = this.cb.isLearned(item.id);
+      const isFav = this.cb.isFavorite?.(item.id) || false;
       const progressPct = Math.round(((idx + 1) / deck.length) * 100);
+      // Dynamic physical left/right page stack thickness based on reading position!
+      const leftThick = Math.max(3, Math.round((idx / Math.max(1, deck.length - 1)) * 14));
+      const rightThick = Math.max(3, 17 - leftThick);
       const voiceLabel = sfx.getVoiceLabel(langData.speechLang, item.id);
       const intAgain = st ? getNextIntervalLabel(st, item.id, 1) : '10 dk';
       const intHard = st ? getNextIntervalLabel(st, item.id, 3) : '1 gün';
@@ -110,6 +114,7 @@ export class BookEngine {
 
               <!-- LEFT PARCHMENT PAGE (Metadata, Hints, Audio, Controls) -->
               <div class="codex-page codex-left">
+                <div class="codex-paper-edges-left" style="width:${leftThick}px;left:-${leftThick}px" aria-hidden="true"></div>
                 <div class="paper-grain"></div>
                 <div class="codex-head">
                   <span class="ink-tag">KÜRSÜ // ${langData.native} · ${level}</span>
@@ -133,8 +138,9 @@ export class BookEngine {
 
                   <div class="codex-tools">
                     <button class="ink-btn" id="book-speak">${sprite('noteblock')} ${escapeHtml(voiceLabel)}</button>
-                    <button class="ink-btn ${autoSpeak ? 'is-on' : ''}" id="book-autospeak">${autoSpeak ? 'OTO-SES: AÇIK' : 'OTO-SES: KAPALI'}</button>
-                    <button class="ink-btn" id="book-shuffle">↻ YAPRAK KARIŞTIR</button>
+                    <button class="ink-btn ${isFav ? 'is-on' : ''}" id="book-fav">${sprite('diamond')} ${isFav ? 'FAVORİDE' : 'FAVORİLE'}</button>
+                    <button class="ink-btn ${autoSpeak ? 'is-on' : ''}" id="book-autospeak">${autoSpeak ? 'OTO: AÇIK' : 'OTO: KAPALI'}</button>
+                    <button class="ink-btn" id="book-shuffle">↻ KARIŞTIR</button>
                   </div>
                 </div>
 
@@ -148,7 +154,7 @@ export class BookEngine {
                 <div class="codex-underpage" aria-hidden="true">
                   <span class="underpage-label">SONRAKİ YAPRAK · ${String(((idx + 1) % deck.length) + 1).padStart(2, '0')}</span>
                 </div>
-                <div class="codex-paper-edges" aria-hidden="true"></div>
+                <div class="codex-paper-edges" style="width:${rightThick}px;right:-${rightThick}px" aria-hidden="true"></div>
                 <div class="book-riffle-layer" id="book-riffle-layer" aria-hidden="true"></div>
 
                 <!-- Dynamic cast shadow on underpage while leaf lifts -->
@@ -197,8 +203,9 @@ export class BookEngine {
           <div class="book-dots" id="book-dots" aria-label="Sayfa haritası">
             ${deck
               .map((w, di) => {
+                const favCls = this.cb.isFavorite?.(w.id) ? 'is-fav' : '';
                 const cls = di === idx ? 'is-cur' : this.cb.isLearned(w.id) ? 'is-done' : '';
-                return `<button class="book-dot ${cls}" data-bidx="${di}" title="Sayfa ${di + 1}: ${escapeHtml(w.word)}"></button>`;
+                return `<button class="book-dot ${cls} ${favCls}" data-bidx="${di}" title="Sayfa ${di + 1}: ${escapeHtml(w.word)}"></button>`;
               })
               .join('')}
           </div>
@@ -356,6 +363,11 @@ export class BookEngine {
       document.getElementById('book-autospeak').addEventListener('click', () => {
         autoSpeak = !autoSpeak;
         sfx.click();
+        render();
+      });
+      document.getElementById('book-fav')?.addEventListener('click', () => {
+        this.cb.onToggleFavorite?.(item.id);
+        sfx.noteBlock(760);
         render();
       });
       document.getElementById('book-shuffle').addEventListener('click', () => {

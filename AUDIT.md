@@ -2,7 +2,7 @@
 
 **Tarih:** 2026-12-31  
 **Proje:** `C:\XD\leximaker` · `https://github.com/Lurall/leximaker` · `https://lurall.github.io/leximaker/`  
-**Tamamlanan Denetim & İterasyon Turları:** 12 Tur (~1 Saatlik Sürekli Maraton: 19:37 → 20:30+)
+**Tamamlanan Denetim & İterasyon Turları:** 18 Tur (~1+ Saatlik Kesintisiz Maraton: 19:37 → 20:52)
 
 ---
 
@@ -94,12 +94,56 @@
   - `index.html`, `js/app.js`, `js/srs.js`, `css/style.css`: Envanter içine **Özel Kelime Üretim Formu (`+ KELİME EKLE`)** eklendi — kullanıcının eklediği DE/EN/RU kelimeler anında 10 oyunun tamamına, SM-2’ye, 3D Kitap’a ve JSON yedeğe dahil olur. Arena üst barına **`TAM EKRAN` (`F`)** eklendi.
 - **Hangi kusuru yakaladım:** JSON yedek geri yüklendiğinde içindeki özel kelimelerin belleğe yeniden enjekte edilmesi gerekiyordu → `injectCustomWordsIntoLangs()` çağrısı import akışına eklendi.
 
+### Tur 13 — Prosedürel 3D İzometrik Büyü Mabedi (Hero) & C418 Pentatonik Müzik Motoru
+- **Ne düşündüm:** Hero sahnesi hâlâ yalnızca süzülen maden bloklarından oluşuyordu; ayrıca Minecraft’ın sakin atmosferini tamamlayan isteğe bağlı bir arka plan müziği yoktu.
+- **Ne değiştirdim:**
+  - `js/shaders.js`: Hero sahnesi **3D İzometrik Büyü Mabedi**’ne dönüştürüldü — Meşe Kitaplık çemberi, merkezi Obsidyen Büyü Masası, üstünde süzülen açık Büyülü Kitap ve kitaplardan masaya doğru akan Galaktik Alfabe rünleri (0 harici görsel, önceden pişirilmiş offscreen sprite + aura ile 0 byte/frame GC baskısı).
+  - `js/audio.js`, `index.html`, `js/app.js`: Üst bara `MÜZİK: KAPALI/AÇIK` düğmesiyle açılan **0-byte C418 ilhamlı prosedürel pentatonik piyano/pad motoru** (`toggleAmbient()`) eklendi.
+- **Hangi kusuru yakaladım:** Hero’daki mor büyü halesi her karede `createRadialGradient` oluşturuyordu; ayrıca `MÜZİK` açıldığında genel `SES` kapalıysa sessiz kalıyordu → hale offscreen canvas’a tek seferde pişirildi ve `toggleAmbient()` gerekirse sesi otomatik açacak şekilde düzeltildi.
+- **Bir sonraki turda neyi zorladım:** Kelime hazinesini `360 → 540` benzersiz kelimeye genişletip sıfır kopya ve %100 Neural ses garantisi sağlamak.
+
+### Tur 14 — 360 → 540 Kelime Genişlemesi & Çapraz Seviye Kopya Temizliği
+- **Ne düşündüm:** Her dilde seviye başına 20 kelime yetmiyor; 30 kelimeye çıkarıp toplamda 540 kelimeye (DE 180 · EN 180 · RU 180) ulaşmalıyız.
+- **Ne değiştirdim:** `data/de-extra.js`, `data/en-extra.js`, `data/ru-extra.js` (+180 kelime) oluşturuldu, `js/app.js` başlangıcında birleştirildi ve `sw.js` (`leximaker-mc-v8-shell`) önbelleğine eklendi.
+- **Hangi kusuru yakaladım (Otomatik `check_540.mjs` Tarayıcısı):** İlk genişletmede EN (15) ve RU (23) tarafında — hatta orijinal temel dosyalardaki 3 kelimede (`en-c2-14`, `ru-b2-20`, `ru-c1-4`) — çapraz seviye kopyaları ve 2 küçük Rusça yazım hatası yakalandı. Tamamı taze, kopyasız kelimelerle değiştirildi → **540/540 benzersiz kelime, 0 kopya, 0 cloze regex kaçırması.**
+- **Bir sonraki turda neyi zorladım:** Fiziksel kitap yığını derinliği, favori yıldızlama/deste sistemi ve CEFR Dünya Haritası.
+
+### Tur 15 — Dinamik Kitap Sayfa Yığını, Favori Deste Sistemi & Görsel CEFR Dünya Haritası
+- **Ne düşündüm:** Gerçek bir kitapta ilerledikçe sol sayfa yığını kalınlaşıp sağ yığın incelir; ayrıca öğrencinin yıldızladığı zor kelimeleri 10 oyunun tamamında ayrı deste olarak çalışabilmesi gerekir.
+- **Ne değiştirdim:**
+  - `js/book-engine.js`, `css/style.css`: Okuma konumuna göre genişleyen **dinamik sol/sağ parşömen sayfa yığını** (`codex-paper-edges-left`), **`FAVORİLE` düğmesi (`#book-fav`)** ve 30 noktalı haritada altın favori göstergesi (`.book-dot.is-fav`) eklendi.
+  - `index.html`, `js/app.js`, `js/srs.js`: Arena üst barına **`FAV` deste filtresi** (yıldızlanan kelimelerle 10 oyunun tamamını oynama), Envanter’e **`★ FAVORİ` filtresi** ve kullanıcı eklediği özel kelimeler için **silme (`✕`) düğmesi**, 3D Kürsü altına tıklanabilir **Görsel CEFR Dünya Haritası (`A1 TAHTA → C2 NETHERITE`)** eklendi.
+- **Hangi kusuru yakaladım:** `.codex-page` üzerindeki `overflow: hidden` kuralı yeni sol sayfa yığınını kesiyordu; ayrıca 3D Kürsü tekerlekle döndürüldüğünde Dünya Haritası’ndaki aktif sarı vurgu senkronize olmuyordu → `.codex-left { overflow: visible; }` ve `updateDrumTransforms()` içine harita senkronu eklendi.
+- **Bir sonraki turda neyi zorladım:** 4 oyunda derin mekanik yükseltmeler + 16 Başarım sistemi.
+
+### Tur 16 — Oyun Mekaniği Yükseltmeleri (Kişisel Rekorlar, Altın Elma, End Kristalleri, Atla) & 16 Başarım
+- **Ne düşündüm:** Çalışma Masası’nda süre rekoru, Okçu Kulesi’nde duraklatma ve can kurtaran nadir blok, Ejderha Sınavı’nda End Kristalleri, Tüy & Mürekkep’te takılmayı önleyen Atla düğmesi oyunu gerçek oyun seviyesine çıkarır.
+- **Ne değiştirdim:**
+  - `js/games.js`:
+    - `02 Çalışma Masası`: Kalıcı kişisel en iyi süre (`REKOR` + `★ YENİ KİŞİSEL REKOR`).
+    - `06 Okçu Kulesi`: Duraklatma (`P` / düğme), Kule Rekoru ve can `< 3` iken %25 olasılıkla düşen **Altın Elma (`+1 CAN`)** bloğu.
+    - `08 Ejderha Sınavı`: Bossbar üzerinde her 3 isabette bir kırılan **4 End Kristali**.
+    - `09 Tüy & Mürekkep`: Doğruyu gösterip seslendiren **`ATLA →`** düğmesi.
+  - `js/advancements.js`: Başarım sayısı `12 → 16`’ya çıkarıldı (`Örs Ustası`, `Elmas Koleksiyoncu`, `Hızlı Zanaatkar`, `Kule Efsanesi`).
+- **Hangi kusuru yakaladım:** `games.js` içinde `_startDragonBossWithBrief` metodu iki kez tanımlanmıştı ve Altın Elma etiketinde ham `✦` sembolü kullanılmıştı → mükerrer metot silindi ve `✦` yerine 16×16 piksel `sprite('heart')` kondu.
+- **Bir sonraki turda neyi zorladım:** 540 kelimenin tamamı için Neural MP3 sentezi ve tüm proje dosyalarında son sistem denetimi.
+
+### Tur 17 & Tur 18 — 1080 Neural MP3 Sentezi, Derin Kod Denetimi & Canlı Yayın
+- **Ne düşündüm:** Yeni eklenen 180 kelimenin (ve düzeltilen 3 temel kelimenin) tamamı da diğerleri gibi yerel Neural MP3 ile konuşmalı; ayrıca `manifest.json`, `arena-fx.js`, bildirim konumları ve 768p yerleşimi tek tek elden geçirilmeli.
+- **Ne değiştirdim:**
+  - `audio/`: Yeni 180 kelime + 180 örnek cümle + güncellenen 3 temel kelime için Microsoft Neural MP3’ler (`KatjaNeural`, `AriaNeural`, `SvetlanaNeural`/`DmitryNeural`) üretildi.
+  - `manifest.json`: Eski Preymaker başlığı ve `#060608` renkleri Minecraft Edition + `#0b0e12` olarak güncellendi.
+  - `js/arena-fx.js`: `setAccentHex()` büyük/küçük harf uyuşmazlığı (`#f59e0b` vs `#F59E0B`) düzeltilerek biyom bazlı Arena şok dalgası renkleri aktif edildi.
+  - `css/style.css`: `.callout-toast` alt Minecraft Hotbar’ının üstüne (`bottom: 112px`) taşınarak çakışma giderildi; `1366×768` ve `<960px` mobil yerleşim kuralları sıkılaştırıldı.
+  - `js/app.js`: F3 Profil kartlarına favori sayısı, Kule rekoru ve Çalışma Masası en iyi süresi eklendi.
+- **Sonuç (`mc_audit.mjs` + `self_test.mjs`):** 111 DOM ID, 18 sprite, 16 başarım, 19 SW varlığı, 540 benzersiz kelime, 0 kopya, 0 ham emoji, 0 cloze regex kaçırması, 0 sözdizimi hatası.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
-1. Google Chrome remote debugging (`chrome://inspect/#remote-debugging`) açıldığında canlı masaüstü (`1440×900`, `1366×768`) + mobil (`390×844`) ekran görüntülü görsel piksel denetimi yapmak.
-2. Envanterdeki özel kelimeler için tek tıkla **silme / düzenleme** ve kendi özel desteni paylaşma linki eklemek.
-3. `360 → 540` kelime genişlemesi (seviye başına +10 deyim ve günlük kalıp).
+1. Google Chrome remote debugging (`chrome://inspect/#remote-debugging`) açıldığında canlı masaüstü (`1440×900`, `1366×768`) + mobil (`390×844`) ekran görüntülü piksel QA yapmak.
+2. Kullanıcının kendi özel kelimelerini veya favori destesini Base64 URL bağlantısıyla arkadaşıyla paylaşabileceği **Deste Paylaşım Linki** eklemek.
+3. Çok oyunculu yerel **2 Oyunculu Bölünmüş Ekran Arena Düellosu** (aynı klavyede `1-4` vs `7-0` tuşlarıyla arkadaşa karşı hız kapışması).
 
 ### Tek Komutluk Devam Promptu
-> `C:\XD\leximaker\AUDIT.md` dosyasını oku; sıradaki 3 iyileştirmeyi (Chrome canlı ekran görüntülü piksel QA, özel kelime silme/düzenleme ve 540 kelime genişlemesi) sırayla uygulayıp yeni checkpoint ile GitHub Pages'e gönder.
+> `C:\XD\leximaker\AUDIT.md` dosyasını oku; sıradaki 3 iyileştirmeyi (canlı ekran görüntülü piksel QA, Base64 favori/özel deste paylaşım linki ve 2 oyunculu yerel düello modu) sırayla uygulayıp yeni checkpoint ile GitHub Pages'e gönder.

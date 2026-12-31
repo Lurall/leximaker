@@ -1,4 +1,4 @@
-// Authentic Minecraft Advancement / Trophy Engine (12 Unlockable Advancements)
+// Authentic Minecraft Advancement / Trophy Engine (16 Unlockable Advancements)
 // Persists inside state.advancements and triggers classic Minecraft top-right slide-in popups.
 
 export const ADVANCEMENTS = [
@@ -102,6 +102,38 @@ export const ADVANCEMENTS = [
     title: 'Netherite Bilgesi',
     desc: 'C2 katmanından en az 5 kelime ustalaştın.',
     check: (st) => st.learned.filter((id) => id.includes('-c2-')).length >= 5,
+  },
+  {
+    id: 'custom-smith',
+    icon: 'anvil',
+    tier: 'task',
+    title: 'Örs Ustası',
+    desc: 'Envantere ilk özel kelimeni ekledin.',
+    check: (st) => (st.customWords?.length || 0) >= 1,
+  },
+  {
+    id: 'star-collector',
+    icon: 'diamond',
+    tier: 'task',
+    title: 'Elmas Koleksiyoncu',
+    desc: 'En az 5 kelimeyi favorilerine yıldızladın.',
+    check: (st) => (st.favorites?.length || 0) >= 5,
+  },
+  {
+    id: 'speed-crafter',
+    icon: 'crafting',
+    tier: 'goal',
+    title: 'Hızlı Zanaatkar',
+    desc: 'Çalışma Masası turunu 18 saniyenin altında tamamladın.',
+    check: (st) => st.records?.bestMatchSec != null && st.records.bestMatchSec <= 18,
+  },
+  {
+    id: 'tower-legend',
+    icon: 'bow',
+    tier: 'challenge',
+    title: 'Kule Efsanesi',
+    desc: 'Okçu Kulesi’nde tek elde en az 15 blok vurdun.',
+    check: (st) => (st.records?.bestTowerScore || 0) >= 15,
   },
 ];
 

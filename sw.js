@@ -1,5 +1,5 @@
 // Offline-First Service Worker for LEXIMAKER Minecraft Edition (GitHub Pages PWA)
-const CACHE_NAME = 'leximaker-mc-v7-shell';
+const CACHE_NAME = 'leximaker-mc-v8-shell';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -15,8 +15,11 @@ const SHELL_ASSETS = [
   './js/shaders.js',
   './js/srs.js',
   './data/de.js',
+  './data/de-extra.js',
   './data/en.js',
+  './data/en-extra.js',
   './data/ru.js',
+  './data/ru-extra.js',
   './manifest.json',
 ];
 

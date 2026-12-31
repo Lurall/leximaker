@@ -176,12 +176,14 @@ export class GameController {
       let elapsed = 0;
       let locked = false;
 
+      const bestSec = this.cb.getState?.()?.records?.bestMatchSec;
       this.stage.innerHTML = `
         <div class="mc-game-shell mc-match-shell">
           <div class="mc-game-hud">
             <span class="mc-tag">${sprite('crafting')} ÇALIŞMA MASASI · TUR ${round} · ${langData.native} ${level}</span>
             <span class="mc-clock" id="match-timer">00.0s</span>
             <div class="hud-inline-btns">
+              ${bestSec ? `<span class="mc-tag">REKOR: ${bestSec.toFixed(1)}s</span>` : ''}
               <span class="mc-tag" id="match-left">${pairCount} TARİF</span>
               <button class="mc-btn mc-btn-sm" id="match-restart">↻ YENİDEN</button>
             </div>
@@ -278,14 +280,16 @@ export class GameController {
           if (matchedCount === pairCount) {
             clearInterval(timerInt);
             sfx.fanfare();
-            this.cb.callout(`ÜRETİM TAMAMLANDI · ${elapsed.toFixed(1)}s!`);
+            const isNewBest = this.cb.onRecordMatch?.(elapsed);
+            const bestNow = this.cb.getState?.()?.records?.bestMatchSec;
+            this.cb.callout(isNewBest ? `★ YENİ REKOR · ${elapsed.toFixed(1)}s!` : `ÜRETİM TAMAMLANDI · ${elapsed.toFixed(1)}s!`);
             setTimeout(() => {
               this.stage.innerHTML = `
                 <div class="mc-panel result-panel">
                   <div class="result-icon">${sprite('crafting', 'px-lg')}</div>
-                  <span class="mc-tag">ÇALIŞMA MASASI TEMİZLENDİ</span>
+                  <span class="mc-tag">${isNewBest ? '★ YENİ KİŞİSEL REKOR' : 'ÇALIŞMA MASASI TEMİZLENDİ'}</span>
                   <h2>${elapsed.toFixed(1)} SANİYE</h2>
-                  <p>${langData.trName} ${level} seviyesinden ${pairCount} kelime tarifini birleştirdin.</p>
+                  <p>${langData.trName} ${level} seviyesinden ${pairCount} kelime tarifini birleştirdin.${bestNow ? ` En iyi süren: ${bestNow.toFixed(1)}s.` : ''}</p>
                   <div class="result-actions">
                     <button class="mc-btn mc-btn-emerald" id="match-again">YENİ TUR (+6 ÇİFT) →</button>
                     <button class="mc-btn" id="match-next-lvl">SONRAKİ KATMAN</button>
@@ -768,17 +772,6 @@ export class GameController {
     renderStep();
   }
 
-  _startDragonBossWithBrief(langData, level, words) {
-    this._renderBriefing({
-      icon: 'dragon',
-      tag: `${langData.native} · ${level} · RESMİ CEFR SINAVI`,
-      title: 'ENDER EJDERHASI SINAVI',
-      desc: '12 karma soru (DİL→TR, TR→DİL ve Sesli). En az %80 isabet (10/12) yakalayarak Ejderha’yı yen ve bu seviyenin CEFR mührünü (+150 XP) kazan.',
-      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA',
-      onStart: () => this._renderDragonBoss(langData, level, words),
-    });
-  }
-
   // =========================================================================
   // 06. OKÇU KULESİ (Minecraft Night-Sky Watchtower Bow & Arrow Defense)
   // =========================================================================
@@ -787,11 +780,14 @@ export class GameController {
     let cleared = 0;
     let wave = 1;
     let activeWord = null;
+    let isGolden = false;
+    let paused = false;
     let xPct = 50;
     let yPct = 0;
     let raf = 0;
     let lastTs = performance.now();
     let ended = false;
+    const bestTower = this.cb.getState?.()?.records?.bestTowerScore || 0;
     const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
 
     this.stage.innerHTML = `
@@ -799,7 +795,10 @@ export class GameController {
         <div class="mc-game-hud">
           <span class="mc-tag">${sprite('bow')} OKÇU KULESİ · DALGA <strong id="rain-wave">1</strong></span>
           <span class="mc-hearts" id="rain-lives">${renderPixelHearts(lives)}</span>
-          <span class="mc-tag">VURULAN: <strong id="rain-score">0</strong></span>
+          <div class="hud-inline-btns">
+            <span class="mc-tag">VURULAN: <strong id="rain-score">0</strong>${bestTower ? ` · REKOR: ${bestTower}` : ''}</span>
+            <button class="mc-btn mc-btn-sm" id="rain-pause">❚❚ DURAKLAT (P)</button>
+          </div>
         </div>
 
         <div class="mc-night-sky" id="rain-sky">
@@ -855,11 +854,13 @@ export class GameController {
 
     const spawnWord = () => {
       activeWord = words[Math.floor(Math.random() * words.length)];
+      isGolden = lives < 3 && Math.random() < 0.25;
       yPct = 5;
       xPct = 18 + Math.random() * 64;
+      dropEl.classList.toggle('is-golden', isGolden);
       dropEl.style.left = `${xPct}%`;
       dropEl.style.top = `${yPct}%`;
-      dropWordEl.innerHTML = formatWordHTML(activeWord.word, langData.code);
+      dropWordEl.innerHTML = `${isGolden ? `<span class="gold-tag">${sprite('heart')} ALTIN ELMA (+1 CAN)</span>` : ''}${formatWordHTML(activeWord.word, langData.code)}`;
       dropTranslitEl.textContent = activeWord.translit || '';
 
       const distractors = shuffle(poolAll.filter((w) => w.id !== activeWord.id)).slice(0, 3);
@@ -879,12 +880,14 @@ export class GameController {
       ended = true;
       cancelAnimationFrame(raf);
       sfx.fanfare();
+      const isNewRec = this.cb.onRecordTower?.(cleared);
+      const bestNow = this.cb.getState?.()?.records?.bestTowerScore || cleared;
       this.stage.innerHTML = `
         <div class="mc-panel result-panel">
           <div class="result-icon">${sprite('bow', 'px-lg')}</div>
-          <span class="mc-tag">OKÇU KULESİ BİTTİ · DALGA ${wave}</span>
+          <span class="mc-tag">${isNewRec ? '★ YENİ KULE REKORU' : `OKÇU KULESİ BİTTİ · DALGA ${wave}`}</span>
           <h2>${cleared} BLOK VURULDU</h2>
-          <p>${cleared >= 12 ? 'Keskin nişancı! Kuleyi başarıyla savundun.' : 'İyi savunma — bir el daha atıp dalga rekorunu kır.'}</p>
+          <p>${cleared >= 12 ? 'Keskin nişancı! Kuleyi başarıyla savundun.' : 'İyi savunma — bir el daha atıp dalga rekorunu kır.'} (En yüksek skorun: ${bestNow})</p>
           <div class="result-actions">
             <button class="mc-btn mc-btn-emerald" id="rain-replay">TEKRAR SAVUN ↻</button>
             <button class="mc-btn" id="rain-next">SONRAKİ KATMAN →</button>
@@ -895,16 +898,32 @@ export class GameController {
       document.getElementById('rain-next').addEventListener('click', () => this.cb.onNextLevel());
     };
 
+    const togglePause = () => {
+      if (ended) return;
+      paused = !paused;
+      const pBtn = document.getElementById('rain-pause');
+      if (pBtn) pBtn.textContent = paused ? '▶ DEVAM ET (P)' : '❚❚ DURAKLAT (P)';
+      if (!paused) lastTs = performance.now();
+      sfx.click();
+    };
+    document.getElementById('rain-pause')?.addEventListener('click', togglePause);
+
     controlsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('.mc-choice-slot');
-      if (!btn || ended || !activeWord) return;
+      if (!btn || ended || paused || !activeWord) return;
 
       if (btn.dataset.id === activeWord.id) {
         cleared++;
         wave = 1 + Math.floor(cleared / 5);
         document.getElementById('rain-score').textContent = String(cleared);
         document.getElementById('rain-wave').textContent = String(wave);
-        const gain = 30 + wave * 5;
+        if (isGolden && lives < 3) {
+          lives = Math.min(3, lives + 1);
+          document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
+          sfx.fanfare();
+          this.cb.callout('ALTIN ELMA · +1 CAN KAZANILDI!');
+        }
+        const gain = (isGolden ? 55 : 30) + wave * 5;
         sfx.bow();
         const turret = document.getElementById('mc-bow-turret');
         if (turret) {
@@ -925,32 +944,41 @@ export class GameController {
 
     const loop = (now) => {
       if (ended) return;
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-      yPct += (10 + wave * 2.2) * dt;
-      dropEl.style.top = `${yPct}%`;
-      if (yPct >= 78) {
-        lives--;
-        document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
-        const dmg = document.getElementById('rain-dmg-flash');
-        if (dmg) {
-          dmg.classList.remove('hit');
-          void dmg.offsetWidth;
-          dmg.classList.add('hit');
+      if (!paused) {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        yPct += (10 + wave * 2.2) * dt;
+        dropEl.style.top = `${yPct}%`;
+        if (yPct >= 78) {
+          lives--;
+          document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
+          const dmg = document.getElementById('rain-dmg-flash');
+          if (dmg) {
+            dmg.classList.remove('hit');
+            void dmg.offsetWidth;
+            dmg.classList.add('hit');
+          }
+          this.cb.onMiss(activeWord?.id);
+          if (lives <= 0) {
+            endGame();
+            return;
+          }
+          spawnWord();
         }
-        this.cb.onMiss(activeWord?.id);
-        if (lives <= 0) {
-          endGame();
-          return;
-        }
-        spawnWord();
+      } else {
+        lastTs = now;
       }
       raf = requestAnimationFrame(loop);
     };
 
     const onKey = (e) => {
       if (e.target.matches('input, select, textarea')) return;
-      if (['1', '2', '3', '4'].includes(e.key)) {
+      if (e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        togglePause();
+        return;
+      }
+      if (!paused && ['1', '2', '3', '4'].includes(e.key)) {
         controlsEl.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
@@ -1212,11 +1240,16 @@ export class GameController {
       const style = idx % 3;
       const bossHpPct = Math.max(0, Math.round(((totalQ - score) / totalQ) * 100));
 
+      const shattered = Math.floor(score / 3);
       this.stage.innerHTML = `
         <div class="mc-game-shell mc-boss-shell">
           <div class="mc-game-hud">
             <span class="mc-tag">${sprite('dragon')} EJDERHA · ${langData.native} ${level}</span>
             <span class="mc-tag">SORU ${idx + 1} / ${totalQ} · İSABET: ${score}</span>
+          </div>
+
+          <div class="end-crystals" aria-label="End Kristalleri">
+            ${Array.from({ length: 4 }, (_, ci) => `<div class="end-crystal ${ci < shattered ? 'is-shattered' : ''}" title="${ci < shattered ? 'Kristal Kırıldı' : 'Aktif End Kristali'}"><span></span></div>`).join('')}
           </div>
 
           <div class="dragon-bossbar-box">
@@ -1350,6 +1383,7 @@ export class GameController {
             <div class="hud-inline-btns">
               <button class="mc-btn mc-btn-sm" id="type-hint">${sprite('lantern')} İLK HARF</button>
               <button class="mc-btn mc-btn-sm" id="type-speak">${sprite('noteblock')} DİNLE</button>
+              <button class="mc-btn mc-btn-sm" id="type-skip">ATLA →</button>
             </div>
           </div>
 
@@ -1392,6 +1426,18 @@ export class GameController {
         input.value = targetBare.slice(0, Math.min(targetBare.length, cur.length + 1));
         input.focus();
         sfx.noteBlock(640);
+      });
+
+      document.getElementById('type-skip').addEventListener('click', () => {
+        if (locked) return;
+        locked = true;
+        feedback.innerHTML = `<span class="tf-bad">→ DOĞRUSU: ${formatWordHTML(item.word, langData.code)}</span>`;
+        this.cb.onMiss(item.id);
+        sfx.speak(item.word, langData.speechLang, item.id);
+        setTimeout(() => {
+          idx++;
+          renderStep();
+        }, 1150);
       });
 
       document.getElementById('vkeys-wrap')?.addEventListener('click', (e) => {

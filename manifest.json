@@ -1,10 +1,10 @@
 {
-  "name": "LEXIMAKER — Kinetic Language Arena",
-  "short_name": "LEXIMAKER",
-  "description": "Almanca, İngilizce ve Rusça A1–C2 SM-2 aralıklı tekrar ve 8 mini oyunlu karanlık sinematik dil arenası.",
+  "name": "LEXIMAKER — Minecraft Dil Arenası (DE · EN · RU)",
+  "short_name": "LEXIMAKER MC",
+  "description": "Minecraft estetiğinde Almanca, İngilizce ve Rusça A1–C2 540 kelime, 3D Büyülü Kitap, 10 mini oyun, SM-2 tekrar ve Neural sesli offline PWA.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#060608",
-  "theme_color": "#060608",
+  "background_color": "#0b0e12",
+  "theme_color": "#0b0e12",
   "lang": "tr"
 }

@@ -1,9 +1,11 @@
-// Authentic Minecraft-Inspired Procedural Sound Engine + 687 Studio Neural MP3 Player
+// Authentic Minecraft-Inspired Procedural Sound Engine + 1080 Studio Neural MP3 Player
 // Zero external SFX downloads — crisp Web Audio synthesis + cached Microsoft Neural MP3s.
 
 class SoundEngine {
   constructor() {
     this.enabled = true;
+    this.ambientOn = false;
+    this.ambientTimer = 0;
     this.ctx = null;
     this.voices = [];
     this.rate = 0.94;
@@ -11,6 +13,46 @@ class SoundEngine {
     this.currentAudio = null;
     this.onVoiceWarning = null;
     this._initVoices();
+  }
+
+  // Calm C418-inspired procedural pentatonic piano/pad ambient music (0 bytes!)
+  toggleAmbient() {
+    this.ambientOn = !this.ambientOn;
+    clearTimeout(this.ambientTimer);
+    if (this.ambientOn) {
+      if (!this.enabled) this.enabled = true;
+      this._playAmbientChord();
+    }
+    return this.ambientOn;
+  }
+
+  _playAmbientChord() {
+    if (!this.ambientOn) return;
+    const ctx = this._ensureCtx();
+    if (ctx) {
+      const scale = [220.0, 246.94, 293.66, 329.63, 392.0, 440.0, 587.33]; // A minor / D pentatonic
+      const root = scale[Math.floor(Math.random() * 4)];
+      const fifth = scale[Math.min(scale.length - 1, Math.floor(Math.random() * scale.length))];
+      const now = ctx.currentTime;
+      [root, fifth].forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const flt = ctx.createBiquadFilter();
+        osc.type = idx === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.28);
+        flt.type = 'lowpass';
+        flt.frequency.value = 680;
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.28);
+        gain.gain.linearRampToValueAtTime(0.032, now + idx * 0.28 + 0.65);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.28 + 3.8);
+        osc.connect(flt);
+        flt.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.28);
+        osc.stop(now + idx * 0.28 + 4.0);
+      });
+    }
+    this.ambientTimer = setTimeout(() => this._playAmbientChord(), 4200 + Math.random() * 2800);
   }
 
   _initVoices() {

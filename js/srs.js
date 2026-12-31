@@ -21,6 +21,8 @@ export function createDefaultState() {
     bossSeals: {}, // 'de:A1' -> { bestPct, passedAt }
     advancements: [], // unlocked Minecraft advancement IDs
     customWords: [], // user-crafted custom vocabulary entries
+    favorites: [], // bookmarked word IDs
+    records: { bestMatchSec: null, bestTowerScore: 0 },
     daily: {
       date: todayKey(),
       streakDays: 1,
@@ -46,6 +48,8 @@ export function normalizeState(raw) {
     bossSeals: raw.bossSeals && typeof raw.bossSeals === 'object' ? raw.bossSeals : {},
     advancements: Array.isArray(raw.advancements) ? raw.advancements : [],
     customWords: Array.isArray(raw.customWords) ? raw.customWords : [],
+    favorites: Array.isArray(raw.favorites) ? raw.favorites : [],
+    records: { ...base.records, ...(raw.records || {}) },
     daily: { ...base.daily, ...(raw.daily || {}) },
   };
   syncDailyRollover(st);

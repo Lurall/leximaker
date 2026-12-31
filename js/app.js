@@ -2,6 +2,9 @@
 import { DE_DATA } from '../data/de.js';
 import { EN_DATA } from '../data/en.js';
 import { RU_DATA } from '../data/ru.js';
+import { DE_EXTRA } from '../data/de-extra.js';
+import { EN_EXTRA } from '../data/en-extra.js';
+import { RU_EXTRA } from '../data/ru-extra.js';
 import { sfx } from './audio.js';
 import { initVoxelChamber, initPanelCanvases, FXBurst, setBackgroundPaused } from './shaders.js';
 import { ArenaReactiveField, WordGlobe3D } from './arena-fx.js';
@@ -23,6 +26,16 @@ import { ADVANCEMENTS, evaluateAdvancements } from './advancements.js';
 
 const LANGS = { de: DE_DATA, en: EN_DATA, ru: RU_DATA };
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+// Merge +180 extra words (30 per CEFR tier -> 540 total unique words across DE/EN/RU)
+for (const [langObj, extraObj] of [[DE_DATA, DE_EXTRA], [EN_DATA, EN_EXTRA], [RU_DATA, RU_EXTRA]]) {
+  for (const lv of LEVELS) {
+    const existing = new Set((langObj.levels[lv] || []).map((w) => w.id));
+    for (const w of extraObj[lv] || []) {
+      if (!existing.has(w.id)) langObj.levels[lv].push(w);
+    }
+  }
+}
 
 const LEVEL_META = {
   A1: { title: 'A1 · TAHTA KATMANI', desc: 'İlk kazma ve temel çekirdek kelimeler. Günlük hayatta en sık kullanılan yapı taşları.' },
@@ -281,6 +294,7 @@ function initDrumSelector() {
     const activeLvl = LEVELS[drumIndex];
     if (heading) heading.textContent = LEVEL_META[activeLvl].title;
     if (desc) desc.textContent = LEVEL_META[activeLvl].desc;
+    document.querySelectorAll('.wmap-node').forEach((n, idx) => n.classList.toggle('is-current', idx === drumIndex));
   };
 
   const renderDrum = () => {
@@ -298,7 +312,41 @@ function initDrumSelector() {
       })
       .join('');
     updateDrumTransforms();
+    renderWorldMapPath();
   };
+
+  const renderWorldMapPath = () => {
+    const strip = document.getElementById('world-map-strip');
+    const tag = document.getElementById('world-map-lang-tag');
+    if (!strip) return;
+    const langObj = LANGS[drumLang];
+    const tiers = { A1: 'TAHTA', A2: 'TAŞ', B1: 'DEMİR', B2: 'ALTIN', C1: 'ELMAS', C2: 'NETHERITE' };
+    let langLearned = 0;
+    let langTotal = 0;
+    strip.innerHTML = LEVELS.map((lv, i) => {
+      const words = langObj.levels[lv] || [];
+      const done = words.filter((w) => state.learned.includes(w.id)).length;
+      langLearned += done;
+      langTotal += words.length;
+      const sealed = Boolean(state.bossSeals?.[`${drumLang}:${lv}`]);
+      const pct = words.length ? Math.round((done / words.length) * 100) : 0;
+      return `
+        <button class="wmap-node ${sealed ? 'is-sealed' : ''} ${i === drumIndex ? 'is-current' : ''}" data-wmap-lvl="${lv}">
+          <span class="wmap-lvl">${lv}${sealed ? ' ★' : ''}</span>
+          <strong class="wmap-tier">${tiers[lv]}</strong>
+          <div class="mc-xp-strip wmap-bar"><i style="width:${pct}%"></i></div>
+          <span class="wmap-count">${done}/${words.length}</span>
+        </button>
+      `;
+    }).join('<span class="wmap-link" aria-hidden="true"></span>');
+    if (tag) tag.textContent = `${langObj.native} · ${langLearned} / ${langTotal}`;
+  };
+
+  document.getElementById('world-map-strip')?.addEventListener('click', (e) => {
+    const node = e.target.closest('[data-wmap-lvl]');
+    if (!node) return;
+    openArena(drumLang, node.dataset.wmapLvl, 'book');
+  });
 
   stage.addEventListener('click', (e) => {
     const btn = e.target.closest('.drum-item');
@@ -404,9 +452,12 @@ function updateTelemetryUI() {
       : 'Zirvedesin — Ejderha Seviyesi!';
   }
   if (teleLearned) teleLearned.textContent = `${state.learned.length} / ${allWords.length}`;
-  if (teleDue) teleDue.textContent = `SM-2 tekrar zamanı gelen: ${dueTotal} kelime`;
+  if (teleDue) teleDue.textContent = `SM-2 tekrar: ${dueTotal} · Favori: ${(state.favorites || []).length} kelime`;
   if (teleStreak) teleStreak.textContent = `${state.daily.streakDays || 1} GÜN · ${state.bestStreak}x`;
-  if (teleSeals) teleSeals.textContent = `Ejderha CEFR Mührü: ${sealsCount} / 18`;
+  if (teleSeals) {
+    const recTxt = state.records?.bestMatchSec ? ` · Masa: ${state.records.bestMatchSec}s` : '';
+    teleSeals.textContent = `Ejderha Mührü: ${sealsCount}/18 · Kule: ${state.records?.bestTowerScore || 0}${recTxt}`;
+  }
   if (teleXp) teleXp.textContent = String(state.xp);
   if (teleTodayXp) teleTodayXp.textContent = `Bugün kazanılan: +${state.daily.todayXp || 0} XP`;
 
@@ -488,6 +539,49 @@ let refreshDrumFn = null;
 
 const gameCtrl = new GameController(arenaStage, {
   isLearned: (id) => state.learned.includes(id),
+  isFavorite: (id) => (state.favorites || []).includes(id),
+  onToggleFavorite: (id) => {
+    if (!state.favorites) state.favorites = [];
+    const idx = state.favorites.indexOf(id);
+    if (idx === -1) {
+      state.favorites.push(id);
+      showCallout('★ FAVORİLERE EKLENDİ');
+    } else {
+      state.favorites.splice(idx, 1);
+      showCallout('FAVORİLERDEN ÇIKARILDI');
+    }
+    const unlocked = evaluateAdvancements(state);
+    saveState();
+    updateDeckBadges();
+    updateTelemetryUI();
+    if (unlocked.length) showAdvancementToast(unlocked[0]);
+    return idx === -1;
+  },
+  onRecordMatch: (sec) => {
+    if (!state.records) state.records = { bestMatchSec: null, bestTowerScore: 0 };
+    const prev = state.records.bestMatchSec;
+    if (prev == null || sec < prev) {
+      state.records.bestMatchSec = Number(sec.toFixed(2));
+      const unlocked = evaluateAdvancements(state);
+      saveState();
+      updateTelemetryUI();
+      if (unlocked.length) showAdvancementToast(unlocked[0]);
+      return true;
+    }
+    return false;
+  },
+  onRecordTower: (score) => {
+    if (!state.records) state.records = { bestMatchSec: null, bestTowerScore: 0 };
+    if (score > (state.records.bestTowerScore || 0)) {
+      state.records.bestTowerScore = score;
+      const unlocked = evaluateAdvancements(state);
+      saveState();
+      updateTelemetryUI();
+      if (unlocked.length) showAdvancementToast(unlocked[0]);
+      return true;
+    }
+    return false;
+  },
   getDirection: () => currentDirection,
   getState: () => state,
   callout: (msg) => showCallout(msg),
@@ -573,12 +667,14 @@ const gameCtrl = new GameController(arenaStage, {
     document.getElementById('arena-level-select').value = currentLevel;
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
     launchActiveGame();
   },
   onNextLevel: () => {
     deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
     const idx = LEVELS.indexOf(currentLevel);
     currentLevel = LEVELS[(idx + 1) % LEVELS.length];
     document.getElementById('arena-level-select').value = currentLevel;
@@ -597,11 +693,17 @@ function getWeakWordsForLang(langCode) {
 function getDueWordsForLang(langCode) {
   return getDueWords(state, getAllWordsForLang(langCode));
 }
+function getFavWordsForLang(langCode) {
+  const favs = state.favorites || [];
+  return getAllWordsForLang(langCode).filter((w) => favs.includes(w.id));
+}
 function updateDeckBadges() {
   const wEl = document.getElementById('arena-weak-count');
   const dEl = document.getElementById('arena-due-count');
+  const fEl = document.getElementById('arena-fav-count');
   if (wEl) wEl.textContent = String(getWeakWordsForLang(currentLang).length);
   if (dEl) dEl.textContent = String(getDueWordsForLang(currentLang).length);
+  if (fEl) fEl.textContent = String(getFavWordsForLang(currentLang).length);
 }
 
 function launchActiveGame() {
@@ -619,6 +721,10 @@ function launchActiveGame() {
     deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
+  } else if (deckFilter === 'fav') {
+    custom = getFavWordsForLang(currentLang);
+    label = 'FAVORİ';
   } else if (deckFilter === 'weak') {
     custom = getWeakWordsForLang(currentLang);
     label = 'ZAYIF';
@@ -782,8 +888,13 @@ function renderVault() {
     for (const lvl of LEVELS) {
       for (const w of lang.levels[lvl] || []) {
         const st = getWordStatus(state, w.id);
-        if (vaultStatus !== 'all' && vaultStatus !== st.key) continue;
-        rows.push({ code, lang, lvl, w, st });
+        const isFav = (state.favorites || []).includes(w.id);
+        if (vaultStatus === 'favorite') {
+          if (!isFav) continue;
+        } else if (vaultStatus !== 'all' && vaultStatus !== st.key) {
+          continue;
+        }
+        rows.push({ code, lang, lvl, w, st, isFav });
       }
     }
   }
@@ -792,13 +903,14 @@ function renderVault() {
     return;
   }
   vaultResults.innerHTML = rows
-    .slice(0, 140)
+    .slice(0, 160)
     .map(
-      ({ code, lang, lvl, w, st }) => `
+      ({ code, lang, lvl, w, st, isFav }) => `
       <div class="search-row" data-sjump="${code}:${lvl}">
         <div class="srow-left">
           <span class="srow-badge" style="border-color:${lang.accent};color:${lang.accent}">${code.toUpperCase()} · ${lvl}</span>
           <span class="status-pill st-${st.key}">${st.label}</span>
+          ${isFav ? '<span class="status-pill st-fav">★ FAV</span>' : ''}
           <div>
             <strong>${formatWordHTML(w.word, code)}</strong>
             ${w.translit ? `<small class="srow-translit">(${w.translit})</small>` : ''}
@@ -807,6 +919,7 @@ function renderVault() {
         </div>
         <div class="srow-actions">
           <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">${sprite('noteblock')}</button>
+          ${w.id.startsWith('custom-') ? `<button class="srow-del" data-del-custom="${w.id}" title="Özel kelimeyi sil">✕</button>` : ''}
         </div>
       </div>
     `
@@ -970,6 +1083,12 @@ function boot() {
     });
   });
 
+  document.getElementById('ambient-toggle')?.addEventListener('click', () => {
+    const on = sfx.toggleAmbient();
+    const lbl = document.getElementById('ambient-label');
+    if (lbl) lbl.textContent = on ? 'MÜZİK: AÇIK' : 'MÜZİK: KAPALI';
+  });
+
   document.getElementById('sound-toggle').addEventListener('click', () => {
     const on = sfx.toggle();
     document.getElementById('sound-label').textContent = on ? 'SES: AÇIK' : 'SES: KAPALI';
@@ -1035,6 +1154,7 @@ function boot() {
     deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
     sfx.click();
     launchActiveGame();
   });
@@ -1043,6 +1163,19 @@ function boot() {
     if (!tab) return;
     currentMode = tab.dataset.mode;
     document.querySelectorAll('.mode-tab').forEach((t) => t.classList.toggle('active', t === tab));
+    sfx.click();
+    launchActiveGame();
+  });
+  document.getElementById('arena-fav-toggle')?.addEventListener('click', (e) => {
+    const btn = e.currentTarget;
+    if (deckFilter !== 'fav' && getFavWordsForLang(currentLang).length === 0) {
+      showCallout('BU BİYOMDA HENÜZ FAVORİ KELİME YOK (KİTAPTA FAVORİLE)!', 2400);
+      return;
+    }
+    deckFilter = deckFilter === 'fav' ? 'level' : 'fav';
+    btn.classList.toggle('is-active', deckFilter === 'fav');
+    document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
     sfx.click();
     launchActiveGame();
   });
@@ -1055,6 +1188,7 @@ function boot() {
     deckFilter = deckFilter === 'due' ? 'level' : 'due';
     btn.classList.toggle('is-active', deckFilter === 'due');
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
     sfx.click();
     launchActiveGame();
   });
@@ -1067,6 +1201,7 @@ function boot() {
     deckFilter = deckFilter === 'weak' ? 'level' : 'weak';
     btn.classList.toggle('is-active', deckFilter === 'weak');
     document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
     sfx.click();
     launchActiveGame();
   });
@@ -1130,6 +1265,24 @@ function boot() {
     renderVault();
   });
   vaultResults?.addEventListener('click', (e) => {
+    const delBtn = e.target.closest('.srow-del');
+    if (delBtn) {
+      e.stopPropagation();
+      const delId = delBtn.dataset.delCustom;
+      state.customWords = (state.customWords || []).filter((c) => c.id !== delId);
+      for (const lObj of Object.values(LANGS)) {
+        for (const lv of LEVELS) {
+          lObj.levels[lv] = (lObj.levels[lv] || []).filter((w) => w.id !== delId);
+        }
+      }
+      saveState();
+      sfx.click();
+      renderVault();
+      updateTelemetryUI();
+      refreshDrumFn?.();
+      showCallout('ÖZEL KELİME SİLİNDİ');
+      return;
+    }
     const spk = e.target.closest('.srow-speak');
     if (spk) {
       e.stopPropagation();
@@ -1174,6 +1327,7 @@ function boot() {
     };
     state.customWords.push(entry);
     LANGS[lang].levels[level].push(entry);
+    const unlocked = evaluateAdvancements(state);
     saveState();
     sfx.anvil();
     e.target.reset();
@@ -1181,7 +1335,8 @@ function boot() {
     renderVault();
     updateTelemetryUI();
     refreshDrumFn?.();
-    showCallout(`ÖZEL KELİME EKLENDİ: ${word}`, 2200);
+    if (unlocked.length) showAdvancementToast(unlocked[0]);
+    else showCallout(`ÖZEL KELİME EKLENDİ: ${word}`, 2200);
   });
   document.getElementById('vault-export')?.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -1262,11 +1417,15 @@ function updateF3Overlay() {
   if (!f3 || !f3.classList.contains('is-visible')) return;
   const biomes = { de: 'OVERWORLD_LANTERN', en: 'OCEAN_MONUMENT', ru: 'NETHER_FORTRESS' };
   const rank = getRankInfo(state.xp).current.name;
+  const totalCount = Object.values(LANGS).reduce(
+    (acc, l) => acc + LEVELS.reduce((s, lv) => s + (l.levels[lv]?.length || 0), 0),
+    0
+  );
   f3.innerHTML = [
     `LEXIMAKER 1.21 (MC Edition) // ${mcNick}`,
     `BIOME: ${biomes[currentLang] || 'OVERWORLD'} · CEFR: ${currentLevel} · MOD: ${currentMode.toUpperCase()}`,
-    `XYZ: ${state.learned.length} / 360 / ${state.xp} XP · RANK: ${rank}`,
-    `KISAYOL: Alt+1..0 (Hotbar) · Space (Kitap) · S (Dinle) · ESC (Çık)`,
+    `XYZ: ${state.learned.length} / ${totalCount} / ${state.xp} XP · RANK: ${rank}`,
+    `KISAYOL: Alt+1..0 (Hotbar) · Space (Kitap) · S (Dinle) · P (Kule Duraklat) · ESC (Çık)`,
   ].join('<br/>');
 }
 

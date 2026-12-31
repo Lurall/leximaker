@@ -1,7 +1,7 @@
-// Minecraft 60-144 FPS Procedural Voxel & Biome Visual Engines
-// - Isometric pre-baked pixel voxel cubes (Deepslate, Emerald Ore, Diamond Ore, Oak, Obsidian, Lantern)
-// - Enchanting Table floating pixel glyphs in Hero & Footer
-// - 3 Distinct Minecraft Biome Curtains (Overworld Lantern / Ocean Prismarine / Nether Crimson)
+// Minecraft 60-144 FPS Procedural Isometric Enchanting Sanctuary & Biome Visual Engines
+// - Hero: Isometric floating Deepslate/Oak sanctuary with Bookshelves, central Enchanting Table,
+//   hovering open Enchanted Book, and Galactic runes streaming from bookshelves into the book!
+// - 3 Distinct Biome Curtains (Overworld Lantern / Ocean Monument / Nether Fortress)
 // - IntersectionObserver + Arena auto-pause (0% idle GPU)
 
 let globalPaused = false;
@@ -41,8 +41,8 @@ function attachVisibilityGate(el, onStateChange) {
   };
 }
 
-// Pre-bake an isometric Minecraft voxel cube sprite ONCE onto an offscreen canvas
-function createVoxelSprite(size, topCol, leftCol, rightCol, oreCol = null) {
+// Pre-bake isometric voxel cube sprite ONCE onto offscreen canvas
+function createVoxelSprite(size, topCol, leftCol, rightCol, detail = null) {
   const off = document.createElement('canvas');
   off.width = size;
   off.height = size;
@@ -81,9 +81,35 @@ function createVoxelSprite(size, topCol, leftCol, rightCol, oreCol = null) {
   ctx.fillStyle = rightCol;
   ctx.fill();
 
-  // Pixel ore flecks on cube faces
-  if (oreCol) {
-    ctx.fillStyle = oreCol;
+  if (detail === 'bookshelf') {
+    // Colorful pixel book spines on left & right faces
+    const colors = ['#b91c1c', '#047857', '#1d4ed8', '#d97706', '#7e22ce'];
+    const bw = Math.max(3, Math.floor(size * 0.08));
+    const bh = Math.max(5, Math.floor(size * 0.14));
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fillRect(cx - r * 0.7 + i * (bw + 1), cx - r * 0.08 + i * 2, bw, bh);
+      ctx.fillStyle = colors[(i + 2) % colors.length];
+      ctx.fillRect(cx + r * 0.14 + i * (bw + 1), cx + r * 0.1 - i * 2, bw, bh);
+    }
+  } else if (detail === 'enchant') {
+    // Crimson velvet cloth + diamond corners on top of Obsidian Enchanting Table
+    ctx.beginPath();
+    ctx.moveTo(cx, cx - r * 0.72);
+    ctx.lineTo(cx + r * 0.62, cx - h * 0.72);
+    ctx.lineTo(cx, cx - r * 0.14);
+    ctx.lineTo(cx - r * 0.62, cx - h * 0.72);
+    ctx.closePath();
+    ctx.fillStyle = '#9f1239';
+    ctx.fill();
+    ctx.fillStyle = '#4aedd9';
+    const d = Math.max(3, Math.floor(size * 0.08));
+    ctx.fillRect(cx - d / 2, cx - r * 0.88, d, d);
+    ctx.fillRect(cx + r * 0.62, cx - h * 0.9, d, d);
+    ctx.fillRect(cx - r * 0.68, cx - h * 0.9, d, d);
+  } else if (typeof detail === 'string') {
+    // Ore flecks
+    ctx.fillStyle = detail;
     const p = Math.max(2, Math.floor(size * 0.08));
     ctx.fillRect(cx - r * 0.48, cx - r * 0.1, p, p);
     ctx.fillRect(cx - r * 0.25, cx + r * 0.22, p, p);
@@ -92,7 +118,6 @@ function createVoxelSprite(size, topCol, leftCol, rightCol, oreCol = null) {
     ctx.fillRect(cx - p * 0.5, cx - r * 0.56, p, p);
   }
 
-  // Crisp pixel rim highlight
   ctx.strokeStyle = 'rgba(255,255,255,0.12)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -106,7 +131,7 @@ function createVoxelSprite(size, topCol, leftCol, rightCol, oreCol = null) {
   return off;
 }
 
-// Hero & Footer Enchanted Deepslate Voxel Chamber
+// Hero & Footer Isometric Enchanting Sanctuary Canvas
 export function initVoxelChamber(canvas, options = {}) {
   if (!canvas) return () => {};
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -119,16 +144,27 @@ export function initVoxelChamber(canvas, options = {}) {
   let tx = 0.5;
   let ty = 0.5;
 
-  const count = options.count || 16;
+  const isHero = (options.count || 16) >= 14;
   const accentRGB = options.accentRGB || '52, 211, 153';
 
-  // Bake 4 authentic Minecraft block types ONCE
-  const sprites = [
-    createVoxelSprite(72, '#303846', '#1e242e', '#13171e', '#34d399'), // Deepslate Emerald Ore
-    createVoxelSprite(64, '#2a313d', '#1b2029', '#11151b', '#4aedd9'), // Deepslate Diamond Ore
-    createVoxelSprite(68, '#38304a', '#231d32', '#171222', '#c084fc'), // Crying Obsidian / Amethyst
-    createVoxelSprite(60, '#3a342c', '#26211c', '#181411', '#f59e0b'), // Deepslate Gold Ore
-  ];
+  // Bake authentic Minecraft sprites ONCE
+  const bookshelf = createVoxelSprite(74, '#9a6b3e', '#6f4a27', '#4e3319', 'bookshelf');
+  const enchantTable = createVoxelSprite(86, '#1e1b2e', '#141122', '#0d0a17', 'enchant');
+  const deepslateTile = createVoxelSprite(68, '#28303d', '#1a202a', '#11151d', '#34d399');
+  const diamondOre = createVoxelSprite(62, '#24323c', '#18232b', '#10181f', '#4aedd9');
+  const amethystOre = createVoxelSprite(62, '#352447', '#241833', '#160e21', '#c084fc');
+
+  // Pre-bake purple enchantment glow once (0 per-frame gradient allocations!)
+  const bookAura = document.createElement('canvas');
+  bookAura.width = 76;
+  bookAura.height = 76;
+  const aCtx = bookAura.getContext('2d');
+  const auraGrad = aCtx.createRadialGradient(38, 38, 2, 38, 38, 38);
+  auraGrad.addColorStop(0, 'rgba(192, 132, 252, 0.55)');
+  auraGrad.addColorStop(0.6, 'rgba(52, 211, 153, 0.18)');
+  auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  aCtx.fillStyle = auraGrad;
+  aCtx.fillRect(0, 0, 76, 76);
 
   const runes = ['ᔑ', 'ʖ', 'ᓵ', '↸', 'ᒷ', '⎓', '⊣', '⍑', '╎', '⋮', 'ꖌ', 'ꖎ'];
   let bgGrad = null;
@@ -139,9 +175,9 @@ export function initVoxelChamber(canvas, options = {}) {
     h = Math.max(1, Math.floor(rect.height));
     canvas.width = w;
     canvas.height = h;
-    bgGrad = ctx.createRadialGradient(w * 0.62, h * 0.36, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
-    bgGrad.addColorStop(0, `rgba(${accentRGB}, 0.14)`);
-    bgGrad.addColorStop(0.5, 'rgba(20, 26, 36, 0.45)');
+    bgGrad = ctx.createRadialGradient(w * 0.68, h * 0.42, 20, w * 0.55, h * 0.5, Math.max(w, h) * 0.82);
+    bgGrad.addColorStop(0, `rgba(${accentRGB}, 0.16)`);
+    bgGrad.addColorStop(0.45, 'rgba(139, 92, 246, 0.08)');
     bgGrad.addColorStop(1, '#0b0e12');
   };
 
@@ -154,27 +190,27 @@ export function initVoxelChamber(canvas, options = {}) {
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pointermove', onMove, { passive: true });
 
-  const blocks = Array.from({ length: count }, (_, i) => ({
-    x: ((i + 0.5) / count) * 1.15 - 0.08,
-    y: 0.14 + ((i * 37) % 76) / 100,
-    size: 42 + (i % 4) * 18,
-    phase: i * 1.13,
-    depth: 0.3 + (i / count) * 0.7,
-    sprite: sprites[i % sprites.length],
+  // Streaming Galactic Runes flying FROM bookshelf arc INTO the central Enchanting Table!
+  const runeStreams = Array.from({ length: isHero ? 26 : 12 }, (_, i) => ({
+    angle: (i / (isHero ? 26 : 12)) * Math.PI * 2,
+    progress: Math.random(),
+    speed: 0.004 + Math.random() * 0.005,
+    rune: runes[i % runes.length],
+    radius: 140 + (i % 4) * 32,
   }));
 
-  const particles = Array.from({ length: 24 }, (_, i) => ({
-    x: Math.random(),
-    y: Math.random(),
-    vy: 0.00022 + Math.random() * 0.00035,
-    rune: runes[i % runes.length],
-    isRune: i % 3 === 0,
-    phase: i * 0.9,
+  const floatBlocks = Array.from({ length: isHero ? 10 : 8 }, (_, i) => ({
+    x: 0.08 + ((i * 23) % 86) / 100,
+    y: 0.15 + ((i * 31) % 72) / 100,
+    size: 40 + (i % 3) * 14,
+    phase: i * 1.2,
+    depth: 0.35 + (i / 10) * 0.55,
+    sprite: i % 3 === 0 ? diamondOre : i % 3 === 1 ? amethystOre : deepslateTile,
   }));
 
   const loop = (now) => {
     if (!active) return;
-    const t = now * 0.0009;
+    const t = now * 0.001;
     mx += (tx - mx) * 0.06;
     my += (ty - my) * 0.06;
 
@@ -185,49 +221,89 @@ export function initVoxelChamber(canvas, options = {}) {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Subtle Minecraft chunk-grid floor lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    // Subtle chunk floor grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.028)';
     ctx.lineWidth = 1;
-    const step = 64;
-    for (let x = 0; x < w; x += step) {
+    for (let x = 0; x < w; x += 64) {
       ctx.beginPath();
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
       ctx.stroke();
     }
 
-    // Floating pixel runes & emerald embers
-    ctx.textAlign = 'center';
-    for (let i = 0; i < particles.length; i++) {
-      const p = particles[i];
-      p.y -= p.vy;
-      if (p.y < -0.05) {
-        p.y = 1.05;
-        p.x = Math.random();
-      }
-      const px = p.x * w + Math.sin(t + p.phase) * 10;
-      const py = p.y * h;
-      if (p.isRune) {
-        ctx.font = '700 13px monospace';
-        ctx.fillStyle = `rgba(${accentRGB}, 0.28)`;
-        ctx.fillText(p.rune, px, py);
-      } else {
-        ctx.fillStyle = i % 2 === 0 ? `rgba(${accentRGB}, 0.32)` : 'rgba(255,255,255,0.16)';
-        ctx.fillRect(Math.floor(px), Math.floor(py), 4, 4);
-      }
-    }
+    const ox = (mx - 0.5) * 38;
+    const oy = (my - 0.5) * 26;
 
-    // Pre-baked isometric floating Minecraft voxel blocks
-    const ox = (mx - 0.5) * 48;
-    const oy = (my - 0.5) * 32;
-    for (let i = 0; i < blocks.length; i++) {
-      const b = blocks[i];
+    // Drifting ambient ore blocks in outer depth
+    for (let i = 0; i < floatBlocks.length; i++) {
+      const b = floatBlocks[i];
       const bx = b.x * w + ox * b.depth;
-      const by = b.y * h + Math.sin(t + b.phase) * 14 * b.depth + oy * b.depth;
-      ctx.globalAlpha = 0.42 + b.depth * 0.5;
+      const by = b.y * h + Math.sin(t + b.phase) * 12 * b.depth + oy * b.depth;
+      ctx.globalAlpha = 0.28 + b.depth * 0.32;
       ctx.drawImage(b.sprite, bx - b.size * 0.5, by - b.size * 0.5, b.size, b.size);
     }
     ctx.globalAlpha = 1;
+
+    // Hero Centerpiece: Floating Isometric Enchanting Sanctuary (Bookshelf Ring + Enchanting Table + Hovering Book)
+    if (isHero) {
+      const cx = w * 0.72 + ox * 0.65;
+      const cy = h * 0.52 + oy * 0.65;
+
+      // Back arc of Oak Bookshelves
+      const shelfOffsets = [
+        [-115, -52], [-64, -76], [0, -88], [64, -76], [115, -52],
+        [-126, 2], [126, 2],
+      ];
+      for (let i = 0; i < shelfOffsets.length; i++) {
+        const [sx, sy] = shelfOffsets[i];
+        const bob = Math.sin(t * 1.1 + i * 0.7) * 5;
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(bookshelf, cx + sx - 36, cy + sy + bob - 36, 72, 72);
+      }
+      ctx.globalAlpha = 1;
+
+      // Central Deepslate Pedestal + Obsidian Enchanting Table
+      ctx.drawImage(deepslateTile, cx - 42, cy + 16, 84, 84);
+      ctx.drawImage(enchantTable, cx - 44, cy - 28, 88, 88);
+
+      // Levitating Open Enchanted Book hovering above the table!
+      const bookBob = Math.sin(t * 2.4) * 7;
+      const bkX = cx;
+      const bkY = cy - 36 + bookBob;
+      ctx.save();
+      ctx.translate(bkX, bkY);
+      ctx.rotate(Math.sin(t * 1.2) * 0.08);
+      // Pre-baked purple enchantment aura behind hovering book
+      ctx.drawImage(bookAura, -38, -38);
+      // Left & right open pixel parchment wings
+      ctx.fillStyle = '#5b3420';
+      ctx.fillRect(-20, -4, 40, 14);
+      ctx.fillStyle = '#f6ebd4';
+      ctx.fillRect(-18, -6, 17, 13);
+      ctx.fillRect(1, -6, 17, 13);
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(-14, -2, 10, 2);
+      ctx.fillRect(4, -2, 10, 2);
+      ctx.restore();
+
+      // Galactic Alphabet Runes streaming FROM bookshelves INTO the hovering book!
+      ctx.font = '700 13px monospace';
+      ctx.textAlign = 'center';
+      for (let i = 0; i < runeStreams.length; i++) {
+        const rs = runeStreams[i];
+        rs.progress += rs.speed;
+        if (rs.progress >= 1) {
+          rs.progress = 0;
+          rs.angle = Math.random() * Math.PI * 2;
+        }
+        const inv = 1 - rs.progress;
+        const rx = cx + Math.cos(rs.angle) * rs.radius * inv;
+        const ry = cy - 28 + Math.sin(rs.angle) * (rs.radius * 0.55) * inv - Math.sin(rs.progress * Math.PI) * 28;
+        const alpha = Math.sin(rs.progress * Math.PI) * 0.72;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(192, 132, 252, ${alpha.toFixed(2)})` : `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
+        ctx.fillText(rs.rune, rx, ry);
+      }
+    }
 
     raf = requestAnimationFrame(loop);
   };
@@ -251,7 +327,7 @@ export function initVoxelChamber(canvas, options = {}) {
   };
 }
 
-// 3 Minecraft Biome Curtain Canvases (Overworld Oak/Lantern, Ocean Prismarine, Nether Crimson)
+// 3 Minecraft Biome Curtain Canvases
 export function initPanelCanvases() {
   const canvases = document.querySelectorAll('.panel-canvas');
   const configs = {
@@ -260,21 +336,18 @@ export function initPanelCanvases() {
       rgb: '245, 158, 11',
       rgb2: '52, 211, 153',
       cube: createVoxelSprite(54, '#7c532d', '#5a3a1e', '#3c2512', '#f59e0b'),
-      glyphs: ['Ä', 'Ö', 'Ü', 'ß', 'DER', 'DIE', 'DAS'],
     },
     en: {
       bg: '#091217',
       rgb: '74, 237, 217',
       rgb2: '56, 189, 248',
       cube: createVoxelSprite(54, '#2a6b6f', '#1c4c52', '#123438', '#4aedd9'),
-      glyphs: ['A1', 'B2', 'C2', 'PRISM', 'CRAFT', 'LORE'],
     },
     ru: {
       bg: '#14090d',
       rgb: '244, 63, 94',
       rgb2: '168, 85, 247',
       cube: createVoxelSprite(54, '#4c1d2e', '#33121f', '#1f0b13', '#f43f5e'),
-      glyphs: ['Ж', 'Д', 'Ф', 'Я', 'Б', 'Щ', 'МИР'],
     },
   };
 
@@ -314,15 +387,12 @@ export function initPanelCanvases() {
     const draw = (now) => {
       if (!active) return;
       const t = now * 0.0008;
-
       ctx.fillStyle = cfg.bg;
       ctx.fillRect(0, 0, w, h);
       if (cachedGrad) {
         ctx.fillStyle = cachedGrad;
         ctx.fillRect(0, 0, w, h);
       }
-
-      // Subtle square voxel grid
       ctx.strokeStyle = 'rgba(255,255,255,0.03)';
       ctx.lineWidth = 1;
       for (let x = 0; x < w; x += 80) {
@@ -331,7 +401,6 @@ export function initPanelCanvases() {
         ctx.lineTo(x, h);
         ctx.stroke();
       }
-
       for (let i = 0; i < spores.length; i++) {
         const s = spores[i];
         s.y -= s.vy;
@@ -350,7 +419,6 @@ export function initPanelCanvases() {
           ctx.fillRect(Math.floor(px), Math.floor(py), s.size, s.size);
         }
       }
-
       raf = requestAnimationFrame(draw);
     };
 
@@ -427,10 +495,7 @@ export class FXBurst {
       this.ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
     }
     this.ctx.globalAlpha = 1;
-    if (this.particles.length > 0) {
-      requestAnimationFrame(() => this._loop());
-    } else {
-      this.running = false;
-    }
+    if (this.particles.length > 0) requestAnimationFrame(() => this._loop());
+    else this.running = false;
   }
 }

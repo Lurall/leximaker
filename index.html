@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LEXIMAKER — Minecraft Dil Arenası (DE · EN · RU)</title>
-  <meta name="description" content="Minecraft estetiğinde Almanca, İngilizce ve Rusça A1–C2 Büyülü Kitap, 10 mini oyun, SM-2 tekrar ve 687 Neural sesli dil arenası." />
+  <meta name="description" content="Minecraft estetiğinde Almanca, İngilizce ve Rusça A1–C2 Büyülü Kitap, 10 mini oyun, 540 benzersiz kelime, SM-2 tekrar ve stüdyo Neural sesli dil arenası." />
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b0e12" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -77,6 +77,7 @@
       </button>
       <button class="mc-nav-btn" id="globe-trigger" data-cursor="3D ATLAS">ATLAS</button>
       <button class="mc-nav-btn" id="vault-trigger" data-cursor="ENVANTER">ENVANTER</button>
+      <button class="mc-nav-btn" id="ambient-toggle" data-cursor="MÜZİK"><span id="ambient-label">MÜZİK: KAPALI</span></button>
       <button class="mc-nav-btn" id="sound-toggle" data-cursor="SES"><span id="sound-label">SES: AÇIK</span></button>
       <button class="mc-nav-btn" id="search-trigger" data-cursor="SÖZLÜK">SÖZLÜK</button>
     </div>
@@ -131,7 +132,7 @@
   <div class="search-modal" id="search-modal" aria-hidden="true">
     <div class="mc-panel modal-box">
       <div class="search-top">
-        <span class="mc-tag">BÜYÜLÜ SÖZLÜK // 360 KELİME (DE · EN · RU)</span>
+        <span class="mc-tag">BÜYÜLÜ SÖZLÜK // 540 KELİME (DE · EN · RU)</span>
         <button class="mc-btn mc-btn-sm" id="search-close">ESC ✕</button>
       </div>
       <input type="text" id="search-input" class="mc-input" placeholder="Kelime, Türkçe anlam veya seviye ara (örn. Zeitgeist, A1, привет)..." autocomplete="off" />
@@ -156,11 +157,11 @@
         <div class="hero-left-meta">
           <div class="f3-strip">
             <span class="f3-dot"></span>
-            <span id="f3-hero-line">F3 // BIOME: ENCHANTED_LIBRARY · X: 360 Y: 64 Z: 10</span>
+            <span id="f3-hero-line">F3 // BIOME: ENCHANTING_SANCTUARY · X: 540 Y: 64 Z: 10</span>
           </div>
           <p class="hero-desc">
             Sıkıcı kelime listesi yok. Fiziksel 3D Büyülü Kitap, Çalışma Masası, Örs Şifresi,
-            Okçu Kulesi, Ender Ejderhası CEFR sınavları ve 687 stüdyo Neural ses kaydıyla
+            Okçu Kulesi, Ender Ejderhası CEFR sınavları ve 540 benzersiz kelimenin stüdyo Neural sesleriyle
             Almanca, İngilizce ve Rusça’da Tahta’dan Netherite’a tırman.
           </p>
           <div class="hero-quick-actions">
@@ -184,8 +185,8 @@
             <span class="reveal-line accent-line"><span>A1’den C2’ye.</span></span>
           </h1>
           <div class="hero-stats-row">
-            <div class="hstat"><strong>719</strong><span>NEURAL SES KAYDI</span></div>
-            <div class="hstat"><strong>18</strong><span>CEFR KATMANI</span></div>
+            <div class="hstat"><strong>540</strong><span>BENZERSİZ KELİME</span></div>
+            <div class="hstat"><strong id="hero-mp3-count">1080</strong><span>NEURAL SES KAYDI</span></div>
             <div class="hstat"><strong>10</strong><span>MC MİNİ OYUN</span></div>
           </div>
         </div>
@@ -226,7 +227,7 @@
               <div class="mc-xp-strip mini-xp"><i id="bar-de" style="width:0%"></i></div>
               <span id="pct-de">0%</span>
             </div>
-            <span class="mc-tag">120 KELİME · KATJA NEURAL</span>
+            <span class="mc-tag">180 KELİME · KATJA NEURAL</span>
           </div>
         </div>
       </article>
@@ -258,7 +259,7 @@
               <div class="mc-xp-strip mini-xp"><i id="bar-en" style="width:0%"></i></div>
               <span id="pct-en">0%</span>
             </div>
-            <span class="mc-tag">120 KELİME · ARIA NEURAL</span>
+            <span class="mc-tag">180 KELİME · ARIA NEURAL</span>
           </div>
         </div>
       </article>
@@ -290,7 +291,7 @@
               <div class="mc-xp-strip mini-xp"><i id="bar-ru" style="width:0%"></i></div>
               <span id="pct-ru">0%</span>
             </div>
-            <span class="mc-tag">120 KELİME · SVETLANA NEURAL</span>
+            <span class="mc-tag">180 KELİME · SVETLANA NEURAL</span>
           </div>
         </div>
       </article>
@@ -331,6 +332,15 @@
           <div class="drum-fade-bottom"></div>
         </div>
       </div>
+
+      <!-- Visual CEFR World Progression Path (A1 TAHTA -> C2 NETHERITE) -->
+      <div class="world-map-wrap">
+        <div class="world-map-head">
+          <span class="mc-tag">CEFR DÜNYA HARİTASI · İLERLEME ROTASI</span>
+          <span class="mc-tag" id="world-map-lang-tag">DEUTSCH · 0 / 180</span>
+        </div>
+        <div class="world-map-strip" id="world-map-strip"></div>
+      </div>
     </section>
 
     <!-- SECTION 5: PLAYER TELEMETRY, DAILY QUESTS & 7-DAY HEATMAP -->
@@ -348,7 +358,7 @@
         </div>
         <div class="tele-card">
           <span class="tele-kicker">ÖĞRENİLEN / SM-2 DUE</span>
-          <div class="tele-big" id="tele-learned">0 / 360</div>
+          <div class="tele-big" id="tele-learned">0 / 540</div>
           <p class="tele-sub" id="tele-due-info">SM-2 tekrar zamanı gelen: 0 kelime</p>
         </div>
         <div class="tele-card">
@@ -366,13 +376,13 @@
       <div class="quests-strip">
         <div class="quests-head">
           <span class="mc-tag">GÜNLÜK KÖYLÜ GÖREVLERİ & 7 GÜNLÜK AKTİVİTE HARİTASI</span>
-          <button class="mc-btn mc-btn-sm" id="open-vault-inline">ENVANTERİ AÇ (360 KELİME) →</button>
+          <button class="mc-btn mc-btn-sm" id="open-vault-inline">ENVANTERİ AÇ (540 KELİME) →</button>
         </div>
         <div class="quests-grid" id="quests-grid"></div>
         <div class="heatmap-row" id="heatmap-strip"></div>
 
         <div class="adv-section-head">
-          <span class="mc-tag">MİNECRAFT BAŞARIMLARI · <strong id="adv-count">0 / 12</strong></span>
+          <span class="mc-tag">MİNECRAFT BAŞARIMLARI · <strong id="adv-count">0 / 16</strong></span>
         </div>
         <div class="adv-grid" id="advancements-grid"></div>
       </div>
@@ -388,7 +398,7 @@
       </div>
       <div class="footer-meta-bar">
         <span>2026 © LEXIMAKER · LURALL</span>
-        <span>DE · EN · RU // 687 NEURAL SES · SM-2 · OFFLINE PWA</span>
+        <span>DE · EN · RU // 540 KELİME · NEURAL SES · SM-2 · OFFLINE PWA</span>
         <span>MINECRAFT EDITION</span>
       </div>
       <div class="footer-portal" id="footer-random-portal" data-cursor="RASTGELE BİYOM">
@@ -432,6 +442,7 @@
 
       <div class="arena-hud">
         <button class="hud-chip hud-toggle" id="arena-grammar-btn" title="Alfabe & Gramer Rehberi"><strong>REHBER</strong></button>
+        <button class="hud-chip hud-toggle" id="arena-fav-toggle" title="Favori kelimelerle çalış"><span>FAV</span><strong id="arena-fav-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-due-toggle" title="SM-2 tekrar zamanı gelen kelimeler"><span>SM-2</span><strong id="arena-due-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Zayıf kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-dir-toggle" title="Soru yönünü çevir"><strong id="arena-dir-label">DİL→TR</strong></button>
@@ -498,6 +509,7 @@
       </div>
       <div class="search-filters" id="vault-status-filters">
         <button class="filter-chip active" data-vstatus="all">HEPSİ</button>
+        <button class="filter-chip" data-vstatus="favorite">★ FAVORİ</button>
         <button class="filter-chip" data-vstatus="weak">ZAYIF</button>
         <button class="filter-chip" data-vstatus="learning">ÖĞRENİLİYOR</button>
         <button class="filter-chip" data-vstatus="mastered">USTA</button>
@@ -525,7 +537,7 @@
       <div class="globe-topbar">
         <span class="mc-tag">3D BLOK ATLASI · SÜRÜKLE & DÖNDÜR · BLOĞA TIKLA DİNLE</span>
         <div class="globe-controls">
-          <button class="filter-chip active" data-glang="all">TÜMÜ (360)</button>
+          <button class="filter-chip active" data-glang="all">TÜMÜ (540)</button>
           <button class="filter-chip" data-glang="de">DEUTSCH</button>
           <button class="filter-chip" data-glang="en">ENGLISH</button>
           <button class="filter-chip" data-glang="ru">РУССКИЙ</button>

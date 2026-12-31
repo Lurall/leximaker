@@ -1,6 +1,6 @@
 // Minecraft Arena Reactive Canvas + 3D Voxel Star-Atlas (Zero-Dependency, 60-144 FPS)
 // 1. ArenaReactiveField: Subtle Deepslate ambient floating XP particles + square pixel shockwaves
-// 2. WordGlobe3D: Interactive 3D orbital voxel cube atlas of all 360 words (drag to spin, click to hear)
+// 2. WordGlobe3D: Interactive 3D orbital voxel cube atlas of all 540 words (drag to spin, click to hear)
 
 export class ArenaReactiveField {
   constructor(canvas) {
@@ -27,7 +27,7 @@ export class ArenaReactiveField {
       '#38BDF8': '74, 237, 217',
       '#F43F5E': '244, 63, 94',
     };
-    this.accent = map[hex] || '52, 211, 153';
+    this.accent = map[String(hex || '').toUpperCase()] || '52, 211, 153';
   }
 
   _resize() {
@@ -109,7 +109,7 @@ export class ArenaReactiveField {
   }
 }
 
-// Interactive 3D Voxel Block Atlas (All 360 Words in Orbit)
+// Interactive 3D Voxel Block Atlas (All 540 Words in Orbit)
 export class WordGlobe3D {
   constructor(canvas, tooltipEl, callbacks) {
     this.canvas = canvas;

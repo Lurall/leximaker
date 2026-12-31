@@ -580,10 +580,11 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 
 .fx-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 920; }
 .callout-toast {
-  position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
-  z-index: 930; padding: 11px 22px; border-radius: 3px;
-  background: #131820; color: var(--emerald); border: 2px solid var(--emerald);
+  position: fixed; bottom: 112px; left: 50%; transform: translateX(-50%) translateY(20px);
+  z-index: 930; padding: 10px 22px; border-radius: 3px;
+  background: rgba(13, 17, 23, 0.94); color: var(--emerald); border: 2px solid var(--emerald);
   font-family: var(--font-pixel); font-weight: 800; font-size: 12px; letter-spacing: 0.1em;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.65);
   opacity: 0; pointer-events: none; transition: opacity 0.22s, transform 0.22s;
 }
 .callout-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -691,6 +692,7 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   padding: 26px 32px 22px 26px; border-radius: 3px 0 0 3px;
   box-shadow: inset -24px 0 34px rgba(60,40,20,0.22);
   display: flex; flex-direction: column; justify-content: space-between;
+  overflow: visible;
 }
 .codex-head, .codex-foot {
   display: flex; justify-content: space-between;
@@ -1046,6 +1048,7 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 }
 .book-dot:hover { transform: scale(1.25); }
 .book-dot.is-done { background: var(--emerald); }
+.book-dot.is-fav { border-color: #facc15; box-shadow: 0 0 6px rgba(250,204,21,0.55); }
 .book-dot.is-cur { background: #facc15; transform: scale(1.25); }
 
 .briefing-keys {
@@ -1210,9 +1213,93 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 }
 .f3-overlay.is-visible { display: block; }
 
+/* Dynamic Left Parchment Page Stack Thickness */
+.codex-paper-edges-left {
+  position: absolute; top: 8px; bottom: 8px; z-index: 2;
+  background: repeating-linear-gradient(90deg, #e7d7b4 0 2px, #baa377 2px 3px);
+  border: 2px solid #1b1008; border-right: none; border-radius: 3px 0 0 3px;
+  transition: width 0.25s ease, left 0.25s ease;
+}
+
+/* Visual CEFR World Progression Map Path (A1 TAHTA -> C2 NETHERITE) */
+.world-map-wrap {
+  max-width: 1180px; margin: 44px auto 0; padding: 20px 22px;
+  background: #12171f; border: 2px solid #07090c; box-shadow: var(--bevel); border-radius: 4px;
+}
+.world-map-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.world-map-strip {
+  display: flex; align-items: center; gap: 0; overflow-x: auto; padding-bottom: 4px;
+}
+.wmap-node {
+  flex: 1 0 132px; padding: 12px 10px; background: #19212c;
+  border: 2px solid #07090c; box-shadow: var(--bevel); border-radius: 3px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  transition: transform 0.14s, border-color 0.14s, background 0.14s;
+}
+.wmap-node:hover { transform: translateY(-3px); border-color: var(--emerald); background: #1f2b38; }
+.wmap-node.is-current { border-color: #facc15; }
+.wmap-node.is-sealed { border-color: #c084fc; background: #211830; }
+.wmap-lvl { font-family: var(--font-pixel); font-size: 13px; color: var(--emerald); }
+.wmap-node.is-sealed .wmap-lvl { color: #e879f9; }
+.wmap-tier { font-family: var(--font-pixel); font-size: 10px; color: #f8fafc; letter-spacing: 0.06em; }
+.wmap-bar { width: 100%; height: 6px; }
+.wmap-count { font-family: var(--font-pixel); font-size: 9px; color: var(--muted); }
+.wmap-link {
+  flex: 0 0 18px; height: 4px; background: linear-gradient(90deg, #2b3544, var(--emerald));
+  border-top: 1px solid #07090c; border-bottom: 1px solid #07090c;
+}
+
+/* End Crystal Pillars above Ender Dragon Bossbar */
+.end-crystals {
+  display: flex; justify-content: center; gap: 18px; margin-bottom: 8px;
+}
+.end-crystal {
+  width: 24px; height: 34px; display: flex; align-items: flex-end; justify-content: center;
+  position: relative;
+}
+.end-crystal::before {
+  content: ''; width: 18px; height: 14px; background: #1e1b2e;
+  border: 2px solid #07090c; box-shadow: inset 1px 1px 0 rgba(255,255,255,0.12);
+}
+.end-crystal span {
+  position: absolute; top: 2px; width: 14px; height: 14px; transform: rotate(45deg);
+  background: linear-gradient(135deg, #f472b6, #c084fc);
+  border: 2px solid #fff; box-shadow: 0 0 14px rgba(232,121,249,0.75);
+  animation: crystalHover 2.2s ease-in-out infinite;
+}
+.end-crystal.is-shattered span {
+  opacity: 0.14; filter: grayscale(1); box-shadow: none; animation: none; transform: rotate(45deg) scale(0.55);
+}
+@keyframes crystalHover { 0%,100% { transform: rotate(45deg) translateY(0); } 50% { transform: rotate(45deg) translateY(-4px); } }
+
+/* Golden Apple Falling Block in Archer Tower */
+.mc-falling-block.is-golden {
+  border-color: #facc15;
+  background: linear-gradient(180deg, #422006 0%, #2b1404 100%);
+  box-shadow: 0 0 22px rgba(250,204,21,0.5), var(--bevel);
+}
+.gold-tag {
+  display: block; font-family: var(--font-pixel); font-size: 9px;
+  color: #fde047; margin-bottom: 4px; letter-spacing: 0.05em;
+}
+
+/* Favorite Status Pill & Custom Word Delete Button in Inventory */
+.status-pill.st-fav { background: rgba(250,204,21,0.18); color: #fde047; border-color: #facc15; }
+.srow-del {
+  width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  background: #3f151b; color: #fca5a5; border: 2px solid #07090c;
+  font-family: var(--font-pixel); font-size: 11px; border-radius: 2px;
+}
+.srow-del:hover { background: #dc2626; color: #fff; }
+
 /* Responsive Breakpoints */
 @media (max-height: 820px) {
-  .arena-stage { padding: 12px 20px; }
+  .arena-topbar { padding: 8px 14px; gap: 6px; }
+  .hud-chip { padding: 4px 8px; }
+  .arena-stage { padding: 10px 18px; }
   .codex-stage { padding: 4px 0 10px; }
   .codex-hardcover, .codex-leaf-slot { min-height: 350px; }
   .codex-left { padding: 18px 24px 16px 20px; }
@@ -1227,6 +1314,7 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 }
 @media (max-width: 960px) {
   .codex-chapter-tabs { display: none; }
+  .world-map-wrap { margin: 28px 20px 0; padding: 14px; }
   .adv-grid { grid-template-columns: 1fr; }
   .site-header { padding: 12px 16px; }
   .brand-sub, .f3-badge { display: none; }
