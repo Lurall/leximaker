@@ -75,9 +75,6 @@ export class BookEngine {
       const learned = this.cb.isLearned(item.id);
       const isFav = this.cb.isFavorite?.(item.id) || false;
       const progressPct = Math.round(((idx + 1) / deck.length) * 100);
-      // Dynamic physical left/right page stack thickness based on reading position!
-      const leftThick = Math.max(3, Math.round((idx / Math.max(1, deck.length - 1)) * 14));
-      const rightThick = Math.max(3, 17 - leftThick);
       const voiceLabel = sfx.getVoiceLabel(langData.speechLang, item.id);
       const intAgain = st ? getNextIntervalLabel(st, item.id, 1) : '10 dk';
       const intHard = st ? getNextIntervalLabel(st, item.id, 3) : '1 gün';
@@ -89,13 +86,19 @@ export class BookEngine {
       this.stage.innerHTML = `
         <div class="lectern-wrap">
           <div class="lectern-bar">
-            <span class="mc-tag">${sprite('book')} BÜYÜLÜ KİTAP · ${langData.native} ${level}</span>
+            <span class="mc-tag">${sprite('book')} KİTAP & TÜY · ${langData.native} ${level}</span>
             <div class="mc-xp-strip"><i style="width:${progressPct}%"></i></div>
             <span class="mc-tag">SAYFA ${idx + 1} / ${deck.length}</span>
           </div>
 
           <div class="codex-stage" id="codex-stage">
             <div class="codex-hardcover ${learned ? 'is-enchanted' : ''}" id="book-spread">
+              <!-- 4 Authentic Minecraft Gold/Brass Pixel Corner Clasps -->
+              <span class="mc-clasp mc-clasp-tl" aria-hidden="true"></span>
+              <span class="mc-clasp mc-clasp-tr" aria-hidden="true"></span>
+              <span class="mc-clasp mc-clasp-bl" aria-hidden="true"></span>
+              <span class="mc-clasp mc-clasp-br" aria-hidden="true"></span>
+
               <!-- Physical Leather CEFR Index Chapter Tabs on Right Edge -->
               <div class="codex-chapter-tabs" id="codex-chapter-tabs" aria-label="CEFR Bölümleri">
                 ${levels
@@ -106,19 +109,17 @@ export class BookEngine {
                   .join('')}
               </div>
 
-              <!-- Pixel-beveled book spine & crimson bookmark -->
+              <!-- Centered Pixel Book Binding Spine & Crimson Bookmark -->
               <div class="codex-spine" aria-hidden="true">
-                <span></span><span></span><span></span><span></span>
+                <span></span><span></span><span></span>
               </div>
               <div class="codex-ribbon" aria-hidden="true"></div>
 
               <!-- LEFT PARCHMENT PAGE (Metadata, Hints, Audio, Controls) -->
               <div class="codex-page codex-left">
-                <div class="codex-paper-edges-left" style="width:${leftThick}px;left:-${leftThick}px" aria-hidden="true"></div>
-                <div class="paper-grain"></div>
                 <div class="codex-head">
-                  <span class="ink-tag">KÜRSÜ // ${langData.native} · ${level}</span>
-                  <span class="ink-tag">YAPRAK № ${String(idx + 1).padStart(2, '0')}</span>
+                  <span class="ink-tag">${langData.native} · ${level}</span>
+                  <span class="ink-tag">Sayfa ${idx + 1} / ${deck.length}</span>
                 </div>
 
                 <div class="codex-left-body">
@@ -129,10 +130,10 @@ export class BookEngine {
                   </div>
 
                   <div class="codex-marginalia">
-                    <span class="ink-kicker">OKUNUŞ & İPUCU NOTU</span>
+                    <span class="ink-kicker">OKUNUŞ & İPUCU</span>
                     <p class="codex-hint">
                       ${item.translit ? `<strong class="ink-translit">${escapeHtml(item.translit)}</strong><br/>` : ''}
-                      ${escapeHtml(item.hint || 'Sayfa köşesini sürükle veya tıkla.')}
+                      ${escapeHtml(item.hint || 'Sağ sayfaya tıkla veya sürükleyip çevir.')}
                     </p>
                   </div>
 
@@ -145,16 +146,16 @@ export class BookEngine {
                 </div>
 
                 <div class="codex-foot">
-                  <span>SÜRÜKLE / SPACE: ÇEVİR · 1–4: SM-2 · S: DİNLE</span>
+                  <button class="mc-page-turn-btn" id="book-inline-prev" title="Önceki Sayfa (←)">${sprite('mcPagePrev')} ÖNCEKİ</button>
+                  <span class="ink-shortcut">SPACE: ÇEVİR · S: DİNLE</span>
                 </div>
               </div>
 
-              <!-- RIGHT INTERACTIVE PHYSICAL TURNING LEAF -->
-              <div class="codex-leaf-slot" id="book-leaf-slot" title="Köşeden tut ve sola sürükle">
+              <!-- RIGHT INTERACTIVE PHYSICAL TURNING LEAF (EXACT 1:1 WIDTH!) -->
+              <div class="codex-leaf-slot" id="book-leaf-slot" title="Sola sürükle veya tıkla">
                 <div class="codex-underpage" aria-hidden="true">
-                  <span class="underpage-label">SONRAKİ YAPRAK · ${String(((idx + 1) % deck.length) + 1).padStart(2, '0')}</span>
+                  <span class="underpage-label">Sayfa ${((idx + 1) % deck.length) + 1} / ${deck.length}</span>
                 </div>
-                <div class="codex-paper-edges" style="width:${rightThick}px;right:-${rightThick}px" aria-hidden="true"></div>
                 <div class="book-riffle-layer" id="book-riffle-layer" aria-hidden="true"></div>
 
                 <!-- Dynamic cast shadow on underpage while leaf lifts -->
@@ -163,20 +164,29 @@ export class BookEngine {
                 <div class="book-leaf codex-leaf ${flipped ? 'turned' : ''}" id="book-leaf">
                   <!-- FRONT FACE -->
                   <div class="leaf-face codex-front">
-                    <div class="paper-grain"></div>
                     <div class="leaf-fold-sheen" id="leaf-fold-sheen"></div>
                     <div class="codex-corner-peel" id="codex-corner"></div>
-                    <span class="ink-tag">${langData.trName.toUpperCase()} ANLAMINI HATIRLA</span>
-                    <div class="codex-word">${formatWordHTML(item.word, langData.code)}</div>
-                    ${item.translit ? `<div class="codex-word-sub">${escapeHtml(item.translit)}</div>` : ''}
-                    <div class="codex-rule"></div>
-                    <div class="codex-drag-cue">← KÖŞEDEN SÜRÜKLE VEYA TIKLA</div>
+                    <div class="leaf-top-bar">
+                      <span class="ink-tag">${langData.trName.toUpperCase()} ANLAMINI HATIRLA</span>
+                      <span class="ink-tag">№ ${String(idx + 1).padStart(2, '0')}</span>
+                    </div>
+                    <div class="leaf-center-box">
+                      <div class="codex-word">${formatWordHTML(item.word, langData.code)}</div>
+                      ${item.translit ? `<div class="codex-word-sub">${escapeHtml(item.translit)}</div>` : ''}
+                      <div class="codex-rule"></div>
+                      <div class="codex-drag-cue">← SÜRÜKLE VEYA TIKLA · CEVABI GÖR</div>
+                    </div>
+                    <div class="leaf-bot-bar">
+                      <button class="mc-page-turn-btn" id="book-inline-next" title="Sonraki Sayfa (→)">SONRAKİ ${sprite('mcPageNext')}</button>
+                    </div>
                   </div>
 
                   <!-- BACK FACE -->
                   <div class="leaf-face codex-back">
-                    <div class="paper-grain"></div>
-                    <span class="ink-tag">TÜRKÇE KARŞILIĞI</span>
+                    <div class="leaf-top-bar">
+                      <span class="ink-tag">TÜRKÇE KARŞILIĞI</span>
+                      <span class="ink-tag">SM-2 (1–4)</span>
+                    </div>
                     <div class="codex-tr">${escapeHtml(item.tr)}</div>
                     <div class="codex-quote">
                       <p class="cq-target">“${escapeHtml(item.ex)}”</p>
@@ -268,7 +278,7 @@ export class BookEngine {
       let moved = false;
 
       slot.addEventListener('pointerdown', (e) => {
-        if (busy || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
+        if (busy || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex') || e.target.closest('#book-inline-next')) return;
         dragId = e.pointerId;
         startX = e.clientX;
         moved = false;
@@ -311,7 +321,7 @@ export class BookEngine {
       slot.addEventListener('pointerup', finishDrag);
       slot.addEventListener('pointercancel', finishDrag);
       slot.addEventListener('click', (e) => {
-        if (moved || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) {
+        if (moved || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex') || e.target.closest('#book-inline-next')) {
           moved = false;
           return;
         }
@@ -336,6 +346,14 @@ export class BookEngine {
       document.getElementById('book-flip-btn').addEventListener('click', () => setFlipped(!flipped));
       document.getElementById('book-next').addEventListener('click', goNext);
       document.getElementById('book-prev').addEventListener('click', goPrev);
+      document.getElementById('book-inline-next')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goNext();
+      });
+      document.getElementById('book-inline-prev')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goPrev();
+      });
       document.getElementById('codex-chapter-tabs')?.addEventListener('click', (e) => {
         const tab = e.target.closest('.chapter-tab');
         if (!tab || busy || tab.dataset.chapter === level) return;

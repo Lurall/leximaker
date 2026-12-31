@@ -175,6 +175,29 @@ export const MC_SPRITES = {
     <rect x="2" y="10" width="4" height="4" fill="#92400e"/>
   </svg>`,
 
+  // Iconic Minecraft Book & Quill curved pixel page-turn arrows
+  mcPagePrev: `<svg class="mc-px mc-book-arrow" viewBox="0 0 18 10" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="5" y="1" width="2" height="1" fill="currentColor"/>
+    <rect x="3" y="2" width="4" height="1" fill="currentColor"/>
+    <rect x="1" y="3" width="13" height="1" fill="currentColor"/>
+    <rect x="0" y="4" width="16" height="2" fill="currentColor"/>
+    <rect x="1" y="6" width="13" height="1" fill="currentColor"/>
+    <rect x="3" y="7" width="4" height="1" fill="currentColor"/>
+    <rect x="5" y="8" width="2" height="1" fill="currentColor"/>
+    <rect x="14" y="6" width="3" height="2" fill="currentColor"/>
+  </svg>`,
+
+  mcPageNext: `<svg class="mc-px mc-book-arrow" viewBox="0 0 18 10" shape-rendering="crispEdges" aria-hidden="true">
+    <rect x="11" y="1" width="2" height="1" fill="currentColor"/>
+    <rect x="11" y="2" width="4" height="1" fill="currentColor"/>
+    <rect x="4" y="3" width="13" height="1" fill="currentColor"/>
+    <rect x="2" y="4" width="16" height="2" fill="currentColor"/>
+    <rect x="4" y="6" width="13" height="1" fill="currentColor"/>
+    <rect x="11" y="7" width="4" height="1" fill="currentColor"/>
+    <rect x="11" y="8" width="2" height="1" fill="currentColor"/>
+    <rect x="1" y="6" width="3" height="2" fill="currentColor"/>
+  </svg>`,
+
   steveFallback: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#c69672"/><rect width="8" height="2" fill="#3b2618"/><rect x="0" y="2" width="1" height="1" fill="#3b2618"/><rect x="7" y="2" width="1" height="1" fill="#3b2618"/><rect x="1" y="4" width="1" height="1" fill="#ffffff"/><rect x="2" y="4" width="1" height="1" fill="#4f46e5"/><rect x="5" y="4" width="1" height="1" fill="#4f46e5"/><rect x="6" y="4" width="1" height="1" fill="#ffffff"/><rect x="3" y="5" width="2" height="1" fill="#8d5b3e"/><rect x="2" y="6" width="4" height="2" fill="#5c3621"/><rect x="3" y="6" width="2" height="1" fill="#a67252"/></svg>')}`,
 };
 
