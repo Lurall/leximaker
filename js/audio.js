@@ -1,5 +1,5 @@
-// Procedural Web Audio API SFX Engine + Web Speech API TTS
-// Zero external audio downloads — 100% real-time synthesized sound design.
+// Authentic Minecraft-Inspired Procedural Sound Engine + 687 Studio Neural MP3 Player
+// Zero external SFX downloads — crisp Web Audio synthesis + cached Microsoft Neural MP3s.
 
 class SoundEngine {
   constructor() {
@@ -11,6 +11,45 @@ class SoundEngine {
     this.currentAudio = null;
     this.onVoiceWarning = null;
     this._initVoices();
+  }
+
+  _initVoices() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const load = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list && list.length) this.voices = list;
+    };
+    load();
+    window.speechSynthesis.addEventListener?.('voiceschanged', load);
+    window.speechSynthesis.onvoiceschanged = load;
+  }
+
+  _pickBestVoice(lang) {
+    if (!this.voices.length && 'speechSynthesis' in window) {
+      this.voices = window.speechSynthesis.getVoices() || [];
+    }
+    const targetFull = lang.toLowerCase();
+    const targetShort = targetFull.slice(0, 2);
+    const candidates = this.voices.filter((v) => {
+      const vl = (v.lang || '').toLowerCase().replace('_', '-');
+      return vl === targetFull || vl.startsWith(targetShort + '-');
+    });
+    if (!candidates.length) return null;
+    const score = (v) => {
+      const name = (v.name || '').toLowerCase();
+      const vl = (v.lang || '').toLowerCase().replace('_', '-');
+      let s = 0;
+      if (vl === targetFull) s += 30;
+      if (name.includes('natural')) s += 50;
+      if (name.includes('google')) s += 45;
+      if (name.includes('online')) s += 35;
+      if (name.includes('neural')) s += 40;
+      if (name.includes('microsoft')) s += 10;
+      if (v.localService === false) s += 15;
+      return s;
+    };
+    candidates.sort((a, b) => score(b) - score(a));
+    return candidates[0];
   }
 
   toggleRate() {
@@ -29,50 +68,6 @@ class SoundEngine {
     return v.name.replace(/Microsoft |Google |Online \(Natural\) - /gi, '').slice(0, 18);
   }
 
-  _initVoices() {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const load = () => {
-      const list = window.speechSynthesis.getVoices();
-      if (list && list.length) this.voices = list;
-    };
-    load();
-    window.speechSynthesis.addEventListener?.('voiceschanged', load);
-    window.speechSynthesis.onvoiceschanged = load;
-  }
-
-  _pickBestVoice(lang) {
-    if (!this.voices.length && 'speechSynthesis' in window) {
-      this.voices = window.speechSynthesis.getVoices() || [];
-    }
-    const targetFull = lang.toLowerCase(); // e.g. de-de, en-us, ru-ru
-    const targetShort = targetFull.slice(0, 2); // de, en, ru
-
-    const candidates = this.voices.filter((v) => {
-      const vl = (v.lang || '').toLowerCase().replace('_', '-');
-      return vl === targetFull || vl.startsWith(targetShort + '-');
-    });
-
-    if (!candidates.length) return null;
-
-    // Score voices: prefer Google / Microsoft Natural / Online native voices over robotic local SAPI
-    const score = (v) => {
-      const name = (v.name || '').toLowerCase();
-      const vl = (v.lang || '').toLowerCase().replace('_', '-');
-      let s = 0;
-      if (vl === targetFull) s += 30;
-      if (name.includes('natural')) s += 50;
-      if (name.includes('google')) s += 45;
-      if (name.includes('online')) s += 35;
-      if (name.includes('neural')) s += 40;
-      if (name.includes('microsoft')) s += 10;
-      if (v.localService === false) s += 15;
-      return s;
-    };
-
-    candidates.sort((a, b) => score(b) - score(a));
-    return candidates[0];
-  }
-
   _ensureCtx() {
     if (!this.enabled) return null;
     if (!this.ctx) {
@@ -80,9 +75,7 @@ class SoundEngine {
       if (!AudioCtx) return null;
       this.ctx = new AudioCtx();
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume().catch(() => {});
-    }
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     return this.ctx;
   }
 
@@ -92,48 +85,52 @@ class SoundEngine {
     return this.enabled;
   }
 
-  // Crisp subtle mechanical hover tick
-  tick(freq = 640) {
+  // Subtle Minecraft stone slot tick
+  tick(freq = 580) {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'triangle';
+    osc.type = 'square';
     osc.frequency.setValueAtTime(freq, now);
-    osc.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.03);
-    gain.gain.setValueAtTime(0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.035);
-    osc.connect(gain);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.028);
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.value = 1400;
+    gain.gain.setValueAtTime(0.032, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+    osc.connect(flt);
+    flt.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.04);
+    osc.stop(now + 0.036);
   }
 
-  // Architectural button click
+  // Classic Minecraft Stone Button Click
   click() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(120, now + 0.055);
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(160, now + 0.045);
     gain.gain.setValueAtTime(0.11, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
     osc.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.065);
+    osc.stop(now + 0.055);
   }
 
-  // Realistic 3D Book Paper Page-Flip Swish (bandpass-filtered noise sweep)
-  pageFlip() {
+  // Physical Book & Quill parchment page-turn rustle
+  pageFlip(pitch = 1.0) {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const duration = 0.28;
+    const duration = 0.25;
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -141,51 +138,128 @@ class SoundEngine {
       const env = Math.sin((i / bufferSize) * Math.PI);
       data[i] = (Math.random() * 2 - 1) * env * 0.55;
     }
-
     const noise = ctx.createBufferSource();
     noise.buffer = buffer;
-
     const filter = ctx.createBiquadFilter();
     filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(700, now);
-    filter.frequency.exponentialRampToValueAtTime(2400, now + 0.14);
-    filter.frequency.exponentialRampToValueAtTime(900, now + duration);
-    filter.Q.value = 1.6;
-
+    filter.frequency.setValueAtTime(720 * pitch, now);
+    filter.frequency.exponentialRampToValueAtTime(2200 * pitch, now + 0.12);
+    filter.frequency.exponentialRampToValueAtTime(860 * pitch, now + duration);
+    filter.Q.value = 1.5;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.09);
+    gain.gain.linearRampToValueAtTime(0.2, now + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     noise.start(now);
   }
 
-  // Escalating combo chime on correct answer
+  // Authentic Minecraft XP Orb Pickup Ding
   success(streak = 1) {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const base = 440 * Math.pow(1.06, Math.min(streak, 12));
-    const notes = [base, base * 1.25];
-    notes.forEach((f, idx) => {
+    const base = 780 * Math.pow(1.045, Math.min(streak, 10));
+    [base, base * 1.33].forEach((f, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(f, now + idx * 0.055);
       gain.gain.setValueAtTime(0.001, now + idx * 0.055);
-      gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.055 + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.24);
+      gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.055 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.22);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now + idx * 0.055);
-      osc.stop(now + idx * 0.055 + 0.26);
+      osc.stop(now + idx * 0.055 + 0.24);
     });
   }
 
-  // Muffled low thud on wrong answer
+  // Minecraft Note Block Pluck
+  noteBlock(freq = 523.25) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
+
+  // Minecraft Anvil Metallic Forge Clang
+  anvil() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [520, 785, 1180].forEach((f, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = i === 0 ? 'square' : 'triangle';
+      osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.94, now + 0.28);
+      gain.gain.setValueAtTime(0.08 / (i + 1), now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.32);
+    });
+  }
+
+  // Minecraft Bow & Arrow Twang
+  bow() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(115, now + 0.12);
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.value = 640;
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+    osc.connect(flt);
+    flt.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  // Minecraft Wooden Chest Flip Snap
+  chest() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(360, now + 0.08);
+    gain.gain.setValueAtTime(0.1, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  // Backwards-compatible alias for bow/laser
+  laser() {
+    this.bow();
+  }
+
+  // Minecraft Shield / Hurt Thud
   error() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
@@ -193,50 +267,47 @@ class SoundEngine {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(155, now);
-    osc.frequency.exponentialRampToValueAtTime(72, now + 0.18);
-
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.16);
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 340;
-
+    filter.frequency.value = 320;
     gain.gain.setValueAtTime(0.12, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
-
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
     osc.connect(filter);
     filter.connect(gain);
     gain.connect(ctx.destination);
     osc.start(now);
-    osc.stop(now + 0.21);
+    osc.stop(now + 0.2);
   }
 
-  // Cinematic ACE / Rank-Up chord
+  // Minecraft Level-Up Chime Arpeggio
   fanfare() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const freqs = [261.63, 329.63, 392.0, 523.25, 659.25];
+    const freqs = [392.0, 523.25, 659.25, 783.99, 1046.5];
     freqs.forEach((f, i) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = i === 0 ? 'triangle' : 'sine';
-      osc.frequency.setValueAtTime(f, now + i * 0.05);
-      gain.gain.setValueAtTime(0.001, now + i * 0.05);
-      gain.gain.linearRampToValueAtTime(0.09, now + i * 0.05 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.05 + 0.65);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(f, now + i * 0.06);
+      gain.gain.setValueAtTime(0.001, now + i * 0.06);
+      gain.gain.linearRampToValueAtTime(0.09, now + i * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.48);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + i * 0.05);
-      osc.stop(now + i * 0.05 + 0.7);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.52);
     });
   }
 
-  // Preymaker-style iris wipe whoosh
+  // Nether/Biome Portal Whoosh
   whoosh() {
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
-    const duration = 0.35;
+    const duration = 0.3;
     const bufferSize = Math.floor(ctx.sampleRate * duration);
     const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
     const data = buffer.getChannelData(0);
@@ -247,11 +318,11 @@ class SoundEngine {
     noise.buffer = buffer;
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(180, now);
-    filter.frequency.exponentialRampToValueAtTime(1600, now + 0.16);
-    filter.frequency.exponentialRampToValueAtTime(160, now + duration);
+    filter.frequency.setValueAtTime(200, now);
+    filter.frequency.exponentialRampToValueAtTime(1200, now + 0.14);
+    filter.frequency.exponentialRampToValueAtTime(180, now + duration);
     const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.14, now);
+    gain.gain.setValueAtTime(0.11, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     noise.connect(filter);
     filter.connect(gain);
@@ -259,30 +330,6 @@ class SoundEngine {
     noise.start(now);
   }
 
-  // Arcade laser zap for Word Rain minigame
-  laser() {
-    const ctx = this._ensureCtx();
-    if (!ctx) return;
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sawtooth';
-    osc.frequency.setValueAtTime(920, now);
-    osc.frequency.exponentialRampToValueAtTime(180, now + 0.11);
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1800;
-    gain.gain.setValueAtTime(0.09, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.13);
-  }
-
-  // Studio Neural MP3 playback first (works identically in Opera GX/Chrome/Edge/Mobile!)
-  // Falls back to native browser Web Speech API if an MP3 is missing.
   speak(text, lang = 'en-US', wordId = null) {
     if (wordId) {
       return this._playCachedMP3(wordId, `./audio/${encodeURIComponent(wordId)}.mp3`, text, lang);
@@ -290,7 +337,6 @@ class SoundEngine {
     return this._speakBrowserFallback(text, lang);
   }
 
-  // Play studio-quality Neural MP3 for full example sentences (`ex-{wordId}.mp3`)
   speakExample(text, lang = 'en-US', wordId = null) {
     if (wordId) {
       const key = `ex-${wordId}`;
@@ -331,11 +377,10 @@ class SoundEngine {
         const langNames = { de: 'Almanca', en: 'İngilizce', ru: 'Rusça' };
         const label = langNames[lang.slice(0, 2)] || lang;
         this.onVoiceWarning?.(
-          `Tarayıcıda ${label} cümle sesi yok — kelime telaffuzları stüdyo MP3 olarak çalışır.`
+          `Tarayıcıda ${label} cümle sesi yok — kelime telaffuzları gömülü Neural MP3 ile çalar.`
         );
         return false;
       }
-
       const doSpeak = () => {
         const utter = new SpeechSynthesisUtterance(text);
         utter.voice = voice;
@@ -344,7 +389,6 @@ class SoundEngine {
         utter.pitch = 1.0;
         window.speechSynthesis.speak(utter);
       };
-
       if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
         window.speechSynthesis.cancel();
         setTimeout(doSpeak, 60);

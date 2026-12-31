@@ -3,128 +3,127 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LEXIMAKER — Kinetic Language Arena (DE · EN · RU)</title>
-  <meta name="description" content="Preymaker estetiğinde Almanca, İngilizce ve Rusça A1–C2 interaktif kelime ve kart oyunu arenası." />
+  <title>LEXIMAKER — Minecraft Dil Arenası (DE · EN · RU)</title>
+  <meta name="description" content="Minecraft estetiğinde Almanca, İngilizce ve Rusça A1–C2 Büyülü Kitap, 10 mini oyun, SM-2 tekrar ve 687 Neural sesli dil arenası." />
   <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#060608" />
+  <meta name="theme-color" content="#0b0e12" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <!-- Scroll Progress Laser Bar -->
+  <!-- Scroll XP Progress Laser -->
   <div id="scroll-progress" class="scroll-progress" aria-hidden="true"></div>
-  <!-- Film grain & custom magnetic cursor -->
-  <div class="film-grain" aria-hidden="true"></div>
+
+  <!-- Custom Tactile Reticle Cursor (Desktop) -->
   <div id="magnetic-cursor" class="magnetic-cursor" aria-hidden="true">
     <span class="cursor-dot"></span>
-    <span class="cursor-pill" id="cursor-pill-text">KEŞFET</span>
+    <span class="cursor-pill" id="cursor-pill-text">İNCELE</span>
   </div>
 
-  <!-- Preymaker-style Geometric Iris / Curtain Mask Transition -->
+  <!-- Nether / Biome Gate Transition -->
   <div id="mask-transition" class="mask-transition" aria-hidden="true">
     <div class="mask-blade mask-blade-1"></div>
     <div class="mask-blade mask-blade-2"></div>
-    <div class="mask-label" id="mask-label">LEXIMAKER // LOADING</div>
+    <div class="mask-label" id="mask-label">BİYOM YÜKLENİYOR...</div>
   </div>
 
-  <!-- Cinematic Preloader -->
+  <!-- Minecraft Chunk Preloader -->
   <div id="preloader" class="preloader">
     <div class="preloader-inner">
       <div class="preloader-logo">
-        <span class="brand-mark"></span>
+        <span class="brand-cube"></span>
         <span>LEXIMAKER</span>
+        <span class="mc-ver-tag">MC 1.21</span>
       </div>
-      <div class="preloader-bar-wrap">
-        <div class="preloader-bar" id="preloader-bar"></div>
+      <div class="mc-xp-strip preloader-xp">
+        <i id="preloader-bar" style="width:0%"></i>
       </div>
       <div class="preloader-meta">
-        <span>DE · EN · RU // A1 → C2</span>
+        <span>CHUNK'LAR YÜKLENİYOR · DE · EN · RU</span>
         <span id="preloader-pct">00%</span>
       </div>
     </div>
   </div>
 
-  <!-- Architectural Fixed Header (Preymaker Signature) -->
+  <!-- UnicraftMC x Awwwards Architectural Header -->
   <header class="site-header" id="site-header">
     <a href="#hero" class="brand" data-cursor="BAŞA DÖN">
-      <svg class="brand-svg" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-        <path d="M4 22L14 4L24 22H18.5L14 13.5L9.5 22H4Z" fill="currentColor"/>
-        <path d="M11 22L14 16.5L17 22H11Z" fill="var(--accent-active)"/>
-      </svg>
+      <span class="brand-cube"></span>
       <span class="brand-text">LEXIMAKER</span>
-      <span class="brand-sub">BY LURALL</span>
+      <span class="brand-sub">DE · EN · RU</span>
     </a>
 
     <button class="menu-trigger" id="menu-trigger" data-cursor="MENÜ">
-      <span class="menu-label">MENU</span>
+      <span class="menu-label">MENÜ</span>
       <span class="menu-bars"><i></i><i></i></span>
     </button>
 
     <div class="header-right">
-      <span class="fps-badge" id="fps-meter" title="Canlı FPS">-- FPS</span>
-      <button class="hud-pill rank-pill" id="rank-pill" data-cursor="PROFİL">
-        <span class="rank-dot" id="hud-rank-dot"></span>
-        <span id="hud-rank-name">DEMİR I</span>
-        <span class="rank-xp" id="hud-xp">0 XP</span>
+      <span class="f3-badge" id="fps-meter" title="F3 Canlı Kare Hızı">60 FPS</span>
+      <button class="player-pill" id="player-pill" title="Minecraft Nick Değiştir / Profil" data-cursor="OYUNCU">
+        <img id="mc-avatar-img" class="mc-avatar" alt="MC Avatar" width="24" height="24" />
+        <span class="player-tier" id="hud-rank-name">TAHTA</span>
+        <span class="player-xp" id="hud-xp">0 XP</span>
       </button>
-      <button class="icon-btn" id="globe-trigger" data-cursor="3D EVREN">✦ 3D EVREN</button>
-      <button class="icon-btn" id="vault-trigger" data-cursor="KELİME KASAM">KASAM</button>
-      <button class="icon-btn" id="sound-toggle" title="Ses Efektleri" data-cursor="SES">
-        <span id="sound-label">SFX ON</span>
-      </button>
-      <button class="icon-btn" id="search-trigger" data-cursor="SÖZLÜK">SEARCH</button>
+      <button class="mc-nav-btn" id="globe-trigger" data-cursor="3D ATLAS">ATLAS</button>
+      <button class="mc-nav-btn" id="vault-trigger" data-cursor="ENVANTER">ENVANTER</button>
+      <button class="mc-nav-btn" id="sound-toggle" data-cursor="SES"><span id="sound-label">SES: AÇIK</span></button>
+      <button class="mc-nav-btn" id="search-trigger" data-cursor="SÖZLÜK">SÖZLÜK</button>
     </div>
   </header>
 
-  <!-- Full-Screen Overlay Menu -->
+  <!-- Full-Screen Minecraft Pause / World Menu -->
   <nav class="overlay-menu" id="overlay-menu" aria-hidden="true">
     <div class="overlay-menu-bg"></div>
     <div class="overlay-menu-content">
       <div class="overlay-col">
-        <span class="micro-tag">01 // DİL ARENALARI</span>
-        <button class="overlay-link" data-jump-lang="de" data-cursor="ALMANCA">
+        <span class="mc-tag">01 // DİL BİYOMLARI</span>
+        <button class="overlay-link" data-jump-lang="de" data-cursor="OVERWORLD">
           <span class="link-num">01</span>
           <span class="link-title">DEUTSCH</span>
-          <span class="link-meta">A1 → C2 · 120 KELİME</span>
+          <span class="link-meta">OVERWORLD · A1 → C2</span>
         </button>
-        <button class="overlay-link" data-jump-lang="en" data-cursor="İNGİLİZCE">
+        <button class="overlay-link" data-jump-lang="en" data-cursor="OCEAN">
           <span class="link-num">02</span>
           <span class="link-title">ENGLISH</span>
-          <span class="link-meta">A1 → C2 · 120 KELİME</span>
+          <span class="link-meta">OCEAN MONUMENT · A1 → C2</span>
         </button>
-        <button class="overlay-link" data-jump-lang="ru" data-cursor="RUSÇA">
+        <button class="overlay-link" data-jump-lang="ru" data-cursor="NETHER">
           <span class="link-num">03</span>
           <span class="link-title">РУССКИЙ</span>
-          <span class="link-meta">A1 → C2 · 120 KELİME</span>
+          <span class="link-meta">NETHER FORTRESS · A1 → C2</span>
         </button>
       </div>
       <div class="overlay-col">
-        <span class="micro-tag">02 // MİNİ OYUNLAR</span>
-        <button class="overlay-sublink" data-launch-mode="book" data-cursor="OYNA">01 · 3D Kitap Kartı (Sayfa Çevirme)</button>
-        <button class="overlay-sublink" data-launch-mode="match" data-cursor="OYNA">02 · Eşleştirme Arenası</button>
-        <button class="overlay-sublink" data-launch-mode="blitz" data-cursor="OYNA">03 · Hızlı Düello (Refleks)</button>
-        <button class="overlay-sublink" data-launch-mode="cipher" data-cursor="OYNA">04 · Harf Kırıcı (Anagram)</button>
-        <button class="overlay-sublink" data-launch-mode="sentence" data-cursor="OYNA">05 · Cümle Mimarı (Bağlam)</button>
-        <button class="overlay-sublink" data-launch-mode="rain" data-cursor="OYNA">06 · Yağmur Arenası (Arcade)</button>
-        <button class="overlay-sublink" data-launch-mode="listen" data-cursor="OYNA">07 · Dinle & Yakala (Kulak Eğitimi)</button>
-        <button class="overlay-sublink" data-launch-mode="boss" data-cursor="SINAV">08 · Boss Sınavı (CEFR Mührü)</button>
-        <button class="overlay-sublink" data-launch-mode="type" data-cursor="YAZ">09 · Yazar Modu (Aktif Hatırlama)</button>
-        <button class="overlay-sublink" data-launch-mode="memory" data-cursor="KART AÇ">10 · 3D Hafıza Zinciri (Kart Oyunu)</button>
+        <span class="mc-tag">02 // 10 OYUN & SINAV</span>
+        <div class="overlay-modes-grid">
+          <button class="overlay-sublink" data-launch-mode="book">01 · Büyülü Kitap</button>
+          <button class="overlay-sublink" data-launch-mode="match">02 · Çalışma Masası</button>
+          <button class="overlay-sublink" data-launch-mode="blitz">03 · Arena Düellosu</button>
+          <button class="overlay-sublink" data-launch-mode="cipher">04 · Örs Şifresi</button>
+          <button class="overlay-sublink" data-launch-mode="sentence">05 · Tabela Mimarı</button>
+          <button class="overlay-sublink" data-launch-mode="rain">06 · Okçu Kulesi</button>
+          <button class="overlay-sublink" data-launch-mode="listen">07 · Müzik Kutusu</button>
+          <button class="overlay-sublink" data-launch-mode="boss">08 · Ejderha Sınavı</button>
+          <button class="overlay-sublink" data-launch-mode="type">09 · Tüy & Mürekkep</button>
+          <button class="overlay-sublink" data-launch-mode="memory">10 · Sandık Hafızası</button>
+        </div>
         <div class="overlay-divider"></div>
-        <span class="micro-tag">03 // HIZLI KISAYOL</span>
-        <button class="overlay-sublink" id="menu-open-drum" data-cursor="ATLA">3D Seviye Tamburu (A1 → C2)</button>
-        <button class="overlay-sublink" id="menu-reset-progress" data-cursor="SIFIRLA">İlerlemeyi Sıfırla</button>
+        <span class="mc-tag">03 // KISAYOLLAR</span>
+        <button class="overlay-sublink" id="menu-open-drum">3D Seviye Kürsüsü (A1 → C2)</button>
+        <button class="overlay-sublink" id="menu-change-nick">Minecraft Nick Değiştir</button>
+        <button class="overlay-sublink" id="menu-reset-progress">Dünya İlerlemesini Sıfırla</button>
       </div>
     </div>
   </nav>
 
-  <!-- Global Dictionary Search Modal -->
+  <!-- Global 360-Word Dictionary Modal -->
   <div class="search-modal" id="search-modal" aria-hidden="true">
-    <div class="search-box">
+    <div class="mc-panel modal-box">
       <div class="search-top">
-        <span class="micro-tag">CANLI SÖZLÜK // 360 KELİME (DE · EN · RU)</span>
-        <button class="close-btn" id="search-close" data-cursor="KAPAT">ESC ✕</button>
+        <span class="mc-tag">BÜYÜLÜ SÖZLÜK // 360 KELİME (DE · EN · RU)</span>
+        <button class="mc-btn mc-btn-sm" id="search-close">ESC ✕</button>
       </div>
-      <input type="text" id="search-input" placeholder="Kelime, Türkçe anlam veya seviye ara (örn. Zeitgeist, A1, привет)..." autocomplete="off" />
+      <input type="text" id="search-input" class="mc-input" placeholder="Kelime, Türkçe anlam veya seviye ara (örn. Zeitgeist, A1, привет)..." autocomplete="off" />
       <div class="search-filters">
         <button class="filter-chip active" data-sfilter="all">TÜMÜ</button>
         <button class="filter-chip" data-sfilter="de">DEUTSCH</button>
@@ -135,71 +134,72 @@
     </div>
   </div>
 
-  <!-- MAIN EXPERIENCE -->
+  <!-- MAIN WORLD -->
   <main id="smooth-main">
-    <!-- SECTION 1: HERO (Obsidian 3D Feather Shader + Preymaker Editorial Layout) -->
+    <!-- SECTION 1: HERO (Enchanted Deepslate Chamber) -->
     <section class="hero-section" id="hero">
       <canvas id="hero-canvas" class="bg-canvas"></canvas>
       <div class="hero-vignette"></div>
 
       <div class="hero-grid">
         <div class="hero-left-meta">
-          <div class="live-badge">
-            <span class="pulse-dot"></span>
-            <span>KINETIC VOCABULARY ENGINE v1.0</span>
+          <div class="f3-strip">
+            <span class="f3-dot"></span>
+            <span>F3 // BIOME: ENCHANTED_LIBRARY · X: 360 Y: 64 Z: 10</span>
           </div>
           <p class="hero-desc">
-            Sıkıcı liste ezberi yok. 3D sayfa çevirmeli kartlar, refleks düelloları,
-            kiril/umlaut harf kırıcı ve A1’den C2’ye kadar seviye seviye ilerleyen karanlık sinematik dil arenası.
+            Sıkıcı kelime listesi yok. Fiziksel 3D Büyülü Kitap, Çalışma Masası, Örs Şifresi,
+            Okçu Kulesi, Ender Ejderhası CEFR sınavları ve 687 stüdyo Neural ses kaydıyla
+            Almanca, İngilizce ve Rusça’da Tahta’dan Netherite’a tırman.
           </p>
           <div class="hero-quick-actions">
-            <button class="btn-primary" id="hero-quick-play" data-cursor="BAŞLA">
-              <span>HEMEN OYNA</span>
-              <span class="btn-arrow">→</span>
+            <button class="mc-btn mc-btn-emerald mc-btn-lg" id="hero-quick-play" data-cursor="OYUNA GİR">
+              <span>ARENAYA GİR</span>
+              <span>→</span>
             </button>
-            <button class="btn-ghost" id="hero-jump-drum" data-cursor="SEVİYE SEÇ">
-              <span>A1 → C2 TAMBURU</span>
+            <button class="mc-btn mc-btn-lg" id="hero-jump-drum" data-cursor="SEVİYE SEÇ">
+              <span>A1 → C2 KÜRSÜSÜ</span>
             </button>
-            <button class="btn-ghost" id="hero-open-globe" data-cursor="3D EVREN">
-              <span>✦ 3D KELİME EVRENİ</span>
+            <button class="mc-btn mc-btn-lg" id="hero-open-globe" data-cursor="3D ATLAS">
+              <span>3D BLOK ATLASI</span>
             </button>
           </div>
         </div>
 
         <div class="hero-right-headline">
           <h1 class="hero-title">
-            <span class="reveal-line"><span>Üç Dil.</span></span>
-            <span class="reveal-line"><span>Dört Arena.</span></span>
+            <span class="reveal-line"><span>Üç Biyom.</span></span>
+            <span class="reveal-line"><span>On Zanaat.</span></span>
             <span class="reveal-line accent-line"><span>A1’den C2’ye.</span></span>
           </h1>
           <div class="hero-stats-row">
-            <div class="hstat"><strong>720</strong><span>NEURAL SES DOSYASI</span></div>
+            <div class="hstat"><strong>687</strong><span>NEURAL SES KAYDI</span></div>
             <div class="hstat"><strong>18</strong><span>CEFR KATMANI</span></div>
-            <div class="hstat"><strong>10</strong><span>OYUN & SINAV</span></div>
+            <div class="hstat"><strong>10</strong><span>MC MİNİ OYUN</span></div>
           </div>
         </div>
       </div>
 
       <div class="scroll-cue">
-        <span>Scroll Down</span>
+        <span>AŞAĞI İN · BİYOMLARI KEŞFET</span>
         <div class="scroll-line"></div>
       </div>
     </section>
 
-    <!-- SECTION 2: FULL-BLEED STACKED CURTAIN LANGUAGE PANELS (Preymaker Reel Style) -->
+    <!-- SECTION 2: 3 STACKED MINECRAFT BIOME PORTALS -->
     <section class="curtain-stack" id="languages">
-      <!-- PANEL 1: GERMAN -->
-      <article class="curtain-panel" data-lang="de" data-cursor="ALMANCA AÇ">
+      <!-- BIOME 1: GERMAN / OVERWORLD -->
+      <article class="curtain-panel biome-de" data-lang="de" data-cursor="OVERWORLD AÇ">
         <canvas class="panel-canvas" data-theme="de"></canvas>
         <div class="panel-overlay"></div>
         <div class="panel-inner">
           <div class="panel-top-row">
-            <span class="micro-tag">01 // LANGUAGE REEL</span>
-            <span class="micro-tag">ARTİKEL · BİLEŞİK · KESKİNLİK</span>
+            <span class="mc-tag">BİYOM 01 // OVERWORLD · MEŞE & FENER</span>
+            <span class="mc-tag">DER · DIE · DAS RENK KODLU</span>
           </div>
           <div class="panel-center">
             <h2 class="panel-title">DEUTSCH</h2>
-            <p class="panel-sub">Almanca · Başlangıç A1’den Felsefi C2’ye</p>
+            <p class="panel-sub">Almanca · Tahta A1’den Netherite C2’ye</p>
             <div class="level-pills" data-lang-pills="de">
               <button class="lvl-pill" data-open-game="de:A1:book">A1</button>
               <button class="lvl-pill" data-open-game="de:A2:book">A2</button>
@@ -212,22 +212,22 @@
           <div class="panel-bottom-row">
             <div class="panel-mastery">
               <span>USTALIK</span>
-              <div class="mini-bar"><i id="bar-de" style="width:0%"></i></div>
+              <div class="mc-xp-strip mini-xp"><i id="bar-de" style="width:0%"></i></div>
               <span id="pct-de">0%</span>
             </div>
-            <span class="panel-tech">A1 · A2 · B1 · B2 · C1 · C2</span>
+            <span class="mc-tag">120 KELİME · KATJA NEURAL</span>
           </div>
         </div>
       </article>
 
-      <!-- PANEL 2: ENGLISH -->
-      <article class="curtain-panel" data-lang="en" data-cursor="İNGİLİZCE AÇ">
+      <!-- BIOME 2: ENGLISH / OCEAN MONUMENT -->
+      <article class="curtain-panel biome-en" data-lang="en" data-cursor="OCEAN AÇ">
         <canvas class="panel-canvas" data-theme="en"></canvas>
         <div class="panel-overlay"></div>
         <div class="panel-inner">
           <div class="panel-top-row">
-            <span class="micro-tag">02 // LANGUAGE REEL</span>
-            <span class="micro-tag">AKICILIK · NÜANS · AKADEMİK</span>
+            <span class="mc-tag">BİYOM 02 // OCEAN MONUMENT · PRİZMARİN</span>
+            <span class="mc-tag">AKICILIK · NÜANS · AKADEMİK</span>
           </div>
           <div class="panel-center">
             <h2 class="panel-title">ENGLISH</h2>
@@ -244,26 +244,26 @@
           <div class="panel-bottom-row">
             <div class="panel-mastery">
               <span>USTALIK</span>
-              <div class="mini-bar"><i id="bar-en" style="width:0%"></i></div>
+              <div class="mc-xp-strip mini-xp"><i id="bar-en" style="width:0%"></i></div>
               <span id="pct-en">0%</span>
             </div>
-            <span class="panel-tech">A1 · A2 · B1 · B2 · C1 · C2</span>
+            <span class="mc-tag">120 KELİME · ARIA NEURAL</span>
           </div>
         </div>
       </article>
 
-      <!-- PANEL 3: RUSSIAN -->
-      <article class="curtain-panel" data-lang="ru" data-cursor="RUSÇA AÇ">
+      <!-- BIOME 3: RUSSIAN / NETHER FORTRESS -->
+      <article class="curtain-panel biome-ru" data-lang="ru" data-cursor="NETHER AÇ">
         <canvas class="panel-canvas" data-theme="ru"></canvas>
         <div class="panel-overlay"></div>
         <div class="panel-inner">
           <div class="panel-top-row">
-            <span class="micro-tag">03 // LANGUAGE REEL</span>
-            <span class="micro-tag">KİRİL · OKUNUŞ · VURGU</span>
+            <span class="mc-tag">BİYOM 03 // NETHER FORTRESS · KIZIL ORMAN</span>
+            <span class="mc-tag">KİRİL · OKUNUŞ · SANAL KLAVYE</span>
           </div>
           <div class="panel-center">
             <h2 class="panel-title">РУССКИЙ</h2>
-            <p class="panel-sub">Rusça · Latin Okunuş Destekli A1 → C2</p>
+            <p class="panel-sub">Rusça · 33 Harfli Kiril Rehberi & Latin Okunuşla A1 → C2</p>
             <div class="level-pills" data-lang-pills="ru">
               <button class="lvl-pill" data-open-game="ru:A1:book">A1</button>
               <button class="lvl-pill" data-open-game="ru:A2:book">A2</button>
@@ -276,237 +276,111 @@
           <div class="panel-bottom-row">
             <div class="panel-mastery">
               <span>USTALIK</span>
-              <div class="mini-bar"><i id="bar-ru" style="width:0%"></i></div>
+              <div class="mc-xp-strip mini-xp"><i id="bar-ru" style="width:0%"></i></div>
               <span id="pct-ru">0%</span>
             </div>
-            <span class="panel-tech">A1 · A2 · B1 · B2 · C1 · C2</span>
+            <span class="mc-tag">120 KELİME · SVETLANA NEURAL</span>
           </div>
         </div>
       </article>
     </section>
 
-    <!-- SECTION 3: 2x2 BENTO EDITORIAL MINIGAME GRID (Preymaker Split Grid Style) -->
+    <!-- SECTION 3: 10 MINECRAFT CRAFTING & COMBAT MODES -->
     <section class="bento-section" id="minigames">
       <div class="section-header-strip">
-        <span class="micro-tag">04 // INTERACTIVE ARENA MODES</span>
-        <h3>On Farklı Mekanik. Sıfır Sıkılma.</h3>
+        <span class="mc-tag">04 // 10 ZANAAT & SAVAŞ MODU</span>
+        <h3>Her Modun Kendi Minecraft Mekaniği Var.</h3>
       </div>
 
-      <div class="bento-grid bento-8">
-        <article class="bento-card" data-launch-mode="book" data-cursor="KİTABI AÇ">
-          <div class="bento-visual visual-book">
-            <div class="mini-3d-book">
-              <div class="mbook-cover"><span>DE</span></div>
-              <div class="mbook-page p1"></div>
-              <div class="mbook-page p2"></div>
-            </div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 01 · 3D PAGE-CURL</span>
-            <h4>KİTAP KARTI</h4>
-            <p>Gerçek 3D sayfa çevirme animasyonu, kağıt hışırtısı sesi, sesli telaffuz ve örnek cümlelerle hafıza destesi.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="match" data-cursor="EŞLEŞTİR">
-          <div class="bento-visual visual-match">
-            <div class="mini-match-grid">
-              <span>der Mut</span><span class="lit">cesaret</span>
-              <span>свобода</span><span>özgürlük</span>
-            </div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 02 · KINETIC MATRIX</span>
-            <h4>EŞLEŞTİRME ARENASI</h4>
-            <p>Türkçe ve hedef dil kartlarını kombo çarpanıyla eşleştir. Seri yaptıkça ekran titreşir, XP katlanır.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="blitz" data-cursor="DÜELLO BAŞLAT">
-          <div class="bento-visual visual-blitz">
-            <div class="mini-blitz-ring"><span>05.0s</span></div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 03 · REFLEX SPRINT</span>
-            <h4>HIZLI DÜELLO</h4>
-            <p>Geri sayım barına karşı 1–4 klavye veya tıkla refleks testi. 5’li seride ACE kombo bonusu.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="cipher" data-cursor="ŞİFREYİ KIR">
-          <div class="bento-visual visual-cipher">
-            <div class="mini-tiles">
-              <i>Z</i><i>E</i><i>I</i><i>T</i><i>G</i><i>E</i><i>I</i><i>S</i><i>T</i>
-            </div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 04 · ANAGRAM ENGINE</span>
-            <h4>HARF KIRICI</h4>
-            <p>Karışık harf taşlarını dizerek kelimeyi kur. Rusça Kiril ve Almanca umlaut klavyesi gerekmez — ekrandan tıkla.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="sentence" data-cursor="CÜMLE KUR">
-          <div class="bento-visual visual-sentence">
-            <div class="mini-sentence-preview">
-              <span>Ich trinke kaltes</span>
-              <i class="mini-blank">Wasser</i>
-            </div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 05 · CONTEXT CLOZE</span>
-            <h4>CÜMLE MİMARI</h4>
-            <p>Kelimeyi tek başına değil gerçek cümle içinde yakala; boşluğu doldurunca tam cümleyi sesli dinle.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="rain" data-cursor="ATEŞ ET">
-          <div class="bento-visual visual-rain">
-            <div class="mini-rain-preview">
-              <span class="mr-word">Freiheit</span>
-              <span class="mr-beam"></span>
-              <span class="mr-line"></span>
-            </div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 06 · ARCADE SURVIVAL</span>
-            <h4>YAĞMUR ARENASI</h4>
-            <p>Gökyüzünden düşen kelimeleri savunma hattına değmeden lazerle vur. 3 can, hızlanan dalgalar.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="listen" data-cursor="DİNLE">
-          <div class="bento-visual visual-listen">
-            <div class="mini-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 07 · AUDIO-FIRST EAR</span>
-            <h4>DİNLE & YAKALA</h4>
-            <p>Yazı yok — sadece stüdyo kalitesinde ana dil telaffuzunu dinle ve doğru anlamı yakala.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="boss" data-cursor="SINAVA GİR">
-          <div class="bento-visual visual-boss">
-            <div class="mini-crown">👑<span>%80</span></div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 08 · CEFR BOSS EXAM</span>
-            <h4>BOSS SINAVI</h4>
-            <p>12 soruluk karma seviye sınavını %80 üzeriyle geç, A1–C2 CEFR mührünü kazan ve +150 XP kap.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="type" data-cursor="YAZAR MODU">
-          <div class="bento-visual visual-type">
-            <div class="mini-type-box"><span>Zeitgeist</span><i>|</i></div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 09 · ACTIVE TYPING</span>
-            <h4>YAZAR MODU</h4>
-            <p>Kelimeyi ezberden kendin yaz; sanal Kiril & Almanca umlaut klavyesi ve 1 harf yazım toleransı dahil.</p>
-          </div>
-        </article>
-
-        <article class="bento-card" data-launch-mode="memory" data-cursor="KART ÇEVİR">
-          <div class="bento-visual visual-mem">
-            <div class="mini-mem-pair"><span>◆</span><span class="lit">Mut</span></div>
-          </div>
-          <div class="bento-info">
-            <span class="micro-tag">MOD 10 · 3D CARD MEMORY</span>
-            <h4>3D HAFIZA ZİNCİRİ</h4>
-            <p>Kapalı 3D obsidyen kartları çevirerek Türkçe ↔ hedef dil çiftlerini en az hamlede bul, ★★★ kazan.</p>
-          </div>
-        </article>
+      <div class="bento-grid" id="modes-bento-grid">
+        <!-- Populated with crisp 16x16 pixel sprites in app.js -->
       </div>
     </section>
 
-    <!-- SECTION 4: 3D VERTICAL BARREL-ROLL DRUM SELECTOR (Preymaker 00:10 Signature!) -->
+    <!-- SECTION 4: 3D ENCHANTING TIER DRUM (A1 TAHTA -> C2 NETHERITE) -->
     <section class="drum-section" id="drum-section">
       <div class="drum-layout">
         <div class="drum-left-info">
-          <span class="micro-tag">05 // 3D CEFR TAMBURU</span>
-          <h3 id="drum-active-heading">A1 · BAŞLANGIÇ</h3>
-          <p id="drum-active-desc">Günlük hayatta en çok kullanılan temel taşlar. İlk kelimeler ve hızlı refleks oturumu.</p>
+          <span class="mc-tag">05 // 3D BÜYÜ KÜRSÜSÜ (CEFR)</span>
+          <h3 id="drum-active-heading">A1 · TAHTA KATMANI</h3>
+          <p id="drum-active-desc">Günlük hayatta en sık karşılaşılan çekirdek kelimeler ve temel refleksler.</p>
           <div class="drum-lang-switcher">
-            <button class="dlang-btn active" data-drum-lang="de">DEUTSCH</button>
-            <button class="dlang-btn" data-drum-lang="en">ENGLISH</button>
-            <button class="dlang-btn" data-drum-lang="ru">РУССКИЙ</button>
+            <button class="mc-btn active" data-drum-lang="de">DEUTSCH</button>
+            <button class="mc-btn" data-drum-lang="en">ENGLISH</button>
+            <button class="mc-btn" data-drum-lang="ru">РУССКИЙ</button>
           </div>
           <div class="drum-controls-hint">
-            <span>↑ ↓ veya tekerlek ile çevir · Tıkla ve arenaya gir</span>
+            <span>Tekerlekle çevir · Seçili katmana tıklayıp Büyülü Kitabı aç</span>
           </div>
         </div>
 
-        <div class="drum-viewport" id="drum-viewport" data-cursor="SEÇ & OYNA">
-          <div class="drum-stage" id="drum-stage">
-            <!-- Populated dynamically with 3D cylindrical items -->
-          </div>
+        <div class="drum-viewport" id="drum-viewport" data-cursor="KATMAN SEÇ">
+          <div class="drum-stage" id="drum-stage"></div>
           <div class="drum-fade-top"></div>
           <div class="drum-fade-bottom"></div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 5: 4-COLUMN TELEMETRY & RANK STRIP (Preymaker 00:11 Editorial Strip) -->
+    <!-- SECTION 5: PLAYER TELEMETRY, DAILY QUESTS & 7-DAY HEATMAP -->
     <section class="telemetry-section" id="telemetry">
       <div class="section-header-strip">
-        <span class="micro-tag">06 // CANLI İLERLEME & RANK</span>
-        <h3>Kişisel Dil Telemetrisi</h3>
+        <span class="mc-tag">06 // OYUNCU PROFİLİ & GÖREVLER</span>
+        <h3>F3 İlerleme & Günlük Görev Panosu</h3>
       </div>
+
       <div class="telemetry-grid">
         <div class="tele-card">
-          <span class="tele-kicker">MEVCUT RANK</span>
-          <div class="tele-big" id="tele-rank">DEMİR I</div>
-          <p class="tele-sub" id="tele-next-rank">Sonraki rank: Bronz (150 XP)</p>
+          <span class="tele-kicker">MEVCUT MADEN RÜTBESİ</span>
+          <div class="tele-big" id="tele-rank">TAHTA</div>
+          <p class="tele-sub" id="tele-next-rank">Sonraki katman: TAŞ (150 XP)</p>
         </div>
         <div class="tele-card">
           <span class="tele-kicker">ÖĞRENİLEN / SM-2 DUE</span>
           <div class="tele-big" id="tele-learned">0 / 360</div>
-          <p class="tele-sub" id="tele-due-info">Tekrar zamanı gelen: 0 kelime</p>
+          <p class="tele-sub" id="tele-due-info">SM-2 tekrar zamanı gelen: 0 kelime</p>
         </div>
         <div class="tele-card">
           <span class="tele-kicker">GÜNLÜK SERİ & KOMBO</span>
           <div class="tele-big" id="tele-best-streak">1 GÜN · 0x</div>
-          <p class="tele-sub" id="tele-seals">Kazanılan CEFR Mührü: 0 / 18</p>
+          <p class="tele-sub" id="tele-seals">Ejderha CEFR Mührü: 0 / 18</p>
         </div>
         <div class="tele-card">
-          <span class="tele-kicker">TOPLAM XP</span>
+          <span class="tele-kicker">TOPLAM ZÜMRÜT XP</span>
           <div class="tele-big" id="tele-xp">0</div>
-          <p class="tele-sub" id="tele-today-xp">Bugün kazanılan: 0 XP</p>
+          <p class="tele-sub" id="tele-today-xp">Bugün kazanılan: +0 XP</p>
         </div>
       </div>
 
-      <!-- Daily Quests + 7-Day Activity Heatmap -->
       <div class="quests-strip">
         <div class="quests-head">
-          <span class="micro-tag">GÜNLÜK GÖREVLER & 7 GÜNLÜK AKTİVİTE HARİTASI</span>
-          <button class="arena-btn-outline small" id="open-vault-inline">KELİME KASAMI AÇ (360) →</button>
+          <span class="mc-tag">GÜNLÜK KÖYLÜ GÖREVLERİ & 7 GÜNLÜK AKTİVİTE HARİTASI</span>
+          <button class="mc-btn mc-btn-sm" id="open-vault-inline">ENVANTERİ AÇ (360 KELİME) →</button>
         </div>
         <div class="quests-grid" id="quests-grid"></div>
         <div class="heatmap-row" id="heatmap-strip"></div>
       </div>
     </section>
 
-    <!-- SECTION 6: GIANT EDITORIAL FOOTER + NEXT STAGE PORTAL (Preymaker 00:12-00:14) -->
+    <!-- SECTION 6: MINECRAFT FOOTER PORTAL -->
     <footer class="site-footer">
       <div class="footer-top">
         <h2 class="footer-statement">
           Kelime Ezberleme.<br />
-          <span>Reflekse Dönüştür.</span>
+          <span>Blok Blok İnşa Et.</span>
         </h2>
       </div>
       <div class="footer-meta-bar">
         <span>2026 © LEXIMAKER · LURALL</span>
-        <span>DE · EN · RU // ZERO-DEPENDENCY WEBGL & AUDIO</span>
-        <span>GITHUB PAGES READY</span>
+        <span>DE · EN · RU // 687 NEURAL SES · SM-2 · OFFLINE PWA</span>
+        <span>MINECRAFT EDITION</span>
       </div>
-      <div class="footer-portal" id="footer-random-portal" data-cursor="RASTGELE ARENA">
+      <div class="footer-portal" id="footer-random-portal" data-cursor="RASTGELE BİYOM">
         <canvas id="footer-canvas" class="bg-canvas"></canvas>
         <div class="footer-portal-inner">
           <div>
-            <span class="micro-tag">NEXT STAGE</span>
-            <strong>RASTGELE DÜELLO</strong>
+            <span class="mc-tag">SONRAKİ PORTAL</span>
+            <strong>RASTGELE MİNİ OYUN</strong>
           </div>
           <div class="portal-arrow">↗</div>
         </div>
@@ -514,75 +388,74 @@
     </footer>
   </main>
 
-  <!-- FULL-SCREEN INTERACTIVE GAME STUDIO MODAL -->
+  <!-- FULL-SCREEN MINECRAFT ARENA MODAL -->
   <section class="arena-modal" id="arena-modal" aria-hidden="true">
     <canvas id="arena-bg-canvas" class="arena-bg-canvas" aria-hidden="true"></canvas>
+
     <div class="arena-topbar">
       <div class="arena-left">
-        <button class="arena-back" id="arena-close" data-cursor="ÇIKIŞ">← ARENADAN ÇIK</button>
+        <button class="mc-btn mc-btn-sm" id="arena-close" data-cursor="LOBİ">← LOBİYE DÖN</button>
         <div class="arena-crumbs">
-          <select id="arena-lang-select" class="arena-select" aria-label="Dil seç">
-            <option value="de">DEUTSCH (Almanca)</option>
-            <option value="en">ENGLISH (İngilizce)</option>
-            <option value="ru">РУССКИЙ (Rusça)</option>
+          <select id="arena-lang-select" class="mc-select" aria-label="Dil seç">
+            <option value="de">DEUTSCH (Overworld)</option>
+            <option value="en">ENGLISH (Ocean)</option>
+            <option value="ru">РУССКИЙ (Nether)</option>
           </select>
-          <select id="arena-level-select" class="arena-select" aria-label="Seviye seç">
-            <option value="A1">A1 · Başlangıç</option>
-            <option value="A2">A2 · Temel</option>
-            <option value="B1">B1 · Orta</option>
-            <option value="B2">B2 · İleri Orta</option>
-            <option value="C1">C1 · İleri</option>
-            <option value="C2">C2 · Ustalık</option>
+          <select id="arena-level-select" class="mc-select" aria-label="Seviye seç">
+            <option value="A1">A1 · Tahta</option>
+            <option value="A2">A2 · Taş</option>
+            <option value="B1">B1 · Demir</option>
+            <option value="B2">B2 · Altın</option>
+            <option value="C1">C1 · Elmas</option>
+            <option value="C2">C2 · Netherite</option>
           </select>
         </div>
       </div>
 
       <div class="arena-mode-tabs" id="arena-mode-tabs">
         <button class="mode-tab active" data-mode="book">01 KİTAP</button>
-        <button class="mode-tab" data-mode="match">02 EŞLEŞTİR</button>
+        <button class="mode-tab" data-mode="match">02 MASA</button>
         <button class="mode-tab" data-mode="blitz">03 DÜELLO</button>
-        <button class="mode-tab" data-mode="cipher">04 HARF</button>
-        <button class="mode-tab" data-mode="sentence">05 CÜMLE</button>
-        <button class="mode-tab" data-mode="rain">06 YAĞMUR</button>
-        <button class="mode-tab" data-mode="listen">07 DİNLE</button>
-        <button class="mode-tab" data-mode="boss">08 BOSS</button>
+        <button class="mode-tab" data-mode="cipher">04 ÖRS</button>
+        <button class="mode-tab" data-mode="sentence">05 TABELA</button>
+        <button class="mode-tab" data-mode="rain">06 KULE</button>
+        <button class="mode-tab" data-mode="listen">07 PLAK</button>
+        <button class="mode-tab" data-mode="boss">08 EJDERHA</button>
         <button class="mode-tab" data-mode="type">09 YAZAR</button>
-        <button class="mode-tab" data-mode="memory">10 HAFIZA</button>
+        <button class="mode-tab" data-mode="memory">10 SANDIK</button>
       </div>
 
       <div class="arena-hud">
         <button class="hud-chip hud-toggle" id="arena-grammar-btn" title="Alfabe & Gramer Rehberi"><strong>REHBER</strong></button>
         <button class="hud-chip hud-toggle" id="arena-due-toggle" title="SM-2 tekrar zamanı gelen kelimeler"><span>SM-2</span><strong id="arena-due-count">0</strong></button>
-        <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Yanlış yaptığın kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
+        <button class="hud-chip hud-toggle" id="arena-weak-toggle" title="Zayıf kelimelerle çalış"><span>ZAYIF</span><strong id="arena-weak-count">0</strong></button>
         <button class="hud-chip hud-toggle" id="arena-dir-toggle" title="Soru yönünü çevir"><strong id="arena-dir-label">DİL→TR</strong></button>
-        <button class="hud-chip hud-toggle" id="arena-rate-toggle" title="Telaffuz hızını değiştir"><strong id="arena-rate-label">1.0x</strong></button>
+        <button class="hud-chip hud-toggle" id="arena-rate-toggle" title="Telaffuz hızı"><strong id="arena-rate-label">1.0x</strong></button>
         <div class="hud-chip"><span>SERİ</span><strong id="arena-streak">0x</strong></div>
         <div class="hud-chip"><span>XP</span><strong id="arena-session-xp">+0</strong></div>
       </div>
     </div>
 
-    <div class="arena-stage" id="arena-stage">
-      <!-- Dynamic Minigame Viewport -->
-    </div>
+    <div class="arena-stage" id="arena-stage"></div>
 
     <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
     <div id="callout-toast" class="callout-toast" aria-live="polite"></div>
   </section>
 
-  <!-- PERSONAL WORD VAULT & BACKUP MODAL -->
+  <!-- PERSONAL INVENTORY / WORD VAULT MODAL -->
   <div class="search-modal" id="vault-modal" aria-hidden="true">
-    <div class="search-box vault-box">
+    <div class="mc-panel modal-box vault-box">
       <div class="search-top">
-        <span class="micro-tag">KELİME KASAM // SM-2 DURUMU & YEDEKLEME</span>
+        <span class="mc-tag">ENVANTER // 360 KELİME · SM-2 & JSON YEDEKLEME</span>
         <div class="vault-io">
-          <button class="close-btn" id="vault-export">↓ JSON YEDEKLE</button>
-          <button class="close-btn" id="vault-import-btn">↑ YEDEK YÜKLE</button>
+          <button class="mc-btn mc-btn-sm" id="vault-export">↓ YEDEKLE</button>
+          <button class="mc-btn mc-btn-sm" id="vault-import-btn">↑ YÜKLE</button>
           <input type="file" id="vault-import-file" accept=".json" hidden />
-          <button class="close-btn" id="vault-close">ESC ✕</button>
+          <button class="mc-btn mc-btn-sm" id="vault-close">ESC ✕</button>
         </div>
       </div>
       <div class="search-filters" id="vault-lang-filters">
-        <button class="filter-chip active" data-vlang="all">TÜM DİLLER</button>
+        <button class="filter-chip active" data-vlang="all">TÜM BİYOMLAR</button>
         <button class="filter-chip" data-vlang="de">DEUTSCH</button>
         <button class="filter-chip" data-vlang="en">ENGLISH</button>
         <button class="filter-chip" data-vlang="ru">РУССКИЙ</button>
@@ -600,29 +473,27 @@
 
   <!-- GRAMMAR & CYRILLIC ALPHABET GUIDE MODAL -->
   <div class="search-modal" id="grammar-modal" aria-hidden="true">
-    <div class="search-box vault-box">
+    <div class="mc-panel modal-box vault-box">
       <div class="search-top">
-        <span class="micro-tag" id="grammar-title">DİL REHBERİ</span>
-        <button class="close-btn" id="grammar-close">ESC ✕</button>
+        <span class="mc-tag" id="grammar-title">DİL REHBERİ</span>
+        <button class="mc-btn mc-btn-sm" id="grammar-close">ESC ✕</button>
       </div>
       <p class="grammar-sub" id="grammar-sub"></p>
       <div id="grammar-body" class="grammar-body"></div>
     </div>
   </div>
 
-  <!-- INTERACTIVE 3D WORD UNIVERSE MODAL (Drag to Orbit 360 Words) -->
+  <!-- 3D VOXEL BLOCK ATLAS MODAL -->
   <div class="search-modal" id="globe-modal" aria-hidden="true">
-    <div class="globe-shell">
+    <div class="mc-panel globe-shell">
       <div class="globe-topbar">
-        <div>
-          <span class="micro-tag">✦ 3D KELİME EVRENİ · SÜRÜKLE & DÖNDÜR · YILDIZA TIKLA DİNLE</span>
-        </div>
+        <span class="mc-tag">3D BLOK ATLASI · SÜRÜKLE & DÖNDÜR · BLOĞA TIKLA DİNLE</span>
         <div class="globe-controls">
           <button class="filter-chip active" data-glang="all">TÜMÜ (360)</button>
           <button class="filter-chip" data-glang="de">DEUTSCH</button>
           <button class="filter-chip" data-glang="en">ENGLISH</button>
           <button class="filter-chip" data-glang="ru">РУССКИЙ</button>
-          <button class="close-btn" id="globe-close">ESC ✕</button>
+          <button class="mc-btn mc-btn-sm" id="globe-close">ESC ✕</button>
         </div>
       </div>
       <div class="globe-canvas-wrap">

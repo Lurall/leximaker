@@ -1,11 +1,12 @@
-// LEXIMAKER — Main Kinetic Application Orchestrator
+// LEXIMAKER — Minecraft Edition Orchestrator
 import { DE_DATA } from '../data/de.js';
 import { EN_DATA } from '../data/en.js';
 import { RU_DATA } from '../data/ru.js';
 import { sfx } from './audio.js';
-import { initFeatherCanvas, initPanelCanvases, FXBurst, setBackgroundPaused } from './shaders.js';
+import { initVoxelChamber, initPanelCanvases, FXBurst, setBackgroundPaused } from './shaders.js';
 import { ArenaReactiveField, WordGlobe3D } from './arena-fx.js';
 import { GameController } from './games.js';
+import { sprite, loadMinecraftAvatar } from './mc-sprites.js';
 import {
   normalizeState,
   reviewSM2,
@@ -23,35 +24,50 @@ const LANGS = { de: DE_DATA, en: EN_DATA, ru: RU_DATA };
 const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
 const LEVEL_META = {
-  A1: { title: 'A1 · BAŞLANGIÇ', desc: 'Günlük hayatta en sık karşılaşılan çekirdek kelimeler ve temel refleksler.' },
-  A2: { title: 'A2 · TEMEL', desc: 'Seyahat, rutinler ve akıcı günlük sohbetin temel yapı taşları.' },
-  B1: { title: 'B1 · ORTA', desc: 'Fikir ifade etme, iş hayatı, bağlaçlar ve duygusal derinlik.' },
-  B2: { title: 'B2 · İLERİ ORTA', desc: 'Soyut kavramlar, tartışma dili ve profesyonel ifade gücü.' },
-  C1: { title: 'C1 · İLERİ', desc: 'Akademik, nüanslı ve ana dil seviyesine yaklaşan seçkin kelimeler.' },
-  C2: { title: 'C2 · USTALIK', desc: 'Edebi, felsefi ve yüksek kültür düzeyinde nadir şaheser kelimeler.' },
+  A1: { title: 'A1 · TAHTA KATMANI', desc: 'İlk kazma ve temel çekirdek kelimeler. Günlük hayatta en sık kullanılan yapı taşları.' },
+  A2: { title: 'A2 · TAŞ KATMANI', desc: 'Seyahat, günlük rutinler ve akıcı sohbete geçişin sağlam taş bloğu.' },
+  B1: { title: 'B1 · DEMİR KATMANI', desc: 'Fikir ifade etme, iş hayatı, bağlaçlar ve duygusal derinlik.' },
+  B2: { title: 'B2 · ALTIN KATMANI', desc: 'Soyut kavramlar, tartışma dili ve profesyonel ifade gücü.' },
+  C1: { title: 'C1 · ELMAS KATMANI', desc: 'Akademik, nüanslı ve ana dil seviyesine yaklaşan nadir elmas kelimeler.' },
+  C2: { title: 'C2 · NETHERITE KATMANI', desc: 'Edebi, felsefi ve en yüksek kültür düzeyinde sarsılmaz ustalık.' },
 };
 
-// VALORANT-inspired Competitive Rank Ladder
+// Minecraft Ore & Boss Progression Ladder
 const RANKS = [
-  { name: 'DEMİR I', xp: 0, color: '#71717A' },
-  { name: 'BRONZ', xp: 150, color: '#B45309' },
-  { name: 'GÜMÜŞ', xp: 350, color: '#CBD5E1' },
-  { name: 'ALTIN', xp: 650, color: '#F59E0B' },
-  { name: 'PLATİN', xp: 1100, color: '#38BDF8' },
-  { name: 'ELMAS', xp: 1700, color: '#C084FC' },
-  { name: 'YÜCELİK', xp: 2500, color: '#10B981' },
-  { name: 'ÖLÜMSÜZ', xp: 3600, color: '#F43F5E' },
-  { name: 'RADYANT', xp: 5000, color: '#FEF08A' },
+  { name: 'TAHTA', xp: 0, color: '#b8834b' },
+  { name: 'TAŞ', xp: 150, color: '#9ca3af' },
+  { name: 'DEMİR', xp: 350, color: '#e2e8f0' },
+  { name: 'ALTIN', xp: 650, color: '#facc15' },
+  { name: 'KIZILTAŞ', xp: 1100, color: '#f43f5e' },
+  { name: 'ELMAS', xp: 1700, color: '#4aedd9' },
+  { name: 'ZÜMRÜT', xp: 2500, color: '#34d399' },
+  { name: 'NETHERITE', xp: 3600, color: '#c084fc' },
+  { name: 'EJDERHA', xp: 5000, color: '#fef08a' },
+];
+
+const MODE_CARDS = [
+  { mode: 'book', icon: 'book', tag: 'MOD 01 · KÜRSÜ & SM-2', title: 'BÜYÜLÜ KİTAP', desc: 'Gerçek 3D sayfa çevirme fiziği, sürükle-kıvır, 5 yapraklı karıştırma ve SM-2 aralıklı tekrar.' },
+  { mode: 'match', icon: 'crafting', tag: 'MOD 02 · ENVANTER', title: 'ÇALIŞMA MASASI', desc: 'Türkçe ve hedef dil bloklarını süreli envanter matrisinde eşleştir, büyü bağıyla birleştir.' },
+  { mode: 'blitz', icon: 'sword', tag: 'MOD 03 · BOSSBAR PVP', title: 'ARENA DÜELLOSU', desc: '7.5 sn geri sayım barına karşı 1–4 hotbar slotlarıyla refleks testi. Çift yönlü DİL↔TR.' },
+  { mode: 'cipher', icon: 'anvil', tag: 'MOD 04 · ÖRS TEZGAHI', title: 'ÖRS ŞİFRESİ', desc: 'Taş harf bloklarını dizip kelimeyi örste döv; Kiril ve Almanca umlaut klavyesi gerekmez.' },
+  { mode: 'sentence', icon: 'sign', tag: 'MOD 05 · MEŞE TABELA', title: 'TABELA MİMARI', desc: 'Asılı meşe tabeladaki boşluğu gerçek cümle bağlamında doldur, tam cümleyi sesli dinle.' },
+  { mode: 'rain', icon: 'bow', tag: 'MOD 06 · GECE SAVUNMASI', title: 'OKÇU KULESİ', desc: 'Gece göğünden düşen kelime bloklarını surlara inmeden ok ve yayla vur. 3 piksel kalp.' },
+  { mode: 'listen', icon: 'jukebox', tag: 'MOD 07 · KULAK EĞİTİMİ', title: 'MÜZİK KUTUSU', desc: 'Yazı yok — müzik kutusundan çıkan notalar eşliğinde Neural ana dil telaffuzunu yakala.' },
+  { mode: 'boss', icon: 'dragon', tag: 'MOD 08 · CEFR SINAVI', title: 'EJDERHA SINAVI', desc: '12 soruluk karma sınavda Ender Ejderhası’nın canını %80+ isabetle erit, CEFR mührünü kap.' },
+  { mode: 'type', icon: 'quill', tag: 'MOD 09 · AKTİF HATIRLAMA', title: 'TÜY & MÜREKKEP', desc: 'Kelimeyi ezberden konsola yaz; 1 harf yazım toleransı ve sanal Kiril/Umlaut tuşları dahil.' },
+  { mode: 'memory', icon: 'chest', tag: 'MOD 10 · 3D KART OYUNU', title: 'SANDIK HAFIZASI', desc: '12 kapalı 3D sandığı açarak Türkçe ↔ hedef dil çiftlerini en az hamlede bul, ★★★ al.' },
 ];
 
 const STORAGE_KEY = 'leximaker_state_v1';
+const NICK_KEY = 'leximaker_mc_nick';
 
 const state = loadState();
+let mcNick = localStorage.getItem(NICK_KEY) || 'Lurall';
 let currentLang = 'de';
 let currentLevel = 'A1';
 let currentMode = 'book';
 let currentDirection = 'target-to-tr';
-let deckFilter = 'level'; // 'level' | 'weak' | 'due'
+let deckFilter = 'level';
 let sessionStreak = 0;
 let sessionXp = 0;
 
@@ -81,33 +97,26 @@ function getRankInfo(xp) {
   return { current, next };
 }
 
-// =========================================================================
-// PRELOADER
-// =========================================================================
 function runPreloader() {
   const pre = document.getElementById('preloader');
   const bar = document.getElementById('preloader-bar');
   const pct = document.getElementById('preloader-pct');
   let val = 0;
   const step = () => {
-    val = Math.min(100, val + Math.floor(14 + Math.random() * 18));
+    val = Math.min(100, val + Math.floor(18 + Math.random() * 20));
     if (bar) bar.style.width = `${val}%`;
     if (pct) pct.textContent = `${String(val).padStart(2, '0')}%`;
-    if (val < 100) {
-      setTimeout(step, 55);
-    } else {
+    if (val < 100) setTimeout(step, 45);
+    else {
       setTimeout(() => {
         pre?.classList.add('is-done');
         document.body.classList.add('is-ready');
-      }, 220);
+      }, 180);
     }
   };
   step();
 }
 
-// =========================================================================
-// MAGNETIC CUSTOM CURSOR (Preymaker "View Work" floating pill)
-// =========================================================================
 function initMagneticCursor() {
   const cursor = document.getElementById('magnetic-cursor');
   const pillText = document.getElementById('cursor-pill-text');
@@ -122,14 +131,11 @@ function initMagneticCursor() {
   const tick = () => {
     const dx = mx - cx;
     const dy = my - cy;
-    cx += dx * 0.22;
-    cy += dy * 0.22;
+    cx += dx * 0.24;
+    cy += dy * 0.24;
     cursor.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
-    if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) {
-      raf = requestAnimationFrame(tick);
-    } else {
-      raf = 0;
-    }
+    if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) raf = requestAnimationFrame(tick);
+    else raf = 0;
   };
 
   window.addEventListener(
@@ -150,7 +156,6 @@ function initMagneticCursor() {
   );
 }
 
-// Live Lightweight FPS Counter in Header
 function initFPSMeter() {
   const el = document.getElementById('fps-meter');
   if (!el) return;
@@ -170,9 +175,6 @@ function initFPSMeter() {
   requestAnimationFrame(step);
 }
 
-// =========================================================================
-// PREYMAKER MASK WIPE TRANSITION
-// =========================================================================
 function playMaskTransition(label, onMidpoint) {
   const mask = document.getElementById('mask-transition');
   const labelEl = document.getElementById('mask-label');
@@ -184,20 +186,40 @@ function playMaskTransition(label, onMidpoint) {
   if (labelEl) labelEl.textContent = label;
   mask.classList.remove('is-leaving');
   mask.classList.add('is-entering');
-
   setTimeout(() => {
     onMidpoint?.();
     mask.classList.remove('is-entering');
     mask.classList.add('is-leaving');
-    setTimeout(() => {
-      mask.classList.remove('is-leaving');
-    }, 480);
-  }, 380);
+    setTimeout(() => mask.classList.remove('is-leaving'), 420);
+  }, 320);
 }
 
-// =========================================================================
-// 3D VERTICAL BARREL-ROLL DRUM SELECTOR (Preymaker 00:10 Signature)
-// =========================================================================
+function renderModeBentoGrid() {
+  const grid = document.getElementById('modes-bento-grid');
+  if (!grid) return;
+  grid.innerHTML = MODE_CARDS.map(
+    (m) => `
+    <article class="bento-card" data-launch-mode="${m.mode}" data-cursor="BAŞLAT">
+      <div class="bento-sprite-pedestal">
+        <div class="pedestal-frame">${sprite(m.icon, 'px-xl')}</div>
+      </div>
+      <div class="bento-info">
+        <span class="mc-tag">${m.tag}</span>
+        <h4>${m.title}</h4>
+        <p>${m.desc}</p>
+      </div>
+    </article>
+  `
+  ).join('');
+
+  grid.addEventListener('click', (e) => {
+    const card = e.target.closest('[data-launch-mode]');
+    if (!card) return;
+    openArena(currentLang, currentLevel, card.dataset.launchMode);
+  });
+}
+
+// 3D Vertical Enchanting Tier Drum
 let drumLang = 'de';
 let drumIndex = 0;
 
@@ -209,9 +231,28 @@ function initDrumSelector() {
 
   const items = LEVELS.map((lvl) => ({
     level: lvl,
-    label: `${lvl} · ${LEVEL_META[lvl].title.split('· ')[1]}`,
+    label: LEVEL_META[lvl].title,
     tag: `${lvl} CEFR`,
   }));
+
+  const updateDrumTransforms = () => {
+    const nodes = stage.querySelectorAll('.drum-item');
+    nodes.forEach((node, i) => {
+      const offset = i - drumIndex;
+      const abs = Math.abs(offset);
+      const angle = offset * -24;
+      const y = offset * 66;
+      const z = -abs * 52;
+      const opacity = Math.max(0.14, 1 - abs * 0.28);
+      const scale = Math.max(0.76, 1 - abs * 0.08);
+      node.style.transform = `translate3d(0, ${y}px, ${z}px) rotateX(${angle}deg) scale(${scale})`;
+      node.style.opacity = opacity.toFixed(2);
+      node.classList.toggle('is-active', offset === 0);
+    });
+    const activeLvl = LEVELS[drumIndex];
+    if (heading) heading.textContent = LEVEL_META[activeLvl].title;
+    if (desc) desc.textContent = LEVEL_META[activeLvl].desc;
+  };
 
   const renderDrum = () => {
     const langObj = LANGS[drumLang];
@@ -230,33 +271,12 @@ function initDrumSelector() {
     updateDrumTransforms();
   };
 
-  const updateDrumTransforms = () => {
-    const nodes = stage.querySelectorAll('.drum-item');
-    nodes.forEach((node, i) => {
-      const offset = i - drumIndex;
-      const abs = Math.abs(offset);
-      const angle = offset * -24;
-      const y = offset * 68;
-      const z = -abs * 52;
-      const opacity = Math.max(0.14, 1 - abs * 0.28);
-      const scale = Math.max(0.76, 1 - abs * 0.08);
-      node.style.transform = `translate3d(0, ${y}px, ${z}px) rotateX(${angle}deg) scale(${scale})`;
-      node.style.opacity = opacity.toFixed(2);
-      node.classList.toggle('is-active', offset === 0);
-    });
-
-    const activeLvl = LEVELS[drumIndex];
-    if (heading) heading.textContent = LEVEL_META[activeLvl].title;
-    if (desc) desc.textContent = LEVEL_META[activeLvl].desc;
-  };
-
   stage.addEventListener('click', (e) => {
     const btn = e.target.closest('.drum-item');
     if (!btn) return;
     const idx = Number(btn.dataset.didx);
-    if (idx === drumIndex) {
-      openArena(drumLang, LEVELS[drumIndex], 'book');
-    } else {
+    if (idx === drumIndex) openArena(drumLang, LEVELS[drumIndex], 'book');
+    else {
       drumIndex = idx;
       sfx.tick(520 + idx * 40);
       updateDrumTransforms();
@@ -292,17 +312,15 @@ function initDrumSelector() {
   return renderDrum;
 }
 
-// =========================================================================
-// TELEMETRY & HUD UPDATES
-// =========================================================================
 function updateTelemetryUI() {
   const { current, next } = getRankInfo(state.xp);
   const hudRank = document.getElementById('hud-rank-name');
-  const hudDot = document.getElementById('hud-rank-dot');
   const hudXp = document.getElementById('hud-xp');
 
-  if (hudRank) hudRank.textContent = current.name;
-  if (hudDot) hudDot.style.background = current.color;
+  if (hudRank) {
+    hudRank.textContent = current.name;
+    hudRank.style.color = current.color;
+  }
   if (hudXp) hudXp.textContent = `${state.xp} XP`;
 
   const teleRank = document.getElementById('tele-rank');
@@ -324,17 +342,16 @@ function updateTelemetryUI() {
   }
   if (teleNext) {
     teleNext.textContent = next
-      ? `Sonraki rank: ${next.name} (${next.xp - state.xp} XP kaldı)`
-      : 'Zirvedesin — Maksimum Rank!';
+      ? `Sonraki katman: ${next.name} (${next.xp - state.xp} XP kaldı)`
+      : 'Zirvedesin — Ejderha Seviyesi!';
   }
   if (teleLearned) teleLearned.textContent = `${state.learned.length} / ${allWords.length}`;
   if (teleDue) teleDue.textContent = `SM-2 tekrar zamanı gelen: ${dueTotal} kelime`;
   if (teleStreak) teleStreak.textContent = `${state.daily.streakDays || 1} GÜN · ${state.bestStreak}x`;
-  if (teleSeals) teleSeals.textContent = `Kazanılan CEFR Mührü: ${sealsCount} / 18`;
+  if (teleSeals) teleSeals.textContent = `Ejderha CEFR Mührü: ${sealsCount} / 18`;
   if (teleXp) teleXp.textContent = String(state.xp);
   if (teleTodayXp) teleTodayXp.textContent = `Bugün kazanılan: +${state.daily.todayXp || 0} XP`;
 
-  // Update Daily Quests UI
   const qGrid = document.getElementById('quests-grid');
   if (qGrid) {
     const { quests } = evaluateQuests(state);
@@ -348,15 +365,14 @@ function updateTelemetryUI() {
               <strong>${q.title}</strong>
               <span class="quest-reward">${done ? '✓ ALINDI' : `+${q.rewardXp} XP`}</span>
             </div>
-            <div class="quest-bar"><i style="width:${pct}%"></i></div>
-            <span class="micro-tag">${q.progress} / ${q.target}</span>
+            <div class="mc-xp-strip"><i style="width:${pct}%"></i></div>
+            <span class="mc-tag">${q.progress} / ${q.target}</span>
           </div>
         `;
       })
       .join('');
   }
 
-  // Update 7-Day Activity Heatmap
   const hStrip = document.getElementById('heatmap-strip');
   if (hStrip) {
     const days = getLast7DaysHeatmap(state);
@@ -372,19 +388,17 @@ function updateTelemetryUI() {
       .join('');
   }
 
-  // Mark earned Boss Seals on Curtain Panel pills
   Object.keys(LANGS).forEach((code) => {
     LEVELS.forEach((lv) => {
       const pill = document.querySelector(`[data-open-game="${code}:${lv}:book"]`);
       if (pill) {
         const sealed = Boolean(state.bossSeals?.[`${code}:${lv}`]);
         pill.classList.toggle('is-sealed', sealed);
-        pill.textContent = sealed ? `${lv} 👑` : lv;
+        pill.textContent = sealed ? `${lv} ★` : lv;
       }
     });
   });
 
-  // Per-language mastery bars
   Object.entries(LANGS).forEach(([code, data]) => {
     const allIds = LEVELS.flatMap((lv) => (data.levels[lv] || []).map((w) => w.id));
     const done = allIds.filter((id) => state.learned.includes(id)).length;
@@ -396,16 +410,14 @@ function updateTelemetryUI() {
   });
 }
 
-// =========================================================================
-// GAME ARENA MODAL CONTROLLER
-// =========================================================================
+// Game Arena Controller
 const fx = new FXBurst(document.getElementById('fx-canvas'));
 const arenaField = new ArenaReactiveField(document.getElementById('arena-bg-canvas'));
 const arenaModal = document.getElementById('arena-modal');
 const arenaStage = document.getElementById('arena-stage');
 let calloutTimer = 0;
 
-function showCallout(msg, duration = 1500) {
+function showCallout(msg, duration = 1600) {
   const el = document.getElementById('callout-toast');
   if (!el) return;
   el.textContent = msg;
@@ -450,22 +462,21 @@ const gameCtrl = new GameController(arenaStage, {
     document.getElementById('arena-streak').textContent = `${sessionStreak}x`;
     document.getElementById('arena-session-xp').textContent = `+${sessionXp}`;
 
-    const accent = LANGS[currentLang].accent;
-    fx.spawn(x, y, accent, sessionStreak >= 5 ? 42 : 24);
+    fx.spawn(x, y, '#34d399', sessionStreak >= 5 ? 36 : 20);
     arenaField.pulse(x, y, false);
     sfx.success(sessionStreak);
 
     const newRank = getRankInfo(state.xp).current.name;
     if (newRank !== prevRank) {
       sfx.fanfare();
-      showCallout(`RANK ATLADIN · ${newRank}!`, 2400);
+      showCallout(`SEVİYE ATLADIN · ${newRank}!`, 2400);
     } else if (newlyCompleted.length) {
       sfx.fanfare();
       showCallout(`GÖREV TAMAMLANDI: ${newlyCompleted[0].title} (+${newlyCompleted[0].rewardXp} XP)`, 2600);
     } else if (sessionStreak === 5) {
-      showCallout('ACE KOMBO · 5x SERİ!');
+      showCallout('BÜYÜLÜ KOMBO · 5x SERİ!');
     } else if (sessionStreak === 10) {
-      showCallout('DURDURULAMAZ · 10x SERİ!');
+      showCallout('EFSANEVİ · 10x SERİ!');
     }
   },
   onMiss: (wordId) => {
@@ -480,7 +491,7 @@ const gameCtrl = new GameController(arenaStage, {
     sfx.error();
     arenaField.pulse(window.innerWidth / 2, window.innerHeight / 2, true);
     arenaStage.classList.add('shake');
-    setTimeout(() => arenaStage.classList.remove('shake'), 320);
+    setTimeout(() => arenaStage.classList.remove('shake'), 300);
   },
   onBossPass: (langCode, level, pct) => {
     const key = `${langCode}:${level}`;
@@ -490,19 +501,16 @@ const gameCtrl = new GameController(arenaStage, {
     recordDailyXp(state, 150);
     saveState();
     updateTelemetryUI();
-    fx.spawn(window.innerWidth / 2, window.innerHeight / 2, '#FEF08A', 64);
+    fx.spawn(window.innerWidth / 2, window.innerHeight / 2, '#c084fc', 56);
   },
   onNextLevel: () => {
     deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
     document.getElementById('arena-due-toggle')?.classList.remove('is-active');
     const idx = LEVELS.indexOf(currentLevel);
-    const nextLvl = LEVELS[(idx + 1) % LEVELS.length];
-    currentLevel = nextLvl;
+    currentLevel = LEVELS[(idx + 1) % LEVELS.length];
     document.getElementById('arena-level-select').value = currentLevel;
-    playMaskTransition(`${LANGS[currentLang].native} // ${currentLevel}`, () => {
-      launchActiveGame();
-    });
+    playMaskTransition(`${LANGS[currentLang].native} // ${currentLevel}`, () => launchActiveGame());
   },
 });
 
@@ -511,15 +519,12 @@ function getAllWordsForLang(langCode) {
   if (!data) return [];
   return LEVELS.flatMap((lv) => data.levels[lv] || []);
 }
-
 function getWeakWordsForLang(langCode) {
   return getAllWordsForLang(langCode).filter((w) => state.weak.includes(w.id));
 }
-
 function getDueWordsForLang(langCode) {
   return getDueWords(state, getAllWordsForLang(langCode));
 }
-
 function updateDeckBadges() {
   const wEl = document.getElementById('arena-weak-count');
   const dEl = document.getElementById('arena-due-count');
@@ -531,7 +536,6 @@ function launchActiveGame() {
   updateDeckBadges();
   let custom = null;
   let label = currentLevel;
-  // Boss Exam always evaluates a real CEFR level (A1..C2)
   if (currentMode === 'boss') {
     deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
@@ -546,32 +550,16 @@ function launchActiveGame() {
   gameCtrl.launch(currentMode, LANGS[currentLang], label, custom);
 }
 
-// 3D Magnetic Spotlight Tilt on Bento & Telemetry Cards (0% idle cost)
-function initMagneticCards() {
-  if (window.matchMedia('(pointer: coarse)').matches) return;
-  document.querySelectorAll('.bento-card, .tele-card').forEach((card) => {
-    card.addEventListener('pointermove', (e) => {
-      const r = card.getBoundingClientRect();
-      const px = (e.clientX - r.left) / r.width;
-      const py = (e.clientY - r.top) / r.height;
-      card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-      card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-      const rx = (0.5 - py) * 6;
-      const ry = (px - 0.5) * 6;
-      card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    });
-    card.addEventListener('pointerleave', () => {
-      card.style.transform = '';
-    });
-  });
-}
-
 function setThemeAccent(langCode) {
-  const lang = LANGS[langCode];
-  if (!lang) return;
-  document.documentElement.style.setProperty('--accent-active', lang.accent);
-  document.documentElement.style.setProperty('--accent-glow', lang.accentGlow || 'rgba(245,158,11,0.24)');
-  arenaField.setAccentHex(lang.accent);
+  const accents = {
+    de: ['#f59e0b', 'rgba(245, 158, 11, 0.22)'],
+    en: ['#4aedd9', 'rgba(74, 237, 217, 0.2)'],
+    ru: ['#f43f5e', 'rgba(244, 63, 94, 0.22)'],
+  };
+  const [hex, glow] = accents[langCode] || ['#34d399', 'rgba(52, 211, 153, 0.22)'];
+  document.documentElement.style.setProperty('--accent-active', hex);
+  document.documentElement.style.setProperty('--accent-glow', glow);
+  arenaField.setAccentHex(hex);
 }
 
 function openArena(langCode, level, mode = 'book') {
@@ -589,6 +577,7 @@ function openArena(langCode, level, mode = 'book') {
   closeMenu();
   closeSearch();
   closeGlobe();
+  closeVault();
 
   playMaskTransition(`${LANGS[currentLang].native} · ${currentLevel}`, () => {
     setBackgroundPaused(true);
@@ -601,7 +590,7 @@ function openArena(langCode, level, mode = 'book') {
 }
 
 function closeArena() {
-  playMaskTransition('LEXIMAKER // LOBBY', () => {
+  playMaskTransition('OVERWORLD // LOBİ', () => {
     arenaField.stop();
     gameCtrl.destroy();
     arenaModal.classList.remove('is-open');
@@ -613,19 +602,15 @@ function closeArena() {
   });
 }
 
-// =========================================================================
-// OVERLAY MENU & GLOBAL DICTIONARY SEARCH
-// =========================================================================
+// Modals: Menu, Search, Vault, Grammar, 3D Atlas
 const overlayMenu = document.getElementById('overlay-menu');
 const menuTrigger = document.getElementById('menu-trigger');
-
 function toggleMenu() {
   const open = overlayMenu.classList.toggle('is-open');
   menuTrigger.classList.toggle('is-open', open);
   overlayMenu.setAttribute('aria-hidden', String(!open));
   sfx.click();
 }
-
 function closeMenu() {
   overlayMenu.classList.remove('is-open');
   menuTrigger.classList.remove('is-open');
@@ -639,13 +624,13 @@ let searchLangFilter = 'all';
 
 function openSearch() {
   closeMenu();
+  closeVault();
   searchModal.classList.add('is-open');
   searchModal.setAttribute('aria-hidden', 'false');
   sfx.click();
   setTimeout(() => searchInput?.focus(), 60);
   renderSearchResults();
 }
-
 function closeSearch() {
   searchModal.classList.remove('is-open');
   searchModal.setAttribute('aria-hidden', 'true');
@@ -654,7 +639,6 @@ function closeSearch() {
 function renderSearchResults() {
   const q = (searchInput.value || '').trim().toLowerCase();
   const matches = [];
-
   for (const [code, data] of Object.entries(LANGS)) {
     if (searchLangFilter !== 'all' && searchLangFilter !== code) continue;
     for (const lvl of LEVELS) {
@@ -668,12 +652,10 @@ function renderSearchResults() {
       if (matches.length >= 40) break;
     }
   }
-
   if (!matches.length) {
     searchResults.innerHTML = `<div class="search-empty">Eşleşen kelime bulunamadı.</div>`;
     return;
   }
-
   searchResults.innerHTML = matches
     .map(
       ({ code, lang, lvl, w }) => `
@@ -687,8 +669,8 @@ function renderSearchResults() {
           </div>
         </div>
         <div class="srow-actions">
-          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">🔊</button>
-          <span class="srow-go">OYNA →</span>
+          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">${sprite('noteblock')}</button>
+          <span class="srow-go">AÇ →</span>
         </div>
       </div>
     `
@@ -696,9 +678,6 @@ function renderSearchResults() {
     .join('');
 }
 
-// =========================================================================
-// PERSONAL WORD VAULT MODAL (360 words + SM-2 status + JSON Export/Import)
-// =========================================================================
 const vaultModal = document.getElementById('vault-modal');
 const vaultResults = document.getElementById('vault-results');
 let vaultLang = 'all';
@@ -712,12 +691,10 @@ function openVault() {
   sfx.click();
   renderVault();
 }
-
 function closeVault() {
   vaultModal?.classList.remove('is-open');
   vaultModal?.setAttribute('aria-hidden', 'true');
 }
-
 function renderVault() {
   if (!vaultResults) return;
   const rows = [];
@@ -750,7 +727,7 @@ function renderVault() {
           </div>
         </div>
         <div class="srow-actions">
-          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">🔊</button>
+          <button class="srow-speak" data-speak="${encodeURIComponent(w.word)}" data-slang="${lang.speechLang}" data-wid="${w.id}">${sprite('noteblock')}</button>
         </div>
       </div>
     `
@@ -759,7 +736,6 @@ function renderVault() {
 }
 
 const grammarModal = document.getElementById('grammar-modal');
-
 function openGrammar(langCode = currentLang) {
   const g = GRAMMAR_GUIDES[langCode] || GRAMMAR_GUIDES.de;
   const titleEl = document.getElementById('grammar-title');
@@ -779,9 +755,7 @@ function openGrammar(langCode = currentLang) {
         (sec) => `
       <div class="gram-sec">
         <h4>${sec.heading}</h4>
-        ${sec.rows
-          .map(([k, v]) => `<div class="gram-row"><strong>${k}</strong><span>${v}</span></div>`)
-          .join('')}
+        ${sec.rows.map(([k, v]) => `<div class="gram-row"><strong>${k}</strong><span>${v}</span></div>`).join('')}
       </div>
     `
       )
@@ -792,7 +766,6 @@ function openGrammar(langCode = currentLang) {
   grammarModal?.setAttribute('aria-hidden', 'false');
   sfx.click();
 }
-
 function closeGrammar() {
   grammarModal?.classList.remove('is-open');
   grammarModal?.setAttribute('aria-hidden', 'true');
@@ -810,26 +783,18 @@ const globeEngine = new WordGlobe3D(
     },
   }
 );
-
 function buildGlobeItems(filterLang = 'all') {
   const out = [];
   for (const [code, data] of Object.entries(LANGS)) {
     if (filterLang !== 'all' && filterLang !== code) continue;
     for (const lv of LEVELS) {
       for (const w of data.levels[lv] || []) {
-        out.push({
-          ...w,
-          langCode: code,
-          level: lv,
-          accent: data.accent,
-          speechLang: data.speechLang,
-        });
+        out.push({ ...w, langCode: code, level: lv, accent: data.accent, speechLang: data.speechLang });
       }
     }
   }
   return out;
 }
-
 function openGlobe(filterLang = 'all') {
   closeMenu();
   closeSearch();
@@ -841,7 +806,6 @@ function openGlobe(filterLang = 'all') {
   setTimeout(() => globeEngine.start(), 40);
   sfx.whoosh();
 }
-
 function closeGlobe() {
   globeEngine.stop();
   globeModal?.classList.remove('is-open');
@@ -862,34 +826,50 @@ function initScrollProgress() {
   );
 }
 
-// =========================================================================
-// BOOTSTRAP & EVENT WIRING
-// =========================================================================
+function promptChangeNick() {
+  const next = prompt('Minecraft kullanıcı adını yaz (skin kafan üst barda görünür):', mcNick);
+  if (next && next.trim()) {
+    mcNick = next.trim().slice(0, 16);
+    localStorage.setItem(NICK_KEY, mcNick);
+    loadMinecraftAvatar(document.getElementById('mc-avatar-img'), mcNick);
+    showCallout(`OYUNCU GÜNCELLENDİ: ${mcNick}`);
+  }
+}
+
 function boot() {
   runPreloader();
   initMagneticCursor();
-  initMagneticCards();
   initScrollProgress();
   initFPSMeter();
+  renderModeBentoGrid();
+  loadMinecraftAvatar(document.getElementById('mc-avatar-img'), mcNick);
   sfx.onVoiceWarning = (msg) => showCallout(msg, 3800);
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
-  initFeatherCanvas(document.getElementById('hero-canvas'), { blades: 14, accentRGB: '245, 158, 11' });
-  initFeatherCanvas(document.getElementById('footer-canvas'), { blades: 10, accentRGB: '56, 189, 248' });
+
+  initVoxelChamber(document.getElementById('hero-canvas'), { count: 16, accentRGB: '52, 211, 153' });
+  initVoxelChamber(document.getElementById('footer-canvas'), { count: 10, accentRGB: '74, 237, 217' });
   initPanelCanvases();
   refreshDrumFn = initDrumSelector();
   updateTelemetryUI();
 
-  // Header controls
   menuTrigger.addEventListener('click', toggleMenu);
   document.getElementById('search-trigger').addEventListener('click', openSearch);
   document.getElementById('search-close').addEventListener('click', closeSearch);
   document.getElementById('vault-trigger')?.addEventListener('click', openVault);
+  document.getElementById('open-vault-inline')?.addEventListener('click', openVault);
+  document.getElementById('vault-close')?.addEventListener('click', closeVault);
   document.getElementById('globe-trigger')?.addEventListener('click', () => openGlobe('all'));
   document.getElementById('hero-open-globe')?.addEventListener('click', () => openGlobe('all'));
   document.getElementById('globe-close')?.addEventListener('click', closeGlobe);
+  document.getElementById('player-pill')?.addEventListener('click', promptChangeNick);
+  document.getElementById('menu-change-nick')?.addEventListener('click', () => {
+    closeMenu();
+    promptChangeNick();
+  });
+
   document.querySelectorAll('[data-glang]').forEach((chip) => {
     chip.addEventListener('click', () => {
       document.querySelectorAll('[data-glang]').forEach((c) => c.classList.remove('active'));
@@ -898,26 +878,18 @@ function boot() {
       globeEngine.setWords(buildGlobeItems(chip.dataset.glang));
     });
   });
-  document.getElementById('open-vault-inline')?.addEventListener('click', openVault);
-  document.getElementById('vault-close')?.addEventListener('click', closeVault);
-  document.getElementById('rank-pill').addEventListener('click', () => {
-    sfx.click();
-    document.getElementById('telemetry').scrollIntoView({ behavior: 'smooth' });
-  });
 
   document.getElementById('sound-toggle').addEventListener('click', () => {
     const on = sfx.toggle();
-    document.getElementById('sound-label').textContent = on ? 'SFX ON' : 'SFX OFF';
+    document.getElementById('sound-label').textContent = on ? 'SES: AÇIK' : 'SES: KAPALI';
   });
 
-  // Hero actions
   document.getElementById('hero-quick-play').addEventListener('click', () => openArena('de', 'A1', 'book'));
   document.getElementById('hero-jump-drum').addEventListener('click', () => {
     sfx.click();
     document.getElementById('drum-section').scrollIntoView({ behavior: 'smooth' });
   });
 
-  // Language Curtain Panel clicks
   document.querySelectorAll('.curtain-panel').forEach((panel) => {
     panel.addEventListener('click', (e) => {
       const pill = e.target.closest('[data-open-game]');
@@ -930,47 +902,36 @@ function boot() {
     });
   });
 
-  // 2x2 Bento Minigame Cards
-  document.querySelectorAll('[data-launch-mode]').forEach((el) => {
-    el.addEventListener('click', () => {
-      openArena(currentLang, currentLevel, el.dataset.launchMode);
-    });
+  document.querySelectorAll('.overlay-menu [data-launch-mode]').forEach((el) => {
+    el.addEventListener('click', () => openArena(currentLang, currentLevel, el.dataset.launchMode));
   });
-
-  // Overlay Menu Links
   document.querySelectorAll('[data-jump-lang]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      openArena(btn.dataset.jumpLang, 'A1', 'book');
-    });
+    btn.addEventListener('click', () => openArena(btn.dataset.jumpLang, 'A1', 'book'));
   });
   document.getElementById('menu-open-drum').addEventListener('click', () => {
     closeMenu();
     document.getElementById('drum-section').scrollIntoView({ behavior: 'smooth' });
   });
   document.getElementById('menu-reset-progress').addEventListener('click', () => {
-    if (confirm('Tüm XP, rank ve öğrenilen kelime ilerlemeni sıfırlamak istiyor musun?')) {
+    if (confirm('Tüm XP, maden rütben ve öğrenilen kelime ilerlemeni sıfırlamak istiyor musun?')) {
       Object.assign(state, createDefaultState());
       saveState();
       updateTelemetryUI();
       refreshDrumFn?.();
       closeMenu();
-      showCallout('İLERLEME SIFIRLANDI');
+      showCallout('DÜNYA İLERLEMESİ SIFIRLANDI');
     }
   });
 
-  // Footer Random Portal
   document.getElementById('footer-random-portal').addEventListener('click', () => {
     const rLang = ['de', 'en', 'ru'][Math.floor(Math.random() * 3)];
     const rLvl = LEVELS[Math.floor(Math.random() * LEVELS.length)];
-    const rMode = ['book', 'match', 'blitz', 'cipher', 'sentence', 'rain', 'listen', 'boss', 'type', 'memory'][Math.floor(Math.random() * 10)];
+    const rMode = MODE_CARDS[Math.floor(Math.random() * MODE_CARDS.length)].mode;
     openArena(rLang, rLvl, rMode);
   });
 
-  // Grammar Guide Modal
   document.getElementById('arena-grammar-btn')?.addEventListener('click', () => openGrammar(currentLang));
   document.getElementById('grammar-close')?.addEventListener('click', closeGrammar);
-
-  // Arena Topbar Controls
   document.getElementById('arena-close').addEventListener('click', closeArena);
   document.getElementById('arena-lang-select').addEventListener('change', (e) => {
     currentLang = e.target.value;
@@ -997,7 +958,7 @@ function boot() {
   document.getElementById('arena-due-toggle').addEventListener('click', (e) => {
     const btn = e.currentTarget;
     if (deckFilter !== 'due' && getDueWordsForLang(currentLang).length === 0) {
-      showCallout('BU DİLDE TEKRAR ZAMANI GELEN KELİME YOK!', 2200);
+      showCallout('BU BİYOMDA TEKRAR ZAMANI GELEN KELİME YOK!', 2200);
       return;
     }
     deckFilter = deckFilter === 'due' ? 'level' : 'due';
@@ -1009,7 +970,7 @@ function boot() {
   document.getElementById('arena-weak-toggle').addEventListener('click', (e) => {
     const btn = e.currentTarget;
     if (deckFilter !== 'weak' && getWeakWordsForLang(currentLang).length === 0) {
-      showCallout('BU DİLDE HENÜZ ZAYIF KELİME YOK!', 2200);
+      showCallout('BU BİYOMDA HENÜZ ZAYIF KELİME YOK!', 2200);
       return;
     }
     deckFilter = deckFilter === 'weak' ? 'level' : 'weak';
@@ -1030,7 +991,6 @@ function boot() {
     document.getElementById('arena-rate-label').textContent = rate < 0.8 ? '0.75x' : '1.0x';
   });
 
-  // Search modal wiring
   searchInput.addEventListener('input', renderSearchResults);
   document.querySelectorAll('[data-sfilter]').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -1055,7 +1015,6 @@ function boot() {
     }
   });
 
-  // Word Vault filters & JSON Export/Import
   document.getElementById('vault-lang-filters')?.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-vlang]');
     if (!chip) return;
@@ -1092,9 +1051,9 @@ function boot() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `leximaker-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `leximaker-mc-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
-    showCallout('YEDEK İNDİRİLDİ!', 2000);
+    showCallout('DÜNYA YEDEĞİ İNDİRİLDİ!', 2000);
   });
   const importInput = document.getElementById('vault-import-file');
   document.getElementById('vault-import-btn')?.addEventListener('click', () => importInput?.click());
@@ -1110,7 +1069,7 @@ function boot() {
         updateTelemetryUI();
         refreshDrumFn?.();
         renderVault();
-        showCallout('YEDEK GERİ YÜKLENDİ!', 2200);
+        showCallout('DÜNYA YEDEĞİ GERİ YÜKLENDİ!', 2200);
       } catch (_) {
         showCallout('GEÇERSİZ YEDEK DOSYASI', 2200);
       }
@@ -1118,7 +1077,6 @@ function boot() {
     reader.readAsText(file);
   });
 
-  // Global ESC key
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (globeModal?.classList.contains('is-open')) closeGlobe();

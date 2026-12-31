@@ -1,6 +1,6 @@
-// Creative-Coding Visual Engines (Zero-Dependency, 60-144 FPS)
-// 1. ArenaReactiveField: Lusion/Codrops-style cursor-warping energy grid + shockwave rings behind games
-// 2. WordGlobe3D: Interactive 3D orbital constellation of all 360 words (drag to spin, click to hear Neural MP3)
+// Minecraft Arena Reactive Canvas + 3D Voxel Star-Atlas (Zero-Dependency, 60-144 FPS)
+// 1. ArenaReactiveField: Subtle Deepslate ambient floating XP particles + square pixel shockwaves
+// 2. WordGlobe3D: Interactive 3D orbital voxel cube atlas of all 360 words (drag to spin, click to hear)
 
 export class ArenaReactiveField {
   constructor(canvas) {
@@ -10,30 +10,24 @@ export class ArenaReactiveField {
     this.raf = 0;
     this.w = 1;
     this.h = 1;
-    this.mx = -999;
-    this.my = -999;
-    this.accent = '245, 158, 11';
+    this.accent = '52, 211, 153';
     this.waves = [];
-    this.nodes = [];
+    this.orbs = [];
 
     if (canvas) {
       this._resize();
       window.addEventListener('resize', () => this._resize(), { passive: true });
-      window.addEventListener('pointermove', (e) => {
-        if (!this.active) return;
-        this.mx = e.clientX;
-        this.my = e.clientY;
-      }, { passive: true });
     }
   }
 
   setAccentHex(hex) {
     const map = {
       '#F59E0B': '245, 158, 11',
-      '#38BDF8': '56, 189, 248',
+      '#4AEDD9': '74, 237, 217',
+      '#38BDF8': '74, 237, 217',
       '#F43F5E': '244, 63, 94',
     };
-    this.accent = map[hex] || '245, 158, 11';
+    this.accent = map[hex] || '52, 211, 153';
   }
 
   _resize() {
@@ -42,27 +36,22 @@ export class ArenaReactiveField {
     this.h = window.innerHeight;
     this.canvas.width = this.w;
     this.canvas.height = this.h;
-
-    // Seed sparse interactive constellation nodes
-    const cols = Math.max(8, Math.floor(this.w / 140));
-    const rows = Math.max(5, Math.floor(this.h / 140));
-    this.nodes = [];
-    for (let r = 0; r <= rows; r++) {
-      for (let c = 0; c <= cols; c++) {
-        const bx = (c / cols) * this.w;
-        const by = (r / rows) * this.h;
-        this.nodes.push({ bx, by, x: bx, y: by, vx: 0, vy: 0 });
-      }
-    }
+    this.orbs = Array.from({ length: 28 }, (_, i) => ({
+      x: Math.random() * this.w,
+      y: Math.random() * this.h,
+      vy: 0.2 + Math.random() * 0.45,
+      size: i % 4 === 0 ? 6 : 3,
+      phase: i * 0.7,
+    }));
   }
 
   pulse(x, y, isError = false) {
     this.waves.push({
       x: x || this.w * 0.5,
       y: y || this.h * 0.5,
-      r: 12,
-      maxR: isError ? 260 : 440,
-      alpha: 0.72,
+      r: 14,
+      maxR: isError ? 200 : 320,
+      alpha: 0.65,
       rgb: isError ? '239, 68, 68' : this.accent,
     });
   }
@@ -82,67 +71,57 @@ export class ArenaReactiveField {
     if (!this.active) return;
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.w, this.h);
+    const t = now * 0.0012;
 
-    const t = now * 0.001;
-    // Update spring-warped grid nodes
-    for (let i = 0; i < this.nodes.length; i++) {
-      const n = this.nodes[i];
-      const dx = n.x - this.mx;
-      const dy = n.y - this.my;
-      const d2 = dx * dx + dy * dy;
-      if (d2 < 34000 && d2 > 1) {
-        const d = Math.sqrt(d2);
-        const force = (185 - d) * 0.045;
-        n.vx += (dx / d) * force;
-        n.vy += (dy / d) * force;
+    // Gentle rising Minecraft pixel XP dust
+    for (let i = 0; i < this.orbs.length; i++) {
+      const o = this.orbs[i];
+      o.y -= o.vy;
+      if (o.y < -12) {
+        o.y = this.h + 12;
+        o.x = Math.random() * this.w;
       }
-      // Gentle breathing + spring return
-      const tx = n.bx + Math.sin(t + n.by * 0.01) * 5;
-      const ty = n.by + Math.cos(t + n.bx * 0.01) * 5;
-      n.vx = (n.vx + (tx - n.x) * 0.07) * 0.84;
-      n.vy = (n.vy + (ty - n.y) * 0.07) * 0.84;
-      n.x += n.vx;
-      n.y += n.vy;
-
-      const distM = Math.hypot(n.x - this.mx, n.y - this.my);
-      const glow = distM < 210 ? 0.55 - distM / 420 : 0.14;
-      ctx.fillStyle = distM < 210 ? `rgba(${this.accent}, ${glow.toFixed(2)})` : 'rgba(255,255,255,0.12)';
-      ctx.fillRect(n.x - 1.2, n.y - 1.2, 2.4, 2.4);
+      const px = o.x + Math.sin(t + o.phase) * 8;
+      ctx.fillStyle = i % 3 === 0 ? `rgba(${this.accent}, 0.24)` : 'rgba(255,255,255,0.08)';
+      ctx.fillRect(Math.floor(px), Math.floor(o.y), o.size, o.size);
     }
 
-    // Expanding shockwave rings
+    // Crisp pixel square shockwaves on reward/miss
     for (let i = this.waves.length - 1; i >= 0; i--) {
       const wv = this.waves[i];
-      wv.r += 11;
-      wv.alpha *= 0.93;
+      wv.r += 10;
+      wv.alpha *= 0.92;
       if (wv.alpha < 0.02 || wv.r > wv.maxR) {
         this.waves.splice(i, 1);
         continue;
       }
-      ctx.beginPath();
-      ctx.arc(wv.x, wv.y, wv.r, 0, Math.PI * 2);
       ctx.strokeStyle = `rgba(${wv.rgb}, ${wv.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeRect(
+        Math.floor(wv.x - wv.r),
+        Math.floor(wv.y - wv.r),
+        Math.floor(wv.r * 2),
+        Math.floor(wv.r * 2)
+      );
     }
 
     this.raf = requestAnimationFrame((ts) => this._loop(ts));
   }
 }
 
-// Interactive 3D Spinning Word Universe (Pure-code 3D perspective sphere of words)
+// Interactive 3D Voxel Block Atlas (All 360 Words in Orbit)
 export class WordGlobe3D {
   constructor(canvas, tooltipEl, callbacks) {
     this.canvas = canvas;
     this.ctx = canvas ? canvas.getContext('2d') : null;
     this.tooltip = tooltipEl;
-    this.cb = callbacks; // { onSelect(item), onSpeak(item) }
+    this.cb = callbacks;
     this.active = false;
     this.raf = 0;
     this.points = [];
     this.rotY = 0;
     this.rotX = 0.2;
-    this.velY = 0.0035;
+    this.velY = 0.0032;
     this.velX = 0;
     this.dragging = false;
     this.lastX = 0;
@@ -150,14 +129,10 @@ export class WordGlobe3D {
     this.hovered = null;
     this.w = 1;
     this.h = 1;
-
-    if (canvas) {
-      this._bindEvents();
-    }
+    if (canvas) this._bindEvents();
   }
 
   setWords(items) {
-    // Fibonacci sphere distribution for even 3D spacing
     const n = items.length;
     const golden = Math.PI * (3 - Math.sqrt(5));
     this.points = items.map((item, i) => {
@@ -189,7 +164,6 @@ export class WordGlobe3D {
       const rect = this.canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
-
       if (this.dragging) {
         const dx = e.clientX - this.lastX;
         const dy = e.clientY - this.lastY;
@@ -202,7 +176,6 @@ export class WordGlobe3D {
         return;
       }
 
-      // Hit test front-facing points
       let best = null;
       let bestDist = 42;
       for (const p of this.points) {
@@ -217,10 +190,10 @@ export class WordGlobe3D {
       if (this.tooltip) {
         if (best) {
           this.tooltip.innerHTML = `
-            <span class="micro-tag" style="color:${best.accent}">${best.langCode.toUpperCase()} · ${best.level}</span>
+            <span class="mc-tag" style="color:${best.accent}">${best.langCode.toUpperCase()} · ${best.level}</span>
             <strong>${best.word}</strong>
             <span>${best.tr}</span>
-            <small>Tıkla: Dinle & Kartı Aç</small>
+            <small>Tıkla: Dinle & Kitabı Aç</small>
           `;
           this.tooltip.style.opacity = '1';
           this.tooltip.style.transform = `translate3d(${Math.min(this.w - 220, mx + 18)}px, ${Math.max(12, my - 24)}px, 0)`;
@@ -257,11 +230,11 @@ export class WordGlobe3D {
   _loop() {
     if (!this.active) return;
     const ctx = this.ctx;
-    ctx.fillStyle = '#050508';
+    ctx.fillStyle = '#0b0e13';
     ctx.fillRect(0, 0, this.w, this.h);
 
     if (!this.dragging) {
-      this.velY = this.velY * 0.96 + 0.0024 * 0.04;
+      this.velY = this.velY * 0.96 + 0.0022 * 0.04;
       this.velX *= 0.94;
       this.rotY += this.velY;
       this.rotX = Math.max(-1.2, Math.min(1.2, this.rotX + this.velX));
@@ -275,14 +248,10 @@ export class WordGlobe3D {
     const cosX = Math.cos(this.rotX);
     const sinX = Math.sin(this.rotX);
 
-    // Subtle orbital wireframe rings
-    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, R, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.strokeRect(cx - R, cy - R, R * 2, R * 2);
 
-    // Project 3D points
     for (const p of this.points) {
       const x1 = p.ox * cosY - p.oz * sinY;
       const z1 = p.oz * cosY + p.ox * sinY;
@@ -295,31 +264,25 @@ export class WordGlobe3D {
       p.scale = persp;
     }
 
-    // Painter's algorithm sort (back to front)
     const sorted = [...this.points].sort((a, b) => a.sz - b.sz);
-
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const p of sorted) {
-      const depthAlpha = Math.max(0.12, Math.min(1, (p.sz + 1.15) / 2.0));
+      const depthAlpha = Math.max(0.14, Math.min(1, (p.sz + 1.15) / 2.0));
       const isHov = this.hovered === p;
-      const dotR = isHov ? 5.5 : 2.2 * p.scale;
+      const sz = isHov ? 10 : Math.max(4, Math.round(5 * p.scale));
 
-      ctx.beginPath();
-      ctx.arc(p.sx, p.sy, dotR, 0, Math.PI * 2);
-      ctx.fillStyle = isHov ? '#FFFFFF' : p.accent;
       ctx.globalAlpha = depthAlpha;
-      ctx.fill();
+      ctx.fillStyle = isHov ? '#FFFFFF' : p.accent;
+      ctx.fillRect(Math.floor(p.sx - sz / 2), Math.floor(p.sy - sz / 2), sz, sz);
 
-      // Render word text for front-hemisphere stars
-      if (p.sz > 0.15 || isHov) {
+      if (p.sz > 0.16 || isHov) {
         ctx.font = `${isHov ? 800 : 600} ${Math.round(11 * p.scale)}px "Segoe UI", sans-serif`;
-        ctx.fillStyle = isHov ? '#FFFFFF' : 'rgba(247,247,249,0.88)';
-        ctx.fillText(p.bare || p.word, p.sx, p.sy - 11 * p.scale);
+        ctx.fillStyle = isHov ? '#FFFFFF' : 'rgba(241,245,249,0.9)';
+        ctx.fillText(p.bare || p.word, p.sx, p.sy - 12 * p.scale);
       }
     }
     ctx.globalAlpha = 1;
-
     this.raf = requestAnimationFrame(() => this._loop());
   }
 }

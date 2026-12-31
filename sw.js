@@ -1,5 +1,5 @@
-// Offline-First Service Worker for LEXIMAKER (GitHub Pages PWA)
-const CACHE_NAME = 'leximaker-v5-shell';
+// Offline-First Service Worker for LEXIMAKER Minecraft Edition (GitHub Pages PWA)
+const CACHE_NAME = 'leximaker-mc-v6-shell';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -7,8 +7,10 @@ const SHELL_ASSETS = [
   './js/app.js',
   './js/arena-fx.js',
   './js/audio.js',
+  './js/book-engine.js',
   './js/games.js',
   './js/grammar.js',
+  './js/mc-sprites.js',
   './js/shaders.js',
   './js/srs.js',
   './data/de.js',
@@ -29,6 +31,8 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || e.request.headers.has('range')) return;
+  // Let external avatar APIs pass through cleanly without bloating SW cache
+  if (!e.request.url.startsWith(self.location.origin)) return;
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;

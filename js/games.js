@@ -1,17 +1,11 @@
-// 10 Tactile, Anti-Slop Interactive Minigame & Exam Engines:
-// 01. Viral 3D Physical Codex Book (Archival Paper, Leather Spine, Silk Ribbon, Analog Drag-Flip, 5-Sheet Riffle)
-// 02. Kinetic Match Matrix + Live SVG Energy Tether Beam
-// 03. Blitz Reflex Duel + Codrops Scramble-Decrypt + Circular SVG Chronograph
-// 04. Letter Cipher / Mechanical Keycap Anagram Builder
-// 05. Sentence Forge / Contextual Cloze + Neural Sentence Audio
-// 06. Word Rain Arcade Cockpit + Aimed SVG Turret Laser + Floating +XP
-// 07. Listening Arena + 60 FPS Canvas Radial Acoustic Sonar Visualizer
-// 08. CEFR Boss Exam / Mastery Seal Challenge
-// 09. Active Typing Recall + Fuzzy Typo Tolerance + Virtual Cyrillic/Umlaut Keys
-// 10. 3D Holographic Foil Memory Card Game
+// 10 Authentic Minecraft Anti-Slop Minigame & Exam Engines
+// Every game has a distinct Minecraft mechanical identity, crisp 16x16 pixel sprites,
+// unified stone/deepslate HUD, consistent controls, and meaningful audio/visual feedback.
 
 import { sfx } from './audio.js';
-import { formatWordHTML, getNextIntervalLabel } from './srs.js';
+import { formatWordHTML } from './srs.js';
+import { sprite } from './mc-sprites.js';
+import { BookEngine } from './book-engine.js';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -50,12 +44,11 @@ function editDistance(a, b) {
   return dp[m][n];
 }
 
-// Codrops-style kinetic text-scramble decrypt effect
 function scrambleReveal(el, finalHTML, plainText) {
   if (!el) return;
   const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜЖДФЯ0123456789';
   let frame = 0;
-  const total = 14;
+  const total = 12;
   const step = () => {
     frame++;
     if (frame >= total) {
@@ -75,14 +68,20 @@ function scrambleReveal(el, finalHTML, plainText) {
   requestAnimationFrame(step);
 }
 
+function renderPixelHearts(current, max = 3) {
+  return Array.from({ length: max }, (_, i) => (i < current ? sprite('heart', 'px-heart') : sprite('heartEmpty', 'px-heart'))).join('');
+}
+
 export class GameController {
   constructor(stageEl, callbacks) {
     this.stage = stageEl;
     this.cb = callbacks;
+    this.bookEngine = new BookEngine(stageEl, callbacks);
     this.cleanup = null;
   }
 
   destroy() {
+    this.bookEngine.destroy();
     if (this.cleanup) {
       this.cleanup();
       this.cleanup = null;
@@ -94,303 +93,62 @@ export class GameController {
     this.destroy();
     const words = customWords && customWords.length ? customWords : (langData.levels[level] || []);
     if (!words.length) {
-      this.stage.innerHTML = `<div class="result-card"><span class="micro-tag">BOŞ DESTE</span><h2>KELİME YOK</h2><p>Bu deste şu an boş. Başka bir seviye seç veya tekrar zamanı gelen kelimelerin burada toplansın.</p></div>`;
+      this.stage.innerHTML = `
+        <div class="mc-panel result-panel">
+          <div class="result-icon">${sprite('chest', 'px-lg')}</div>
+          <span class="mc-tag">SANDIK BOŞ</span>
+          <h2>KELİME BULUNAMADI</h2>
+          <p>Bu filtrede henüz kelime yok. Başka bir CEFR katmanı seç veya oynadıkça zayıf/SM-2 kelimelerin buraya dolsun.</p>
+        </div>`;
       return;
     }
-    if (mode === 'book') this._renderBook(langData, level, words);
-    else if (mode === 'match') this._renderMatch(langData, level, words);
-    else if (mode === 'blitz') this._renderBlitz(langData, level, words);
-    else if (mode === 'cipher') this._renderCipher(langData, level, words);
-    else if (mode === 'sentence') this._renderSentence(langData, level, words);
-    else if (mode === 'rain') this._renderRain(langData, level, words);
-    else if (mode === 'listen') this._renderListen(langData, level, words);
-    else if (mode === 'boss') this._renderBoss(langData, level, words);
-    else if (mode === 'type') this._renderType(langData, level, words);
-    else if (mode === 'memory') this._renderMemory(langData, level, words);
+    if (mode === 'book') this.bookEngine.mount(langData, level, words);
+    else if (mode === 'match') this._renderCraftMatch(langData, level, words);
+    else if (mode === 'blitz') this._startArenaDuelWithBrief(langData, level, words);
+    else if (mode === 'cipher') this._renderAnvilCipher(langData, level, words);
+    else if (mode === 'sentence') this._renderOakSignSentence(langData, level, words);
+    else if (mode === 'rain') this._startArcherTowerWithBrief(langData, level, words);
+    else if (mode === 'listen') this._renderJukeboxListen(langData, level, words);
+    else if (mode === 'boss') this._startDragonBossWithBrief(langData, level, words);
+    else if (mode === 'type') this._renderQuillType(langData, level, words);
+    else if (mode === 'memory') this._renderChestMemory(langData, level, words);
   }
 
-  // =========================================================================
-  // 01. VIRAL 3D PHYSICAL CODEX BOOK (Archival Paper + Analog Drag-Flip + 5-Sheet Riffle)
-  // =========================================================================
-  _renderBook(langData, level, words) {
-    let deck = shuffle(words);
-    let idx = 0;
-    let flipped = false;
-    let autoSpeak = false;
-
-    const triggerRiffle = (onDone) => {
-      const riffleWrap = document.getElementById('book-riffle-layer');
-      if (!riffleWrap) {
-        onDone();
-        return;
-      }
-      riffleWrap.innerHTML = Array.from({ length: 5 }, (_, i) => `<div class="riffle-sheet" style="--d:${i * 75}ms"></div>`).join('');
-      riffleWrap.classList.add('is-riffling');
-      for (let i = 0; i < 4; i++) {
-        setTimeout(() => sfx.pageFlip(), i * 95);
-      }
-      setTimeout(() => {
-        riffleWrap.classList.remove('is-riffling');
-        riffleWrap.innerHTML = '';
-        onDone();
-      }, 620);
-    };
-
-    const renderCard = () => {
-      const item = deck[idx];
-      const st = this.cb.getState?.();
-      const learned = this.cb.isLearned(item.id);
-      const progressPct = Math.round(((idx + 1) / deck.length) * 100);
-      const voiceLabel = sfx.getVoiceLabel(langData.speechLang, item.id);
-      const intAgain = st ? getNextIntervalLabel(st, item.id, 1) : '10 dk';
-      const intHard = st ? getNextIntervalLabel(st, item.id, 3) : '1 gün';
-      const intGood = st ? getNextIntervalLabel(st, item.id, 4) : '1 gün';
-      const intEasy = st ? getNextIntervalLabel(st, item.id, 5) : '4 gün';
-
-      this.stage.innerHTML = `
-        <div class="book-arena codex-desk">
-          <div class="book-progress-bar"><i style="width:${progressPct}%"></i></div>
-
-          <!-- 3D Physical Hardcover Codex -->
-          <div class="codex-stage" id="codex-stage">
-            <div class="codex-hardcover" id="book-spread">
-              <div class="codex-spine" aria-hidden="true">
-                <span></span><span></span><span></span><span></span>
-              </div>
-              <div class="codex-ribbon" aria-hidden="true"></div>
-
-              <!-- Left Archival Cream Paper Page -->
-              <div class="codex-page codex-left">
-                <div class="paper-grain"></div>
-                <div class="codex-head">
-                  <span class="ink-tag">CODEX // ${langData.native} · ${level}</span>
-                  <span class="ink-tag">SAYFA ${String(idx + 1).padStart(2, '0')} / ${String(deck.length).padStart(2, '0')}</span>
-                </div>
-
-                <div class="codex-left-body">
-                  <div class="codex-badges">
-                    <span class="ink-stamp">${escapeHtml(item.cat || 'Kelime')}</span>
-                    ${learned ? '<span class="wax-seal">✓ USTA</span>' : ''}
-                    ${langData.code === 'de' ? '<span class="ink-gender"><i class="art-der">der</i> · <i class="art-die">die</i> · <i class="art-das">das</i></span>' : ''}
-                  </div>
-
-                  <div class="codex-marginalia">
-                    <span class="ink-kicker">OKUNUŞ & İPUCU</span>
-                    <p class="codex-hint">
-                      ${item.translit ? `<strong class="ink-translit">${escapeHtml(item.translit)}</strong><br/>` : ''}
-                      ${escapeHtml(item.hint || 'Sayfa köşesini tutup sola sürükle veya tıkla.')}
-                    </p>
-                  </div>
-
-                  <div class="codex-tools">
-                    <button class="ink-btn" id="book-speak">🔊 ${escapeHtml(voiceLabel)}</button>
-                    <button class="ink-btn ${autoSpeak ? 'is-on' : ''}" id="book-autospeak">${autoSpeak ? 'OTO: AÇIK' : 'OTO: KAPALI'}</button>
-                    <button class="ink-btn" id="book-shuffle">↻ RIFFLE</button>
-                  </div>
-                </div>
-
-                <div class="codex-foot">
-                  <span>KÖŞEDEN SÜRÜKLE · SPACE ÇEVİR · S DİNLE</span>
-                </div>
-              </div>
-
-              <!-- Right Interactive 3D Turning Archival Leaf -->
-              <div class="codex-leaf-slot" id="book-leaf-slot" title="Sayfayı sürükle veya tıkla">
-                <div class="codex-underpage" aria-hidden="true">
-                  <span>SONRAKİ SAYFA</span>
-                </div>
-                <div class="codex-paper-edges" aria-hidden="true"></div>
-                <div class="book-riffle-layer" id="book-riffle-layer" aria-hidden="true"></div>
-
-                <div class="book-leaf codex-leaf ${flipped ? 'turned' : ''}" id="book-leaf">
-                  <div class="leaf-face codex-front">
-                    <div class="paper-grain"></div>
-                    <div class="codex-corner-peel" id="codex-corner"></div>
-                    <span class="ink-tag">FOLIO № ${String(idx + 1).padStart(3, '0')}</span>
-                    <div class="codex-word">${formatWordHTML(item.word, langData.code)}</div>
-                    ${item.translit ? `<div class="codex-word-sub">${escapeHtml(item.translit)}</div>` : ''}
-                    <div class="codex-rule"></div>
-                    <div class="codex-drag-cue">← KÖŞEDEN ÇEVİR VEYA TIKLA</div>
-                  </div>
-
-                  <div class="leaf-face codex-back">
-                    <div class="paper-grain"></div>
-                    <span class="ink-tag">TÜRKÇE KARŞILIĞI</span>
-                    <div class="codex-tr">${escapeHtml(item.tr)}</div>
-                    <div class="codex-quote">
-                      <p class="cq-target">“${escapeHtml(item.ex)}”</p>
-                      <p class="cq-tr">${escapeHtml(item.exTr)}</p>
-                      <button class="ink-btn small" id="book-speak-ex">🔊 CÜMLEYİ DİNLE</button>
-                    </div>
-                    <div class="sm2-grid codex-sm2" id="leaf-actions">
-                      <button class="sm2-btn sm2-again" data-q="1"><strong>TEKRAR</strong><span>${intAgain}</span></button>
-                      <button class="sm2-btn sm2-hard" data-q="3"><strong>ZOR</strong><span>${intHard}</span></button>
-                      <button class="sm2-btn sm2-good" data-q="4"><strong>İYİ</strong><span>${intGood}</span></button>
-                      <button class="sm2-btn sm2-easy" data-q="5"><strong>KOLAY</strong><span>${intEasy}</span></button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="book-nav-row">
-            <button class="arena-btn-outline" id="book-prev">← ÖNCEKİ YAPRAK</button>
-            <button class="arena-btn-primary" id="book-flip-btn">${flipped ? 'ÖN YÜZE DÖN' : 'SAYFAYI ÇEVİR ↻'}</button>
-            <button class="arena-btn-outline" id="book-next">SONRAKİ YAPRAK →</button>
-          </div>
+  // Unified Start Briefing Screen for timed / high-stakes modes
+  _renderBriefing({ icon, tag, title, desc, controls, onStart }) {
+    this.stage.innerHTML = `
+      <div class="mc-panel result-panel briefing-panel">
+        <div class="result-icon">${sprite(icon, 'px-lg')}</div>
+        <span class="mc-tag">${tag}</span>
+        <h2>${title}</h2>
+        <p>${desc}</p>
+        <div class="briefing-keys">${controls}</div>
+        <div class="result-actions">
+          <button class="mc-btn mc-btn-emerald mc-btn-lg" id="briefing-start">BAŞLAT (ENTER) →</button>
         </div>
-      `;
-
-      if (autoSpeak) sfx.speak(item.word, langData.speechLang, item.id);
-
-      const codexStage = document.getElementById('codex-stage');
-      const hardcover = document.getElementById('book-spread');
-      const leaf = document.getElementById('book-leaf');
-      const slot = document.getElementById('book-leaf-slot');
-
-      // Subtle tactile 3D desk tilt following mouse
-      if (!window.matchMedia('(pointer: coarse)').matches) {
-        codexStage.addEventListener('pointermove', (e) => {
-          const r = codexStage.getBoundingClientRect();
-          const px = (e.clientX - r.left) / r.width - 0.5;
-          const py = (e.clientY - r.top) / r.height - 0.5;
-          hardcover.style.transform = `rotateX(${(-py * 7).toFixed(2)}deg) rotateY(${(px * 9).toFixed(2)}deg)`;
-        });
-        codexStage.addEventListener('pointerleave', () => {
-          hardcover.style.transform = 'rotateX(2deg) rotateY(0deg)';
-        });
-      }
-
-      const setFlipped = (stateBool) => {
-        flipped = stateBool;
-        sfx.pageFlip();
-        if (leaf) {
-          leaf.style.transition = '';
-          leaf.style.transform = '';
-          leaf.classList.toggle('turned', flipped);
-        }
-        const btn = document.getElementById('book-flip-btn');
-        if (btn) btn.textContent = flipped ? 'ÖN YÜZE DÖN' : 'SAYFAYI ÇEVİR ↻';
-      };
-
-      // Real analog drag-to-curl page turn (follows exact cursor angle 0 -> -180deg!)
-      let dragStart = null;
-      let dragged = false;
-      slot.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) return;
-        dragStart = e.clientX;
-        dragged = false;
-        leaf.style.transition = 'none';
-      });
-      slot.addEventListener('pointermove', (e) => {
-        if (dragStart === null) return;
-        const dx = e.clientX - dragStart;
-        if (Math.abs(dx) > 10) dragged = true;
-        const w = slot.getBoundingClientRect().width || 360;
-        let deg = flipped ? -180 + Math.max(0, Math.min(180, (dx / w) * 200)) : Math.min(0, Math.max(-180, (dx / w) * 200));
-        leaf.style.transform = `rotateY(${deg.toFixed(1)}deg)`;
-      });
-      const endDrag = (e) => {
-        if (dragStart === null) return;
-        const dx = e.clientX - dragStart;
-        dragStart = null;
-        leaf.style.transition = '';
-        leaf.style.transform = '';
-        if (dragged) {
-          if (!flipped && dx < -55) setFlipped(true);
-          else if (flipped && dx > 55) setFlipped(false);
-        }
-      };
-      slot.addEventListener('pointerup', endDrag);
-      slot.addEventListener('pointerleave', endDrag);
-      slot.addEventListener('click', (e) => {
-        if (dragged || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex')) {
-          dragged = false;
-          return;
-        }
-        setFlipped(!flipped);
-      });
-
-      const goNext = () => {
-        sfx.pageFlip();
-        idx = (idx + 1) % deck.length;
-        flipped = false;
-        renderCard();
-      };
-      const goPrev = () => {
-        sfx.pageFlip();
-        idx = (idx - 1 + deck.length) % deck.length;
-        flipped = false;
-        renderCard();
-      };
-
-      document.getElementById('book-flip-btn').addEventListener('click', () => setFlipped(!flipped));
-      document.getElementById('book-next').addEventListener('click', goNext);
-      document.getElementById('book-prev').addEventListener('click', goPrev);
-      document.getElementById('book-speak').addEventListener('click', (e) => {
-        e.stopPropagation();
-        sfx.tick(780);
-        sfx.speak(item.word, langData.speechLang, item.id);
-      });
-      document.getElementById('book-speak-ex').addEventListener('click', (e) => {
-        e.stopPropagation();
-        sfx.tick(740);
-        sfx.speakExample(item.ex, langData.speechLang, item.id);
-      });
-      document.getElementById('book-autospeak').addEventListener('click', () => {
-        autoSpeak = !autoSpeak;
-        sfx.click();
-        renderCard();
-      });
-      document.getElementById('book-shuffle').addEventListener('click', () => {
-        triggerRiffle(() => {
-          deck = shuffle(words);
-          idx = 0;
-          flipped = false;
-          renderCard();
-        });
-      });
-      document.getElementById('leaf-actions').addEventListener('click', (e) => {
-        const btn = e.target.closest('.sm2-btn');
-        if (!btn) return;
-        e.stopPropagation();
-        const q = Number(btn.dataset.q);
-        const rect = btn.getBoundingClientRect();
-        if (q < 3) {
-          this.cb.onMiss(item.id);
-          deck.splice(Math.min(idx + 3, deck.length), 0, item);
-        } else {
-          const xp = q === 5 ? 30 : q === 4 ? 25 : 18;
-          this.cb.onReward(xp, item.id, rect.left + rect.width / 2, rect.top, q);
-        }
-        goNext();
-      });
+      </div>
+    `;
+    const go = () => {
+      window.removeEventListener('keydown', onBriefKey);
+      sfx.click();
+      onStart();
     };
-
-    const onKey = (e) => {
+    const onBriefKey = (e) => {
       if (e.target.matches('input, select, textarea')) return;
-      if (e.code === 'Space') {
+      if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
-        document.getElementById('book-flip-btn')?.click();
-      } else if (e.code === 'ArrowRight') {
-        document.getElementById('book-next')?.click();
-      } else if (e.code === 'ArrowLeft') {
-        document.getElementById('book-prev')?.click();
-      } else if (e.key.toLowerCase() === 's') {
-        document.getElementById('book-speak')?.click();
+        go();
       }
     };
-
-    window.addEventListener('keydown', onKey);
-    this.cleanup = () => window.removeEventListener('keydown', onKey);
-    renderCard();
+    document.getElementById('briefing-start').addEventListener('click', go);
+    window.addEventListener('keydown', onBriefKey);
+    this.cleanup = () => window.removeEventListener('keydown', onBriefKey);
   }
 
   // =========================================================================
-  // 02. KINETIC MATCH MATRIX + LIVE SVG ENERGY TETHER BEAM
+  // 02. ÇALIŞMA MASASI (Crafting Inventory Match Matrix + Enchantment Beam)
   // =========================================================================
-  _renderMatch(langData, level, words) {
+  _renderCraftMatch(langData, level, words) {
     let round = 1;
     let timerInt = null;
 
@@ -419,21 +177,25 @@ export class GameController {
       let locked = false;
 
       this.stage.innerHTML = `
-        <div class="match-arena">
-          <div class="match-meta">
-            <span class="micro-tag">TUR ${round} · ${langData.native} ${level}</span>
-            <span class="match-timer" id="match-timer">00.0s</span>
-            <span class="micro-tag" id="match-left">${pairCount} ÇİFT KALDI</span>
+        <div class="mc-game-shell mc-match-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('crafting')} ÇALIŞMA MASASI · TUR ${round} · ${langData.native} ${level}</span>
+            <span class="mc-clock" id="match-timer">00.0s</span>
+            <div class="hud-inline-btns">
+              <span class="mc-tag" id="match-left">${pairCount} TARİF</span>
+              <button class="mc-btn mc-btn-sm" id="match-restart">↻ YENİDEN</button>
+            </div>
           </div>
-          <div class="match-board-wrap">
+
+          <div class="mc-inventory-frame">
             <svg class="tether-svg" id="match-tether-svg"></svg>
-            <div class="match-grid" id="match-grid">
+            <div class="mc-slot-grid" id="match-grid">
               ${cards
                 .map(
                   (c, i) => `
-                <button class="match-card side-${c.side}" data-idx="${i}">
-                  <span class="mcard-sub">${escapeHtml(c.sub)}</span>
-                  <strong class="mcard-label">${c.html}</strong>
+                <button class="mc-slot-card side-${c.side}" data-idx="${i}">
+                  <span class="slot-kicker">${escapeHtml(c.sub)}</span>
+                  <strong class="slot-word">${c.html}</strong>
                 </button>`
                 )
                 .join('')}
@@ -443,47 +205,46 @@ export class GameController {
       `;
 
       const startTs = performance.now();
+      document.getElementById('match-restart')?.addEventListener('click', () => {
+        sfx.click();
+        startRound();
+      });
       timerInt = setInterval(() => {
         elapsed = (performance.now() - startTs) / 1000;
         const el = document.getElementById('match-timer');
         if (el) el.textContent = elapsed.toFixed(1) + 's';
       }, 100);
 
-      const fireTether = (elA, elB) => {
+      const fireLink = (elA, elB) => {
         const svg = document.getElementById('match-tether-svg');
         if (!svg) return;
         const sr = svg.getBoundingClientRect();
         const a = elA.getBoundingClientRect();
         const b = elB.getBoundingClientRect();
-        const x1 = a.left + a.width / 2 - sr.left;
-        const y1 = a.top + a.height / 2 - sr.top;
-        const x2 = b.left + b.width / 2 - sr.left;
-        const y2 = b.top + b.height / 2 - sr.top;
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', x1);
-        line.setAttribute('y1', y1);
-        line.setAttribute('x2', x2);
-        line.setAttribute('y2', y2);
+        line.setAttribute('x1', a.left + a.width / 2 - sr.left);
+        line.setAttribute('y1', a.top + a.height / 2 - sr.top);
+        line.setAttribute('x2', b.left + b.width / 2 - sr.left);
+        line.setAttribute('y2', b.top + b.height / 2 - sr.top);
         line.setAttribute('class', 'tether-beam');
         svg.appendChild(line);
-        setTimeout(() => line.remove(), 420);
+        setTimeout(() => line.remove(), 400);
       };
 
       document.getElementById('match-grid').addEventListener('click', (e) => {
-        const btn = e.target.closest('.match-card');
+        const btn = e.target.closest('.mc-slot-card');
         if (!btn || locked || btn.classList.contains('is-matched')) return;
 
         const card = cards[Number(btn.dataset.idx)];
         if (selected && selected.btn === btn) {
           btn.classList.remove('is-selected');
           selected = null;
-          sfx.tick(480);
+          sfx.tick(460);
           return;
         }
 
-        sfx.tick(680);
+        sfx.tick(640);
         btn.classList.add('is-selected');
-
         if (!selected) {
           selected = { btn, card };
           return;
@@ -491,7 +252,7 @@ export class GameController {
 
         if (selected.card.pairId === card.pairId && selected.card.side !== card.side) {
           const prevBtn = selected.btn;
-          fireTether(prevBtn, btn);
+          fireLink(prevBtn, btn);
           prevBtn.classList.remove('is-selected');
           btn.classList.remove('is-selected');
           prevBtn.classList.add('is-matched');
@@ -501,23 +262,23 @@ export class GameController {
 
           const rect = btn.getBoundingClientRect();
           this.cb.onReward(30, card.pairId, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
-
           const leftEl = document.getElementById('match-left');
-          if (leftEl) leftEl.textContent = `${pairCount - matchedCount} ÇİFT KALDI`;
+          if (leftEl) leftEl.textContent = `${pairCount - matchedCount} TARİF KALDI`;
 
           if (matchedCount === pairCount) {
             clearInterval(timerInt);
             sfx.fanfare();
-            this.cb.callout(`TEMİZLENDİ · ${elapsed.toFixed(1)}s!`);
+            this.cb.callout(`ÜRETİM TAMAMLANDI · ${elapsed.toFixed(1)}s!`);
             setTimeout(() => {
               this.stage.innerHTML = `
-                <div class="result-card">
-                  <span class="micro-tag">EŞLEŞTİRME TAMAMLANDI</span>
+                <div class="mc-panel result-panel">
+                  <div class="result-icon">${sprite('crafting', 'px-lg')}</div>
+                  <span class="mc-tag">ÇALIŞMA MASASI TEMİZLENDİ</span>
                   <h2>${elapsed.toFixed(1)} SANİYE</h2>
-                  <p>${langData.trName} ${level} seviyesinden ${pairCount} çifti temizledin.</p>
+                  <p>${langData.trName} ${level} seviyesinden ${pairCount} kelime tarifini birleştirdin.</p>
                   <div class="result-actions">
-                    <button class="arena-btn-primary" id="match-again">YENİ TUR →</button>
-                    <button class="arena-btn-outline" id="match-next-lvl">SONRAKİ SEVİYE</button>
+                    <button class="mc-btn mc-btn-emerald" id="match-again">YENİ TUR (+6 ÇİFT) →</button>
+                    <button class="mc-btn" id="match-next-lvl">SONRAKİ KATMAN</button>
                   </div>
                 </div>
               `;
@@ -551,9 +312,9 @@ export class GameController {
   }
 
   // =========================================================================
-  // 03. BLITZ REFLEX DUEL + CODROPS SCRAMBLE-DECRYPT + SVG CHRONOGRAPH
+  // 03. ARENA DÜELLOSU (PvP Reflex Duel + Segmented Minecraft Bossbar)
   // =========================================================================
-  _renderBlitz(langData, level, words) {
+  _renderArenaDuel(langData, level, words) {
     const totalQ = Math.min(10, words.length);
     const queue = shuffle(words).slice(0, totalQ);
     let qIdx = 0;
@@ -561,7 +322,6 @@ export class GameController {
     let rafTimer = 0;
     let answered = false;
     const LIMIT_MS = 7500;
-    const CIRC = 2 * Math.PI * 34;
 
     const renderQuestion = () => {
       cancelAnimationFrame(rafTimer);
@@ -569,17 +329,18 @@ export class GameController {
         sfx.fanfare();
         const pct = Math.round((score / totalQ) * 100);
         this.stage.innerHTML = `
-          <div class="result-card">
-            <span class="micro-tag">DÜELLO BİTTİ · ${langData.native} ${level}</span>
+          <div class="mc-panel result-panel">
+            <div class="result-icon">${sprite('sword', 'px-lg')}</div>
+            <span class="mc-tag">ARENA DÜELLOSU BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${totalQ} (%${pct})</h2>
-            <p>${pct >= 80 ? 'Reflekslerin jilet gibi! Bir üst seviyeye hazırsın.' : 'Güzel ısınma turu — bir el daha atıp hızı artır.'}</p>
+            <p>${pct >= 80 ? 'Kılıcın keskin! Bir üst CEFR katmanına geçmeye hazırsın.' : 'İyi savunma — bir el daha atıp hızını yükselt.'}</p>
             <div class="result-actions">
-              <button class="arena-btn-primary" id="blitz-replay">TEKRAR OYNA ↻</button>
-              <button class="arena-btn-outline" id="blitz-next-lvl">SONRAKİ SEVİYE →</button>
+              <button class="mc-btn mc-btn-emerald" id="blitz-replay">TEKRAR SAVAŞ ↻</button>
+              <button class="mc-btn" id="blitz-next-lvl">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
-        document.getElementById('blitz-replay').addEventListener('click', () => this._renderBlitz(langData, level, words));
+        document.getElementById('blitz-replay').addEventListener('click', () => this._renderArenaDuel(langData, level, words));
         document.getElementById('blitz-next-lvl').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -592,34 +353,33 @@ export class GameController {
       const options = shuffle([target, ...distractors]);
 
       this.stage.innerHTML = `
-        <div class="blitz-arena">
-          <div class="blitz-top">
-            <span class="micro-tag">SORU ${qIdx + 1} / ${totalQ} · ${reverse ? 'TR → ' + langData.native : langData.native + ' → TR'}</span>
-            ${!reverse ? `<button class="arena-btn-outline small" id="blitz-speak">🔊 DİNLE</button>` : ''}
+        <div class="mc-game-shell mc-duel-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('sword')} TUR ${qIdx + 1} / ${totalQ} · ${reverse ? 'TR → ' + langData.native : langData.native + ' → TR'}</span>
+            <span class="mc-clock" id="duel-sec">7.5s</span>
+            ${!reverse ? `<button class="mc-btn mc-btn-sm" id="blitz-speak">${sprite('noteblock')} DİNLE</button>` : '<span class="mc-tag">1–4 KISAYOL</span>'}
           </div>
 
-          <div class="blitz-prompt-card blitz-chrono-card">
-            <div class="chrono-ring">
-              <svg viewBox="0 0 80 80">
-                <circle cx="40" cy="40" r="34" class="chrono-bg" />
-                <circle cx="40" cy="40" r="34" class="chrono-arc" id="chrono-arc" stroke-dasharray="${CIRC.toFixed(1)}" stroke-dashoffset="0" />
-              </svg>
-              <span id="chrono-sec">7.5</span>
-            </div>
-            <div class="blitz-word-col">
-              <span class="cat-badge">${escapeHtml(target.cat || level)}</span>
-              <div class="blitz-word" id="blitz-word-display">...</div>
-              ${!reverse && target.translit ? `<div class="blitz-translit">${escapeHtml(target.translit)}</div>` : ''}
-            </div>
+          <!-- Minecraft Segmented Bossbar Timer -->
+          <div class="mc-bossbar-wrap">
+            <div class="mc-bossbar-fill" id="duel-bar"></div>
+            <div class="mc-bossbar-notches"></div>
           </div>
 
-          <div class="blitz-options" id="blitz-options">
+          <div class="mc-panel duel-plaque">
+            <span class="mc-badge">${escapeHtml(target.cat || level)}</span>
+            <div class="duel-word" id="blitz-word-display">...</div>
+            ${!reverse && target.translit ? `<div class="duel-translit">${escapeHtml(target.translit)}</div>` : ''}
+          </div>
+
+          <!-- 4 Hotbar Choice Slots -->
+          <div class="mc-hotbar-choices" id="blitz-options">
             ${options
               .map(
                 (opt, i) => `
-              <button class="blitz-opt" data-id="${opt.id}" data-key="${i + 1}">
-                <span class="opt-key">${i + 1}</span>
-                <span class="opt-text">${reverse ? formatWordHTML(opt.word, langData.code) : escapeHtml(opt.tr)}</span>
+              <button class="mc-choice-slot" data-id="${opt.id}" data-key="${i + 1}">
+                <span class="slot-num">${i + 1}</span>
+                <span class="slot-val">${reverse ? formatWordHTML(opt.word, langData.code) : escapeHtml(opt.tr)}</span>
               </button>`
               )
               .join('')}
@@ -640,7 +400,7 @@ export class GameController {
         answered = true;
         cancelAnimationFrame(rafTimer);
 
-        this.stage.querySelectorAll('.blitz-opt').forEach((b) => {
+        this.stage.querySelectorAll('.mc-choice-slot').forEach((b) => {
           if (b.dataset.id === target.id) b.classList.add('is-correct');
         });
 
@@ -660,19 +420,19 @@ export class GameController {
       };
 
       document.getElementById('blitz-options').addEventListener('click', (e) => {
-        const btn = e.target.closest('.blitz-opt');
+        const btn = e.target.closest('.mc-choice-slot');
         if (!btn) return;
         resolveAnswer(btn.dataset.id, btn);
       });
 
       const start = performance.now();
-      const arc = document.getElementById('chrono-arc');
-      const secEl = document.getElementById('chrono-sec');
+      const bar = document.getElementById('duel-bar');
+      const secEl = document.getElementById('duel-sec');
       const tick = (now) => {
         if (answered) return;
         const left = Math.max(0, 1 - (now - start) / LIMIT_MS);
-        if (arc) arc.style.strokeDashoffset = String((1 - left) * CIRC);
-        if (secEl) secEl.textContent = ((left * LIMIT_MS) / 1000).toFixed(1);
+        if (bar) bar.style.transform = `scaleX(${left})`;
+        if (secEl) secEl.textContent = ((left * LIMIT_MS) / 1000).toFixed(1) + 's';
         if (left <= 0) {
           resolveAnswer(null, null);
           return;
@@ -685,10 +445,9 @@ export class GameController {
     const onKey = (e) => {
       if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
-        this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
+        this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
-
     window.addEventListener('keydown', onKey);
     this.cleanup = () => {
       cancelAnimationFrame(rafTimer);
@@ -697,10 +456,21 @@ export class GameController {
     renderQuestion();
   }
 
+  _startArenaDuelWithBrief(langData, level, words) {
+    this._renderBriefing({
+      icon: 'sword',
+      tag: `${langData.native} · ${level} · REFLEKS SAVAŞI`,
+      title: 'ARENA DÜELLOSU',
+      desc: '10 kelimede her soru için 7.5 saniyen var. Bossbar bitmeden doğru karşılığı seç, seri kombolarla XP katla.',
+      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA · ÜST BARDAN DİL↔TR ÇEVİR',
+      onStart: () => this._renderArenaDuel(langData, level, words),
+    });
+  }
+
   // =========================================================================
-  // 04. HARF KIRICI (Mechanical Keycap Cipher)
+  // 04. ÖRS ŞİFRESİ (Authentic Minecraft Anvil Forging Bench)
   // =========================================================================
-  _renderCipher(langData, level, words) {
+  _renderAnvilCipher(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(8, words.length));
     let idx = 0;
 
@@ -708,17 +478,18 @@ export class GameController {
       if (idx >= queue.length) {
         sfx.fanfare();
         this.stage.innerHTML = `
-          <div class="result-card">
-            <span class="micro-tag">ŞİFRE SETİ ÇÖZÜLDÜ · ${langData.native} ${level}</span>
-            <h2>${queue.length} / ${queue.length} KELİME KIRILDI</h2>
-            <p>Harf dizilimi ve yazım refleksin kaydedildi.</p>
+          <div class="mc-panel result-panel">
+            <div class="result-icon">${sprite('anvil', 'px-lg')}</div>
+            <span class="mc-tag">ÖRS DÖVME TAMAMLANDI · ${langData.native} ${level}</span>
+            <h2>${queue.length} / ${queue.length} KELİME DÖVÜLDÜ</h2>
+            <p>Harf sıralaması ve yazım refleksin kalıcı olarak işlendi.</p>
             <div class="result-actions">
-              <button class="arena-btn-primary" id="cipher-replay">YENİ SET BAŞLAT ↻</button>
-              <button class="arena-btn-outline" id="cipher-next-lvl">SONRAKİ SEVİYE →</button>
+              <button class="mc-btn mc-btn-emerald" id="cipher-replay">YENİ SET DÖV ↻</button>
+              <button class="mc-btn" id="cipher-next-lvl">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
-        document.getElementById('cipher-replay').addEventListener('click', () => this._renderCipher(langData, level, words));
+        document.getElementById('cipher-replay').addEventListener('click', () => this._renderAnvilCipher(langData, level, words));
         document.getElementById('cipher-next-lvl').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -731,65 +502,70 @@ export class GameController {
 
       const paint = () => {
         this.stage.innerHTML = `
-          <div class="cipher-arena">
-            <div class="blitz-top">
-              <span class="micro-tag">ŞİFRE ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
-              <div class="cipher-tools">
-                <button class="arena-btn-outline small" id="cipher-hint">💡 İPUCU HARF</button>
-                <button class="arena-btn-outline small" id="cipher-speak">🔊 DİNLE</button>
-                <button class="arena-btn-outline small" id="cipher-clear">⌫ TEMİZLE</button>
+          <div class="mc-game-shell mc-anvil-shell">
+            <div class="mc-game-hud">
+              <span class="mc-tag">${sprite('anvil')} ÖRS ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
+              <div class="hud-inline-btns">
+                <button class="mc-btn mc-btn-sm" id="cipher-hint">${sprite('lantern')} İPUCU HARF</button>
+                <button class="mc-btn mc-btn-sm" id="cipher-speak">${sprite('noteblock')} DİNLE</button>
+                <button class="mc-btn mc-btn-sm" id="cipher-clear">⌫ TEMİZLE</button>
               </div>
             </div>
 
-            <div class="cipher-clue">
-              <span class="micro-tag">TÜRKÇE ANLAMI</span>
-              <h3>${escapeHtml(item.tr)}</h3>
-              <p class="cipher-sub">
-                ${item.translit ? `<span class="translit-pill">${escapeHtml(item.translit)}</span>` : ''}
-                ${escapeHtml(item.hint || '')}
-              </p>
-            </div>
+            <div class="mc-panel anvil-bench">
+              <div class="anvil-header">
+                <div class="anvil-sprite-box">${sprite('anvil', 'px-md')}</div>
+                <div class="anvil-meaning">
+                  <span class="mc-tag">İSİM ETİKETİ // TÜRKÇE ANLAMI</span>
+                  <h3>${escapeHtml(item.tr)}</h3>
+                  <p class="anvil-hint">
+                    ${item.translit ? `<span class="mc-pill-tag">${escapeHtml(item.translit)}</span>` : ''}
+                    ${escapeHtml(item.hint || '')}
+                  </p>
+                </div>
+              </div>
 
-            <div class="cipher-slots" id="cipher-slots">
-              ${letters
-                .map((_, i) => {
-                  const chosen = picked[i];
-                  return `<button class="cipher-slot ${chosen ? 'filled' : ''}" data-slot="${i}">${chosen ? escapeHtml(chosen.ch) : ''}</button>`;
-                })
-                .join('')}
-            </div>
+              <div class="anvil-nametag-bar" id="cipher-slots">
+                ${letters
+                  .map((_, i) => {
+                    const chosen = picked[i];
+                    return `<button class="anvil-slot ${chosen ? 'filled' : ''}" data-slot="${i}">${chosen ? escapeHtml(chosen.ch) : ''}</button>`;
+                  })
+                  .join('')}
+              </div>
 
-            <div class="cipher-pool" id="cipher-pool">
-              ${pool
-                .map(
-                  (tile) => `
-                <button class="cipher-tile keycap-3d ${tile.used ? 'is-used' : ''}" data-tid="${tile.id}" ${tile.used ? 'disabled' : ''}>
-                  ${escapeHtml(tile.ch)}
-                </button>`
-                )
-                .join('')}
+              <div class="anvil-tile-tray" id="cipher-pool">
+                ${pool
+                  .map(
+                    (tile) => `
+                  <button class="mc-stone-tile ${tile.used ? 'is-used' : ''}" data-tid="${tile.id}" ${tile.used ? 'disabled' : ''}>
+                    ${escapeHtml(tile.ch)}
+                  </button>`
+                  )
+                  .join('')}
+              </div>
             </div>
           </div>
         `;
 
         document.getElementById('cipher-pool').addEventListener('click', (e) => {
-          const btn = e.target.closest('.cipher-tile');
+          const btn = e.target.closest('.mc-stone-tile');
           if (!btn) return;
           const tile = pool.find((t) => t.id === Number(btn.dataset.tid));
           if (!tile || tile.used) return;
           tile.used = true;
           picked.push(tile);
-          sfx.tick(560 + picked.length * 45);
+          sfx.tick(520 + picked.length * 42);
           checkComplete();
         });
 
         document.getElementById('cipher-slots').addEventListener('click', (e) => {
-          const slotBtn = e.target.closest('.cipher-slot.filled');
+          const slotBtn = e.target.closest('.anvil-slot.filled');
           if (!slotBtn) return;
           const removed = picked.splice(Number(slotBtn.dataset.slot), 1)[0];
           if (removed) {
             removed.used = false;
-            sfx.tick(380);
+            sfx.tick(360);
             paint();
           }
         });
@@ -797,7 +573,7 @@ export class GameController {
         document.getElementById('cipher-clear').addEventListener('click', () => {
           pool.forEach((t) => (t.used = false));
           picked = [];
-          sfx.tick(340);
+          sfx.click();
           paint();
         });
 
@@ -812,7 +588,7 @@ export class GameController {
           if (matchTile) {
             matchTile.used = true;
             picked.push(matchTile);
-            sfx.tick(720);
+            sfx.noteBlock(680);
             checkComplete();
           }
         });
@@ -828,12 +604,13 @@ export class GameController {
           paint();
           const slotsEl = document.getElementById('cipher-slots');
           if (slotsEl) slotsEl.classList.add('is-solved');
+          sfx.anvil();
           const rect = slotsEl ? slotsEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0 };
           this.cb.onReward(45, item.id, rect.left + rect.width / 2, rect.top, 5);
           setTimeout(() => {
             idx++;
             renderPuzzle();
-          }, 720);
+          }, 760);
         } else {
           paint();
           document.getElementById('cipher-slots')?.classList.add('is-wrong');
@@ -854,9 +631,9 @@ export class GameController {
   }
 
   // =========================================================================
-  // 05. CÜMLE MİMARI (Contextual Sentence Cloze)
+  // 05. TABELA MİMARI (Minecraft Hanging Oak Sign Sentence Cloze)
   // =========================================================================
-  _renderSentence(langData, level, words) {
+  _renderOakSignSentence(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(8, words.length));
     let idx = 0;
     let score = 0;
@@ -866,17 +643,18 @@ export class GameController {
       if (idx >= queue.length) {
         sfx.fanfare();
         this.stage.innerHTML = `
-          <div class="result-card">
-            <span class="micro-tag">CÜMLE MİMARI TAMAMLANDI · ${langData.native} ${level}</span>
+          <div class="mc-panel result-panel">
+            <div class="result-icon">${sprite('sign', 'px-lg')}</div>
+            <span class="mc-tag">TABELA MİMARI BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${queue.length}</h2>
-            <p>Kelimeleri gerçek bağlamında doğru yerleştirdin.</p>
+            <p>Kelimeleri gerçek cümle bağlamında tahtaya doğru kazıdın.</p>
             <div class="result-actions">
-              <button class="arena-btn-primary" id="sent-replay">YENİ CÜMLELER ↻</button>
-              <button class="arena-btn-outline" id="sent-next">SONRAKİ SEVİYE →</button>
+              <button class="mc-btn mc-btn-emerald" id="sent-replay">YENİ TABELALAR ↻</button>
+              <button class="mc-btn" id="sent-next">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
-        document.getElementById('sent-replay').addEventListener('click', () => this._renderSentence(langData, level, words));
+        document.getElementById('sent-replay').addEventListener('click', () => this._renderOakSignSentence(langData, level, words));
         document.getElementById('sent-next').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -898,34 +676,34 @@ export class GameController {
         const stem = bareClean.slice(0, len);
         const re = new RegExp(`(${escapeRegex(stem)}[^\\s.,!?"]*)`, 'i');
         if (re.test(item.ex)) {
-          maskedEx = escapeHtml(item.ex).replace(re, '<span class="cloze-blank" id="cloze-blank">______</span>');
+          maskedEx = escapeHtml(item.ex).replace(re, '<span class="sign-blank" id="cloze-blank">______</span>');
           break;
         }
       }
       if (!maskedEx) {
-        maskedEx = `${escapeHtml(item.ex)} <span class="cloze-blank" id="cloze-blank">______</span>`;
+        maskedEx = `${escapeHtml(item.ex)} <span class="sign-blank" id="cloze-blank">______</span>`;
       }
 
       this.stage.innerHTML = `
-        <div class="sentence-arena">
-          <div class="blitz-top">
-            <span class="micro-tag">CÜMLE ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
-            <button class="arena-btn-outline small" id="sent-speak">🔊 CÜMLEYİ DİNLE</button>
+        <div class="mc-game-shell mc-sign-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('sign')} TABELA ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
+            <button class="mc-btn mc-btn-sm" id="sent-speak">${sprite('noteblock')} CÜMLEYİ DİNLE</button>
           </div>
 
-          <div class="sentence-card">
-            <span class="micro-tag">BOŞLUĞU DOĞRU KELİMEYLE DOLDUR</span>
-            <div class="sentence-target">${maskedEx}</div>
-            <div class="sentence-tr">“${escapeHtml(item.exTr)}”</div>
+          <div class="oak-chains" aria-hidden="true"><span></span><span></span></div>
+          <div class="mc-oak-sign">
+            <div class="oak-sign-target">${maskedEx}</div>
+            <div class="oak-sign-tr">“${escapeHtml(item.exTr)}”</div>
           </div>
 
-          <div class="blitz-options" id="sent-options">
+          <div class="mc-hotbar-choices" id="sent-options">
             ${options
               .map(
                 (opt, i) => `
-              <button class="blitz-opt" data-id="${opt.id}" data-key="${i + 1}">
-                <span class="opt-key">${i + 1}</span>
-                <span class="opt-text">${formatWordHTML(opt.word, langData.code)}${opt.translit ? ` <small class="opt-sub">(${escapeHtml(opt.translit)})</small>` : ''}</span>
+              <button class="mc-choice-slot" data-id="${opt.id}" data-key="${i + 1}">
+                <span class="slot-num">${i + 1}</span>
+                <span class="slot-val">${formatWordHTML(opt.word, langData.code)}${opt.translit ? ` <small class="opt-sub">(${escapeHtml(opt.translit)})</small>` : ''}</span>
               </button>`
               )
               .join('')}
@@ -938,11 +716,11 @@ export class GameController {
       });
 
       document.getElementById('sent-options').addEventListener('click', (e) => {
-        const btn = e.target.closest('.blitz-opt');
+        const btn = e.target.closest('.mc-choice-slot');
         if (!btn || locked) return;
         locked = true;
 
-        this.stage.querySelectorAll('.blitz-opt').forEach((b) => {
+        this.stage.querySelectorAll('.mc-choice-slot').forEach((b) => {
           if (b.dataset.id === item.id) b.classList.add('is-correct');
         });
         const blank = document.getElementById('cloze-blank');
@@ -971,7 +749,7 @@ export class GameController {
     const onKey = (e) => {
       if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
-        this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
+        this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -979,10 +757,21 @@ export class GameController {
     renderStep();
   }
 
+  _startDragonBossWithBrief(langData, level, words) {
+    this._renderBriefing({
+      icon: 'dragon',
+      tag: `${langData.native} · ${level} · RESMİ CEFR SINAVI`,
+      title: 'ENDER EJDERHASI SINAVI',
+      desc: '12 karma soru (DİL→TR, TR→DİL ve Sesli). En az %80 isabet (10/12) yakalayarak Ejderha’yı yen ve bu seviyenin CEFR mührünü (+150 XP) kazan.',
+      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA',
+      onStart: () => this._renderDragonBoss(langData, level, words),
+    });
+  }
+
   // =========================================================================
-  // 06. YAĞMUR ARENASI (Aimed Turret Laser SVG + Floating +XP Popups)
+  // 06. OKÇU KULESİ (Minecraft Night-Sky Watchtower Bow & Arrow Defense)
   // =========================================================================
-  _renderRain(langData, level, words) {
+  _renderArcherTower(langData, level, words) {
     let lives = 3;
     let cleared = 0;
     let wave = 1;
@@ -995,24 +784,27 @@ export class GameController {
     const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
 
     this.stage.innerHTML = `
-      <div class="rain-arena">
-        <div class="rain-hud">
-          <span class="micro-tag">DALGA <strong id="rain-wave">1</strong> · ${langData.native} ${level}</span>
-          <span class="rain-lives" id="rain-lives">♥ ♥ ♥</span>
-          <span class="micro-tag">VURULAN: <strong id="rain-score">0</strong></span>
+      <div class="mc-game-shell mc-tower-shell">
+        <div class="mc-game-hud">
+          <span class="mc-tag">${sprite('bow')} OKÇU KULESİ · DALGA <strong id="rain-wave">1</strong></span>
+          <span class="mc-hearts" id="rain-lives">${renderPixelHearts(lives)}</span>
+          <span class="mc-tag">VURULAN: <strong id="rain-score">0</strong></span>
         </div>
 
-        <div class="rain-sky" id="rain-sky">
+        <div class="mc-night-sky" id="rain-sky">
+          <div class="mc-pixel-stars" aria-hidden="true"></div>
+          <div class="mc-pixel-moon" aria-hidden="true"></div>
           <svg class="tether-svg" id="rain-laser-svg"></svg>
-          <div class="rain-drop" id="rain-drop">
+          <div class="mc-falling-block" id="rain-drop">
             <span class="drop-word" id="drop-word">...</span>
             <span class="drop-translit" id="drop-translit"></span>
           </div>
-          <div class="rain-turret" aria-hidden="true">▲</div>
-          <div class="rain-danger-line"><span>SAVUNMA HATTI</span></div>
+          <div class="mc-parapet" aria-hidden="true">
+            <div class="mc-bow-turret" id="mc-bow-turret">${sprite('bow', 'px-md')}</div>
+          </div>
         </div>
 
-        <div class="rain-controls" id="rain-controls"></div>
+        <div class="mc-hotbar-choices" id="rain-controls"></div>
       </div>
     `;
 
@@ -1022,7 +814,7 @@ export class GameController {
     const dropTranslitEl = document.getElementById('drop-translit');
     const controlsEl = document.getElementById('rain-controls');
 
-    const fireTurretBeam = (xpGain) => {
+    const fireArrow = (xpGain) => {
       const svg = document.getElementById('rain-laser-svg');
       if (!svg) return;
       const sr = svg.getBoundingClientRect();
@@ -1032,12 +824,12 @@ export class GameController {
 
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       line.setAttribute('x1', sr.width * 0.5);
-      line.setAttribute('y1', sr.height - 22);
+      line.setAttribute('y1', sr.height - 28);
       line.setAttribute('x2', tx);
       line.setAttribute('y2', ty);
-      line.setAttribute('class', 'tether-beam');
+      line.setAttribute('class', 'arrow-streak');
       svg.appendChild(line);
-      setTimeout(() => line.remove(), 340);
+      setTimeout(() => line.remove(), 300);
 
       const pop = document.createElement('div');
       pop.className = 'float-xp';
@@ -1050,7 +842,7 @@ export class GameController {
 
     const spawnWord = () => {
       activeWord = words[Math.floor(Math.random() * words.length)];
-      yPct = 4;
+      yPct = 5;
       xPct = 18 + Math.random() * 64;
       dropEl.style.left = `${xPct}%`;
       dropEl.style.top = `${yPct}%`;
@@ -1062,9 +854,9 @@ export class GameController {
       controlsEl.innerHTML = opts
         .map(
           (o, i) => `
-        <button class="rain-btn" data-id="${o.id}" data-key="${i + 1}">
-          <span class="opt-key">${i + 1}</span>
-          <span>${escapeHtml(o.tr)}</span>
+        <button class="mc-choice-slot" data-id="${o.id}" data-key="${i + 1}">
+          <span class="slot-num">${i + 1}</span>
+          <span class="slot-val">${escapeHtml(o.tr)}</span>
         </button>`
         )
         .join('');
@@ -1075,22 +867,23 @@ export class GameController {
       cancelAnimationFrame(raf);
       sfx.fanfare();
       this.stage.innerHTML = `
-        <div class="result-card">
-          <span class="micro-tag">YAĞMUR ARENASI BİTTİ · DALGA ${wave}</span>
-          <h2>${cleared} KELİME VURULDU</h2>
-          <p>${cleared >= 12 ? 'Efsanevi savunma! Reflekslerin çok keskin.' : 'İyi savunma — bir el daha atıp rekorunu kır.'}</p>
+        <div class="mc-panel result-panel">
+          <div class="result-icon">${sprite('bow', 'px-lg')}</div>
+          <span class="mc-tag">OKÇU KULESİ BİTTİ · DALGA ${wave}</span>
+          <h2>${cleared} BLOK VURULDU</h2>
+          <p>${cleared >= 12 ? 'Keskin nişancı! Kuleyi başarıyla savundun.' : 'İyi savunma — bir el daha atıp dalga rekorunu kır.'}</p>
           <div class="result-actions">
-            <button class="arena-btn-primary" id="rain-replay">TEKRAR OYNA ↻</button>
-            <button class="arena-btn-outline" id="rain-next">SONRAKİ SEVİYE →</button>
+            <button class="mc-btn mc-btn-emerald" id="rain-replay">TEKRAR SAVUN ↻</button>
+            <button class="mc-btn" id="rain-next">SONRAKİ KATMAN →</button>
           </div>
         </div>
       `;
-      document.getElementById('rain-replay').addEventListener('click', () => this._renderRain(langData, level, words));
+      document.getElementById('rain-replay').addEventListener('click', () => this._renderArcherTower(langData, level, words));
       document.getElementById('rain-next').addEventListener('click', () => this.cb.onNextLevel());
     };
 
     controlsEl.addEventListener('click', (e) => {
-      const btn = e.target.closest('.rain-btn');
+      const btn = e.target.closest('.mc-choice-slot');
       if (!btn || ended || !activeWord) return;
 
       if (btn.dataset.id === activeWord.id) {
@@ -1098,18 +891,22 @@ export class GameController {
         wave = 1 + Math.floor(cleared / 5);
         document.getElementById('rain-score').textContent = String(cleared);
         document.getElementById('rain-wave').textContent = String(wave);
-
         const gain = 30 + wave * 5;
-        sfx.laser();
-        fireTurretBeam(gain);
-
+        sfx.bow();
+        const turret = document.getElementById('mc-bow-turret');
+        if (turret) {
+          turret.classList.remove('recoil');
+          void turret.offsetWidth;
+          turret.classList.add('recoil');
+        }
+        fireArrow(gain);
         const rect = dropEl.getBoundingClientRect();
         this.cb.onReward(gain, activeWord.id, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
         spawnWord();
       } else {
         btn.classList.add('is-wrong');
         this.cb.onMiss(activeWord.id);
-        yPct = Math.min(82, yPct + 12);
+        yPct = Math.min(76, yPct + 12);
       }
     });
 
@@ -1117,12 +914,11 @@ export class GameController {
       if (ended) return;
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
-      yPct += (10.5 + wave * 2.4) * dt;
+      yPct += (10 + wave * 2.2) * dt;
       dropEl.style.top = `${yPct}%`;
-
-      if (yPct >= 82) {
+      if (yPct >= 78) {
         lives--;
-        document.getElementById('rain-lives').textContent = '♥ '.repeat(Math.max(0, lives)).trim() || '✕';
+        document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
         this.cb.onMiss(activeWord?.id);
         if (lives <= 0) {
           endGame();
@@ -1136,48 +932,58 @@ export class GameController {
     const onKey = (e) => {
       if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
-        controlsEl.querySelector(`.rain-btn[data-key="${e.key}"]`)?.click();
+        controlsEl.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
-
     window.addEventListener('keydown', onKey);
     this.cleanup = () => {
       ended = true;
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKey);
     };
-
     spawnWord();
     raf = requestAnimationFrame(loop);
   }
 
+  _startArcherTowerWithBrief(langData, level, words) {
+    this._renderBriefing({
+      icon: 'bow',
+      tag: `${langData.native} · ${level} · GECE SAVUNMASI`,
+      title: 'OKÇU KULESİ',
+      desc: 'Gece göğünden düşen kelime blokları taş surlara ulaşmadan doğru Türkçesini vur. 3 piksel kalbin var; her 5 vuruşta dalga hızlanır.',
+      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA',
+      onStart: () => this._renderArcherTower(langData, level, words),
+    });
+  }
+
   // =========================================================================
-  // 07. DİNLE & YAKALA + 60 FPS CANVAS RADIAL ACOUSTIC SONAR VISUALIZER
+  // 07. MÜZİK KUTUSU (Minecraft Jukebox + Floating Pixel Notes Canvas)
   // =========================================================================
-  _renderListen(langData, level, words) {
+  _renderJukeboxListen(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(10, words.length));
     let idx = 0;
     let score = 0;
     let locked = false;
-    let sonarRaf = 0;
-    let energy = 0;
+    let noteRaf = 0;
+    const notes = [];
 
     const renderStep = () => {
-      cancelAnimationFrame(sonarRaf);
+      cancelAnimationFrame(noteRaf);
       if (idx >= queue.length) {
         sfx.fanfare();
         this.stage.innerHTML = `
-          <div class="result-card">
-            <span class="micro-tag">KULAK EĞİTİMİ BİTTİ · ${langData.native} ${level}</span>
+          <div class="mc-panel result-panel">
+            <div class="result-icon">${sprite('jukebox', 'px-lg')}</div>
+            <span class="mc-tag">MÜZİK KUTUSU BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${queue.length}</h2>
-            <p>Yazıyı görmeden sadece sesten kelime yakalama refleksin gelişti.</p>
+            <p>Yazı görmeden sadece ana dil telaffuzuyla kulak refleksini geliştirdin.</p>
             <div class="result-actions">
-              <button class="arena-btn-primary" id="listen-replay">TEKRAR DİNLE ↻</button>
-              <button class="arena-btn-outline" id="listen-next">SONRAKİ SEVİYE →</button>
+              <button class="mc-btn mc-btn-emerald" id="listen-replay">TEKRAR DİNLE ↻</button>
+              <button class="mc-btn" id="listen-next">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
-        document.getElementById('listen-replay').addEventListener('click', () => this._renderListen(langData, level, words));
+        document.getElementById('listen-replay').addEventListener('click', () => this._renderJukeboxListen(langData, level, words));
         document.getElementById('listen-next').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -1189,25 +995,25 @@ export class GameController {
       const options = shuffle([item, ...distractors]);
 
       this.stage.innerHTML = `
-        <div class="listen-arena">
-          <div class="blitz-top">
-            <span class="micro-tag">SES ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
-            <span class="micro-tag">SPACE: TEKRAR ÇAL</span>
+        <div class="mc-game-shell mc-jukebox-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('jukebox')} PLAK ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
+            <span class="mc-tag">SPACE: TEKRAR ÇAL</span>
           </div>
 
-          <div class="listen-stage-card">
-            <canvas id="sonar-canvas" class="sonar-canvas" width="220" height="140"></canvas>
-            <button class="arena-btn-primary" id="listen-play-btn">🔊 KELİMEYİ DİNLE</button>
+          <div class="mc-panel jukebox-stage">
+            <canvas id="jukebox-canvas" class="jukebox-canvas" width="280" height="120"></canvas>
+            <button class="mc-btn mc-btn-emerald" id="listen-play-btn">${sprite('noteblock')} PLAĞI ÇAL & DİNLE</button>
             <div class="listen-reveal" id="listen-reveal">Yazı gizli — kulağınla yakala</div>
           </div>
 
-          <div class="blitz-options" id="listen-options">
+          <div class="mc-hotbar-choices" id="listen-options">
             ${options
               .map(
                 (opt, i) => `
-              <button class="blitz-opt" data-id="${opt.id}" data-key="${i + 1}">
-                <span class="opt-key">${i + 1}</span>
-                <span class="opt-text">${escapeHtml(opt.tr)}</span>
+              <button class="mc-choice-slot" data-id="${opt.id}" data-key="${i + 1}">
+                <span class="slot-num">${i + 1}</span>
+                <span class="slot-val">${escapeHtml(opt.tr)}</span>
               </button>`
               )
               .join('')}
@@ -1215,55 +1021,69 @@ export class GameController {
         </div>
       `;
 
-      // Real-time radial acoustic sonar canvas
-      const sCanvas = document.getElementById('sonar-canvas');
-      const sCtx = sCanvas.getContext('2d');
-      const drawSonar = (now) => {
-        const t = now * 0.005;
-        energy *= 0.96;
-        sCtx.clearRect(0, 0, 220, 140);
-        const cx = 110;
-        const cy = 70;
-        for (let ring = 0; ring < 3; ring++) {
-          const r = 24 + ring * 16 + Math.sin(t + ring) * (3 + energy * 14);
-          sCtx.beginPath();
-          sCtx.arc(cx, cy, Math.max(8, r), 0, Math.PI * 2);
-          sCtx.strokeStyle = langData.accent;
-          sCtx.globalAlpha = 0.22 + energy * 0.55 - ring * 0.06;
-          sCtx.lineWidth = ring === 0 ? 2 : 1;
-          sCtx.stroke();
+      const jCanvas = document.getElementById('jukebox-canvas');
+      const jCtx = jCanvas.getContext('2d');
+      const noteColors = ['#34d399', '#4aedd9', '#facc15', '#c084fc', '#fb7185'];
+
+      const emitNotes = () => {
+        for (let i = 0; i < 6; i++) {
+          notes.push({
+            x: 118 + Math.random() * 44,
+            y: 78,
+            vx: (Math.random() - 0.5) * 1.1,
+            vy: -0.9 - Math.random() * 0.9,
+            life: 1,
+            ch: i % 2 === 0 ? '♪' : '♫',
+            color: noteColors[Math.floor(Math.random() * noteColors.length)],
+          });
         }
-        // Harmonic waveform across center
-        sCtx.globalAlpha = 0.85;
-        sCtx.beginPath();
-        for (let x = 20; x <= 200; x += 4) {
-          const env = Math.sin(((x - 20) / 180) * Math.PI);
-          const y = cy + Math.sin(x * 0.09 + t * 2.5) * env * (4 + energy * 28);
-          if (x === 20) sCtx.moveTo(x, y);
-          else sCtx.lineTo(x, y);
-        }
-        sCtx.strokeStyle = '#FFFFFF';
-        sCtx.lineWidth = 1.6;
-        sCtx.stroke();
-        sCtx.globalAlpha = 1;
-        sonarRaf = requestAnimationFrame(drawSonar);
       };
-      sonarRaf = requestAnimationFrame(drawSonar);
+
+      const drawJukebox = () => {
+        jCtx.clearRect(0, 0, 280, 120);
+        // Pixel jukebox block center bottom
+        jCtx.fillStyle = '#4f2915';
+        jCtx.fillRect(114, 62, 52, 52);
+        jCtx.fillStyle = '#7c4223';
+        jCtx.fillRect(118, 66, 44, 44);
+        jCtx.fillStyle = '#111827';
+        jCtx.fillRect(126, 72, 28, 6);
+        jCtx.fillStyle = '#34d399';
+        jCtx.fillRect(136, 88, 8, 8);
+
+        jCtx.font = 'bold 18px monospace';
+        jCtx.textAlign = 'center';
+        for (let i = notes.length - 1; i >= 0; i--) {
+          const n = notes[i];
+          n.x += n.vx;
+          n.y += n.vy;
+          n.life -= 0.015;
+          if (n.life <= 0) {
+            notes.splice(i, 1);
+            continue;
+          }
+          jCtx.globalAlpha = n.life;
+          jCtx.fillStyle = n.color;
+          jCtx.fillText(n.ch, n.x, n.y);
+        }
+        jCtx.globalAlpha = 1;
+        noteRaf = requestAnimationFrame(drawJukebox);
+      };
+      noteRaf = requestAnimationFrame(drawJukebox);
 
       const playAudio = () => {
-        energy = 1.0;
+        emitNotes();
         sfx.speak(item.word, langData.speechLang, item.id);
       };
-
       document.getElementById('listen-play-btn').addEventListener('click', playAudio);
       setTimeout(playAudio, 180);
 
       document.getElementById('listen-options').addEventListener('click', (e) => {
-        const btn = e.target.closest('.blitz-opt');
+        const btn = e.target.closest('.mc-choice-slot');
         if (!btn || locked) return;
         locked = true;
 
-        this.stage.querySelectorAll('.blitz-opt').forEach((b) => {
+        this.stage.querySelectorAll('.mc-choice-slot').forEach((b) => {
           if (b.dataset.id === item.id) b.classList.add('is-correct');
         });
         const rev = document.getElementById('listen-reveal');
@@ -1294,21 +1114,21 @@ export class GameController {
         e.preventDefault();
         document.getElementById('listen-play-btn')?.click();
       } else if (['1', '2', '3', '4'].includes(e.key)) {
-        this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
+        this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
     window.addEventListener('keydown', onKey);
     this.cleanup = () => {
-      cancelAnimationFrame(sonarRaf);
+      cancelAnimationFrame(noteRaf);
       window.removeEventListener('keydown', onKey);
     };
     renderStep();
   }
 
   // =========================================================================
-  // 08. BOSS SINAVI (CEFR Mastery Seal)
+  // 08. EJDERHA SINAVI (Ender Dragon Purple Bossbar CEFR Exam)
   // =========================================================================
-  _renderBoss(langData, level, words) {
+  _renderDragonBoss(langData, level, words) {
     const totalQ = Math.min(12, words.length);
     const queue = shuffle(words).slice(0, totalQ);
     let idx = 0;
@@ -1326,19 +1146,20 @@ export class GameController {
           sfx.error();
         }
         this.stage.innerHTML = `
-          <div class="result-card ${passed ? 'boss-passed' : ''}">
-            <span class="micro-tag">BOSS SINAVI · ${langData.native} ${level}</span>
-            <h2>${passed ? '👑 MÜHÜR KAZANILDI' : 'SINAV BAŞARISIZ'}</h2>
+          <div class="mc-panel result-panel ${passed ? 'boss-passed' : ''}">
+            <div class="result-icon">${sprite('dragon', 'px-lg')}</div>
+            <span class="mc-tag">EJDERHA SINAVI · ${langData.native} ${level}</span>
+            <h2>${passed ? 'EJDERHA YENİLDİ · MÜHÜR AÇILDI' : 'SINAV BAŞARISIZ'}</h2>
             <div class="boss-score-big">${score} / ${totalQ} (%${pct})</div>
-            <p>${passed ? `${langData.trName} ${level} seviye mührünü açtın (+150 Bonus XP)!` : 'Mührü açmak için en az %80 (10/12) doğruluk gerekiyor.'}</p>
+            <p>${passed ? `${langData.trName} ${level} CEFR mührünü kazandın (+150 Bonus XP)!` : 'Mührü açmak için en az %80 (10/12) doğruluk gerekir.'}</p>
             <div class="result-actions">
-              <button class="arena-btn-primary" id="boss-replay">${passed ? 'SONRAKİ SEVİYE →' : 'TEKRAR DENE ↻'}</button>
+              <button class="mc-btn mc-btn-emerald" id="boss-replay">${passed ? 'SONRAKİ KATMAN →' : 'TEKRAR DENE ↻'}</button>
             </div>
           </div>
         `;
         document.getElementById('boss-replay').addEventListener('click', () => {
           if (passed) this.cb.onNextLevel();
-          else this._renderBoss(langData, level, words);
+          else this._renderDragonBoss(langData, level, words);
         });
         return;
       }
@@ -1349,30 +1170,39 @@ export class GameController {
       const distractors = shuffle(poolAll.filter((w) => w.id !== item.id)).slice(0, 3);
       const options = shuffle([item, ...distractors]);
       const style = idx % 3;
+      const bossHpPct = Math.max(0, Math.round(((totalQ - score) / totalQ) * 100));
 
       this.stage.innerHTML = `
-        <div class="blitz-arena">
-          <div class="blitz-top">
-            <span class="micro-tag">👑 BOSS ${idx + 1} / ${totalQ} · ${style === 2 ? 'SESLİ SINAV' : style === 1 ? 'TR → ' + langData.native : langData.native + ' → TR'}</span>
-            <span class="micro-tag">DOĞRU: ${score} · HEDEF: %80</span>
+        <div class="mc-game-shell mc-boss-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('dragon')} EJDERHA · ${langData.native} ${level}</span>
+            <span class="mc-tag">SORU ${idx + 1} / ${totalQ} · İSABET: ${score}</span>
           </div>
-          <div class="book-progress-bar"><i style="width:${Math.round((idx / totalQ) * 100)}%"></i></div>
 
-          <div class="blitz-prompt-card boss-card">
+          <div class="dragon-bossbar-box">
+            <div class="dragon-boss-name">ENDER EJDERHASI (${langData.native} ${level}) · HP %${bossHpPct}</div>
+            <div class="mc-bossbar-wrap dragon-bar">
+              <div class="mc-bossbar-fill" style="transform:scaleX(${bossHpPct / 100})"></div>
+              <div class="mc-bossbar-notches"></div>
+            </div>
+          </div>
+
+          <div class="mc-panel duel-plaque boss-plaque">
+            <span class="mc-badge">${style === 2 ? 'SESLİ SINAV' : style === 1 ? 'TR → ' + langData.native : langData.native + ' → TR'}</span>
             ${
               style === 2
-                ? `<button class="arena-btn-primary" id="boss-speak">🔊 SESİ DİNLE & YAKALA</button>`
-                : `<div class="blitz-word">${style === 1 ? escapeHtml(item.tr) : formatWordHTML(item.word, langData.code)}</div>`
+                ? `<div style="margin-top:16px"><button class="mc-btn mc-btn-emerald" id="boss-speak">${sprite('noteblock')} SESİ DİNLE & VUR</button></div>`
+                : `<div class="duel-word">${style === 1 ? escapeHtml(item.tr) : formatWordHTML(item.word, langData.code)}</div>`
             }
           </div>
 
-          <div class="blitz-options" id="boss-options">
+          <div class="mc-hotbar-choices" id="boss-options">
             ${options
               .map(
                 (opt, i) => `
-              <button class="blitz-opt" data-id="${opt.id}" data-key="${i + 1}">
-                <span class="opt-key">${i + 1}</span>
-                <span class="opt-text">${style === 1 ? formatWordHTML(opt.word, langData.code) : escapeHtml(opt.tr)}</span>
+              <button class="mc-choice-slot" data-id="${opt.id}" data-key="${i + 1}">
+                <span class="slot-num">${i + 1}</span>
+                <span class="slot-val">${style === 1 ? formatWordHTML(opt.word, langData.code) : escapeHtml(opt.tr)}</span>
               </button>`
               )
               .join('')}
@@ -1387,11 +1217,11 @@ export class GameController {
       }
 
       document.getElementById('boss-options').addEventListener('click', (e) => {
-        const btn = e.target.closest('.blitz-opt');
+        const btn = e.target.closest('.mc-choice-slot');
         if (!btn || locked) return;
         locked = true;
 
-        this.stage.querySelectorAll('.blitz-opt').forEach((b) => {
+        this.stage.querySelectorAll('.mc-choice-slot').forEach((b) => {
           if (b.dataset.id === item.id) b.classList.add('is-correct');
         });
 
@@ -1414,7 +1244,7 @@ export class GameController {
     const onKey = (e) => {
       if (e.target.matches('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
-        this.stage.querySelector(`.blitz-opt[data-key="${e.key}"]`)?.click();
+        this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -1422,10 +1252,21 @@ export class GameController {
     renderStep();
   }
 
+  _startDragonBossWithBrief(langData, level, words) {
+    this._renderBriefing({
+      icon: 'dragon',
+      tag: `${langData.native} · ${level} · RESMİ CEFR SINAVI`,
+      title: 'ENDER EJDERHASI SINAVI',
+      desc: '12 karma soru (DİL→TR, TR→DİL ve Sesli). En az %80 isabet (10/12) yakalayarak Ejderha’yı yen ve bu seviyenin CEFR mührünü (+150 XP) kazan.',
+      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA',
+      onStart: () => this._renderDragonBoss(langData, level, words),
+    });
+  }
+
   // =========================================================================
-  // 09. YAZAR MODU (Active Typing Recall + Virtual Keys)
+  // 09. TÜY & MÜREKKEP (Active Typing Recall + Virtual Umlaut/Cyrillic Keys)
   // =========================================================================
-  _renderType(langData, level, words) {
+  _renderQuillType(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(8, words.length));
     let idx = 0;
     let score = 0;
@@ -1441,17 +1282,18 @@ export class GameController {
       if (idx >= queue.length) {
         sfx.fanfare();
         this.stage.innerHTML = `
-          <div class="result-card">
-            <span class="micro-tag">YAZAR MODU TAMAMLANDI · ${langData.native} ${level}</span>
+          <div class="mc-panel result-panel">
+            <div class="result-icon">${sprite('quill', 'px-lg')}</div>
+            <span class="mc-tag">TÜY & MÜREKKEP BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${queue.length}</h2>
-            <p>Aktif hatırlama (yazarak üretim) uzun süreli hafızayı 3x güçlendirir.</p>
+            <p>Ezberden aktif yazma çalışması uzun süreli hafızayı 3x güçlendirir.</p>
             <div class="result-actions">
-              <button class="arena-btn-primary" id="type-replay">YENİ SET ↻</button>
-              <button class="arena-btn-outline" id="type-next">SONRAKİ SEVİYE →</button>
+              <button class="mc-btn mc-btn-emerald" id="type-replay">YENİ SET ↻</button>
+              <button class="mc-btn" id="type-next">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
-        document.getElementById('type-replay').addEventListener('click', () => this._renderType(langData, level, words));
+        document.getElementById('type-replay').addEventListener('click', () => this._renderQuillType(langData, level, words));
         document.getElementById('type-next').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -1462,38 +1304,38 @@ export class GameController {
       const keys = specialKeys[langData.code] || [];
 
       this.stage.innerHTML = `
-        <div class="type-arena">
-          <div class="blitz-top">
-            <span class="micro-tag">YAZAR ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
-            <div class="cipher-tools">
-              <button class="arena-btn-outline small" id="type-hint">💡 İLK HARF</button>
-              <button class="arena-btn-outline small" id="type-speak">🔊 DİNLE</button>
+        <div class="mc-game-shell mc-type-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('quill')} YAZAR ${idx + 1} / ${queue.length} · ${langData.native} ${level}</span>
+            <div class="hud-inline-btns">
+              <button class="mc-btn mc-btn-sm" id="type-hint">${sprite('lantern')} İLK HARF</button>
+              <button class="mc-btn mc-btn-sm" id="type-speak">${sprite('noteblock')} DİNLE</button>
             </div>
           </div>
 
-          <div class="cipher-clue">
-            <span class="micro-tag">TÜRKÇE ANLAMI · ${langData.trName.toUpperCase()} YAZ</span>
-            <h3>${escapeHtml(item.tr)}</h3>
-            <p class="cipher-sub">
-              ${item.translit ? `<span class="translit-pill">${escapeHtml(item.translit)}</span>` : ''}
+          <div class="mc-panel type-console">
+            <span class="mc-tag">TÜRKÇE ANLAMI · ${langData.trName.toUpperCase()} YAZ</span>
+            <h3 class="console-tr">${escapeHtml(item.tr)}</h3>
+            <p class="anvil-hint">
+              ${item.translit ? `<span class="mc-pill-tag">${escapeHtml(item.translit)}</span>` : ''}
               ${escapeHtml(item.hint || '')} · (${targetBare.length} harf)
             </p>
+
+            <form class="type-form" id="type-form">
+              <input type="text" id="type-input" class="mc-input" placeholder="/ ${langData.trName} kelimeyi yaz (Enter)..." autocomplete="off" spellcheck="false" />
+              <button type="submit" class="mc-btn mc-btn-emerald">GÖNDER →</button>
+            </form>
+
+            <div class="type-feedback" id="type-feedback"></div>
+
+            ${
+              keys.length
+                ? `<div class="vkeys-wrap" id="vkeys-wrap">
+                    ${keys.map((k) => `<button type="button" class="mc-stone-tile small-key" data-ch="${k}">${k}</button>`).join('')}
+                  </div>`
+                : ''
+            }
           </div>
-
-          <form class="type-form" id="type-form">
-            <input type="text" id="type-input" class="type-input" placeholder="${langData.trName} kelimeyi yaz (Enter)..." autocomplete="off" spellcheck="false" />
-            <button type="submit" class="arena-btn-primary">KONTROL ET →</button>
-          </form>
-
-          <div class="type-feedback" id="type-feedback"></div>
-
-          ${
-            keys.length
-              ? `<div class="vkeys-wrap" id="vkeys-wrap">
-                  ${keys.map((k) => `<button type="button" class="vkey-btn keycap-3d" data-ch="${k}">${k}</button>`).join('')}
-                </div>`
-              : ''
-          }
         </div>
       `;
 
@@ -1509,15 +1351,15 @@ export class GameController {
         const cur = input.value;
         input.value = targetBare.slice(0, Math.min(targetBare.length, cur.length + 1));
         input.focus();
-        sfx.tick(680);
+        sfx.noteBlock(640);
       });
 
       document.getElementById('vkeys-wrap')?.addEventListener('click', (e) => {
-        const btn = e.target.closest('.vkey-btn');
+        const btn = e.target.closest('.mc-stone-tile');
         if (!btn) return;
         input.value += btn.dataset.ch;
         input.focus();
-        sfx.tick(540);
+        sfx.tick(520);
       });
 
       document.getElementById('type-form').addEventListener('submit', (e) => {
@@ -1534,7 +1376,7 @@ export class GameController {
 
         if (dist === 0) {
           score++;
-          feedback.innerHTML = `<span class="tf-ok">✓ MÜKEMMEL! ${formatWordHTML(item.word, langData.code)}</span>`;
+          feedback.innerHTML = `<span class="tf-ok">✓ DOĞRU! ${formatWordHTML(item.word, langData.code)}</span>`;
           const rect = input.getBoundingClientRect();
           this.cb.onReward(50, item.id, rect.left + rect.width / 2, rect.top, 5);
           sfx.speak(item.word, langData.speechLang, item.id);
@@ -1560,9 +1402,9 @@ export class GameController {
   }
 
   // =========================================================================
-  // 10. 3D HAFIZA ZİNCİRİ (Holographic Foil Tarot Flip Cards)
+  // 10. SANDIK HAFIZASI (3D Minecraft Chest Flip Cards)
   // =========================================================================
-  _renderMemory(langData, level, words) {
+  _renderChestMemory(langData, level, words) {
     const pairCount = Math.min(6, words.length);
     const picked = shuffle(words).slice(0, pairCount);
     const cards = shuffle([
@@ -1586,26 +1428,25 @@ export class GameController {
     let matched = 0;
 
     this.stage.innerHTML = `
-      <div class="memory-arena">
-        <div class="match-meta">
-          <span class="micro-tag">HOLOGRAFİK 3D KARTLAR · ${langData.native} ${level}</span>
-          <span class="match-timer" id="mem-moves">0 HAMLE</span>
-          <span class="micro-tag" id="mem-left">${pairCount} ÇİFT KALDI</span>
+      <div class="mc-game-shell mc-match-shell">
+        <div class="mc-game-hud">
+          <span class="mc-tag">${sprite('chest')} SANDIK HAFIZASI · ${langData.native} ${level}</span>
+          <span class="mc-clock" id="mem-moves">0 HAMLE</span>
+          <span class="mc-tag" id="mem-left">${pairCount} ÇİFT KALDI</span>
         </div>
         <div class="memory-grid" id="memory-grid">
           ${cards
             .map(
               (c, i) => `
-            <button class="mem-card holo-card" data-idx="${i}">
+            <button class="mem-card chest-card" data-idx="${i}">
               <div class="mem-inner">
-                <div class="mem-face mem-back">
-                  <div class="holo-sheen"></div>
-                  <span class="mem-sigil">✦</span>
-                  <span class="micro-tag">${String(i + 1).padStart(2, '0')}</span>
+                <div class="mem-face chest-back">
+                  ${sprite('chest', 'px-md')}
+                  <span class="chest-num">${String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <div class="mem-face mem-front side-${c.side}">
-                  <span class="mcard-sub">${escapeHtml(c.sub)}</span>
-                  <strong class="mcard-label">${c.html}</strong>
+                <div class="mem-face chest-front side-${c.side}">
+                  <span class="slot-kicker">${escapeHtml(c.sub)}</span>
+                  <strong class="slot-word">${c.html}</strong>
                 </div>
               </div>
             </button>`
@@ -1615,25 +1456,13 @@ export class GameController {
       </div>
     `;
 
-    // Holographic foil pointer shimmer on cards
-    const grid = document.getElementById('memory-grid');
-    grid.addEventListener('pointermove', (e) => {
-      const cardEl = e.target.closest('.holo-card');
-      if (!cardEl) return;
-      const r = cardEl.getBoundingClientRect();
-      const px = ((e.clientX - r.left) / r.width) * 100;
-      const py = ((e.clientY - r.top) / r.height) * 100;
-      cardEl.style.setProperty('--hx', `${px.toFixed(1)}%`);
-      cardEl.style.setProperty('--hy', `${py.toFixed(1)}%`);
-    });
-
-    grid.addEventListener('click', (e) => {
+    document.getElementById('memory-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('.mem-card');
       if (!btn || locked || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
 
       const card = cards[Number(btn.dataset.idx)];
       btn.classList.add('is-flipped');
-      sfx.pageFlip();
+      sfx.chest();
 
       if (!first) {
         first = { btn, card };
@@ -1659,19 +1488,20 @@ export class GameController {
           const stars = moves <= pairCount + 3 ? '★★★' : moves <= pairCount + 7 ? '★★☆' : '★☆☆';
           setTimeout(() => {
             this.stage.innerHTML = `
-              <div class="result-card">
-                <span class="micro-tag">3D HAFIZA ZİNCİRİ TAMAMLANDI</span>
+              <div class="mc-panel result-panel">
+                <div class="result-icon">${sprite('chest', 'px-lg')}</div>
+                <span class="mc-tag">SANDIKLAR AÇILDI</span>
                 <h2>${stars} · ${moves} HAMLE</h2>
-                <p>Tüm holografik 3D kart çiftlerini hafızandan eşleştirdin.</p>
+                <p>Tüm 3D sandık çiftlerini hafızandan eşleştirdin.</p>
                 <div class="result-actions">
-                  <button class="arena-btn-primary" id="mem-replay">YENİ DESTE ↻</button>
-                  <button class="arena-btn-outline" id="mem-next">SONRAKİ SEVİYE →</button>
+                  <button class="mc-btn mc-btn-emerald" id="mem-replay">YENİ SANDIKLAR ↻</button>
+                  <button class="mc-btn" id="mem-next">SONRAKİ KATMAN →</button>
                 </div>
               </div>
             `;
-            document.getElementById('mem-replay').addEventListener('click', () => this._renderMemory(langData, level, words));
+            document.getElementById('mem-replay').addEventListener('click', () => this._renderChestMemory(langData, level, words));
             document.getElementById('mem-next').addEventListener('click', () => this.cb.onNextLevel());
-          }, 550);
+          }, 520);
         }
       } else {
         locked = true;
