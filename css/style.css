@@ -4,6 +4,14 @@
    Zero neon AI-slop, zero backdrop-filter stalls, 60-144 FPS GPU-composited
    ========================================================================== */
 
+@font-face {
+  font-family: 'Minecraft';
+  src: url('../fonts/Minecraft.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #0b0e12;
   --bg-slate: #131820;
@@ -23,21 +31,25 @@
   --amethyst: #c084fc;
   --accent-active: #34d399;
   --accent-glow: rgba(52, 211, 153, 0.22);
-  --font-display: 'Inter', 'Segoe UI Variable Display', 'Helvetica Neue', Arial, sans-serif;
-  --font-pixel: 'Silkscreen', 'Cascadia Mono', 'Consolas', monospace;
+  --font-display: 'Minecraft', 'Inter', 'Segoe UI', sans-serif;
+  --font-pixel: 'Minecraft', 'Cascadia Mono', monospace;
   --bevel: inset 2px 2px 0 rgba(255,255,255,0.11), inset -2px -2px 0 rgba(0,0,0,0.52);
   --bevel-pressed: inset 2px 2px 0 rgba(0,0,0,0.55), inset -2px -2px 0 rgba(255,255,255,0.08);
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
+html { scroll-behavior: smooth; background: var(--bg); color: var(--text); font-synthesis: none; }
 body {
   margin: 0;
   font-family: var(--font-display);
   background: var(--bg);
   color: var(--text);
   overflow-x: hidden;
-  -webkit-font-smoothing: antialiased;
+  letter-spacing: 0.02em;
+}
+h1, h2, h3, .hero-title, .panel-title, .brand-text, .footer-statement {
+  font-family: var(--font-pixel);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.72);
 }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: none; background: none; }

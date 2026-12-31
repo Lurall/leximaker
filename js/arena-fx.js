@@ -277,7 +277,7 @@ export class WordGlobe3D {
       ctx.fillRect(Math.floor(p.sx - sz / 2), Math.floor(p.sy - sz / 2), sz, sz);
 
       if (p.sz > 0.16 || isHov) {
-        ctx.font = `${isHov ? 800 : 600} ${Math.round(11 * p.scale)}px "Segoe UI", sans-serif`;
+        ctx.font = `${Math.round(11 * p.scale)}px "Minecraft", monospace`;
         ctx.fillStyle = isHov ? '#FFFFFF' : 'rgba(241,245,249,0.9)';
         ctx.fillText(p.bare || p.word, p.sx, p.sy - 12 * p.scale);
       }
