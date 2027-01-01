@@ -92,6 +92,7 @@ assets/minecraft/textures/block/*
 !assets/minecraft/textures/block/dark_oak_planks.png
 !assets/minecraft/textures/block/barrel_top.png
 !assets/minecraft/textures/block/cartography_table_top.png
+!assets/minecraft/textures/block/respawn_anchor_bottom_4.png
 
 assets/minecraft/textures/item/*
 !assets/minecraft/textures/item/diamond_sword.png

@@ -388,7 +388,7 @@ export function initVoxelChamber(canvas, options = {}) {
   aCtx.fillRect(0, 0, 96, 96);
 
   const heroCenterBook = loadLocalPng('./assets/minecraft/optifine/cit/items/43efficiency/ef.png');
-  const heroTableTex = loadLocalPng('./assets/minecraft/textures/block/cartography_table_top.png');
+  const heroTableTex = loadLocalPng('./assets/minecraft/textures/block/respawn_anchor_bottom_4.png');
   const flankRelics = [
     loadLocalPng('./assets/minecraft/textures/item/diamond_sword.png'),
     loadLocalPng('./assets/minecraft/textures/item/trident.png'),

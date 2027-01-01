@@ -1,5 +1,5 @@
 // Offline-First Service Worker for LEXIMAKER Minecraft Edition (GitHub Pages PWA)
-const CACHE_NAME = 'leximaker-mc-v29-shell';
+const CACHE_NAME = 'leximaker-mc-v30-shell';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -56,6 +56,7 @@ const SHELL_ASSETS = [
   './assets/minecraft/textures/block/dark_oak_planks.png',
   './assets/minecraft/textures/block/barrel_top.png',
   './assets/minecraft/textures/block/cartography_table_top.png',
+  './assets/minecraft/textures/block/respawn_anchor_bottom_4.png',
   './assets/minecraft/textures/item/wooden_sword.png',
   './assets/minecraft/textures/item/stone_sword.png',
   './assets/minecraft/textures/item/iron_sword.png',
