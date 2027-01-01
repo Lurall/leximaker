@@ -244,10 +244,10 @@ export function initVoxelChamber(canvas, options = {}) {
     }
     ctx.globalAlpha = 1;
 
-    // Hero Centerpiece: Floating Isometric Enchanting Sanctuary (Bookshelf Ring + Enchanting Table + Hovering Book)
+    // Hero Centerpiece: Floating Isometric Enchanting Sanctuary (positioned in open sky, zero headline overlap!)
     if (isHero) {
-      const cx = w * 0.72 + ox * 0.65;
-      const cy = h * 0.52 + oy * 0.65;
+      const cx = (w >= 960 ? w * 0.44 : w * 0.72) + ox * 0.55;
+      const cy = (w >= 960 ? h * 0.27 : h * 0.46) + oy * 0.45;
 
       // Back arc of Oak Bookshelves
       const shelfOffsets = [

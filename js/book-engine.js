@@ -154,7 +154,10 @@ export class BookEngine {
               <!-- RIGHT INTERACTIVE PHYSICAL TURNING LEAF (EXACT 1:1 WIDTH!) -->
               <div class="codex-leaf-slot" id="book-leaf-slot" title="Sola sürükle veya tıkla">
                 <div class="codex-underpage" aria-hidden="true">
-                  <span class="underpage-label">Sayfa ${((idx + 1) % deck.length) + 1} / ${deck.length}</span>
+                  <div class="underpage-emblem">${sprite('book', 'px-md')}</div>
+                  <span class="underpage-label">SONRAKİ · SAYFA ${((idx + 1) % deck.length) + 1} / ${deck.length}</span>
+                  <span class="underpage-next-cat">${escapeHtml((deck[(idx + 1) % deck.length]?.cat) || level)}</span>
+                  <span class="underpage-hint">Devam etmek için SM-2 (1–4) seç veya → tuşuna bas</span>
                 </div>
                 <div class="book-riffle-layer" id="book-riffle-layer" aria-hidden="true"></div>
 

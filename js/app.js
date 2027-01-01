@@ -62,14 +62,14 @@ const RANKS = [
 const MODE_CARDS = [
   { mode: 'book', icon: 'book', tag: 'MOD 01 · KÜRSÜ & SM-2', title: 'BÜYÜLÜ KİTAP', desc: 'Gerçek 3D sayfa çevirme fiziği, sürükle-kıvır, 5 yapraklı karıştırma ve SM-2 aralıklı tekrar.' },
   { mode: 'match', icon: 'crafting', tag: 'MOD 02 · ENVANTER', title: 'ÇALIŞMA MASASI', desc: 'Türkçe ve hedef dil bloklarını süreli envanter matrisinde eşleştir, büyü bağıyla birleştir.' },
-  { mode: 'blitz', icon: 'sword', tag: 'MOD 03 · BOSSBAR PVP', title: 'ARENA DÜELLOSU', desc: '7.5 sn geri sayım barına karşı 1–4 hotbar slotlarıyla refleks testi. Çift yönlü DİL↔TR.' },
+  { mode: 'blitz', icon: 'sword', tag: 'MOD 03 · BOSSBAR PVP', title: 'ARENA DÜELLOSU', desc: '7.5 sn geri sayım barına karşı 1–4 hotbar slotlarıyla refleks testi. Çift yönlü DİL / TR.' },
   { mode: 'cipher', icon: 'anvil', tag: 'MOD 04 · ÖRS TEZGAHI', title: 'ÖRS ŞİFRESİ', desc: 'Taş harf bloklarını dizip kelimeyi örste döv; Kiril ve Almanca umlaut klavyesi gerekmez.' },
   { mode: 'sentence', icon: 'sign', tag: 'MOD 05 · MEŞE TABELA', title: 'TABELA MİMARI', desc: 'Asılı meşe tabeladaki boşluğu gerçek cümle bağlamında doldur, tam cümleyi sesli dinle.' },
   { mode: 'rain', icon: 'bow', tag: 'MOD 06 · GECE SAVUNMASI', title: 'OKÇU KULESİ', desc: 'Gece göğünden düşen kelime bloklarını surlara inmeden ok ve yayla vur. 3 piksel kalp.' },
   { mode: 'listen', icon: 'jukebox', tag: 'MOD 07 · KULAK EĞİTİMİ', title: 'MÜZİK KUTUSU', desc: 'Yazı yok — müzik kutusundan çıkan notalar eşliğinde Neural ana dil telaffuzunu yakala.' },
   { mode: 'boss', icon: 'dragon', tag: 'MOD 08 · CEFR SINAVI', title: 'EJDERHA SINAVI', desc: '12 soruluk karma sınavda Ender Ejderhası’nın canını %80+ isabetle erit, CEFR mührünü kap.' },
   { mode: 'type', icon: 'quill', tag: 'MOD 09 · AKTİF HATIRLAMA', title: 'TÜY & MÜREKKEP', desc: 'Kelimeyi ezberden konsola yaz; 1 harf yazım toleransı ve sanal Kiril/Umlaut tuşları dahil.' },
-  { mode: 'memory', icon: 'chest', tag: 'MOD 10 · 3D KART OYUNU', title: 'SANDIK HAFIZASI', desc: '12 kapalı 3D sandığı açarak Türkçe ↔ hedef dil çiftlerini en az hamlede bul, ★★★ al.' },
+  { mode: 'memory', icon: 'chest', tag: 'MOD 10 · 3D KART OYUNU', title: 'SANDIK HAFIZASI', desc: '12 kapalı 3D sandığı açarak Türkçe ve hedef dil çiftlerini en az hamlede bul, 3 YILDIZ al.' },
 ];
 
 const STORAGE_KEY = 'leximaker_state_v1';
@@ -174,19 +174,22 @@ function initFPSMeter() {
   const el = document.getElementById('fps-meter');
   if (!el) return;
   let frames = 0;
-  let last = performance.now();
+  let last = 0;
   const step = (now) => {
+    if (!last) last = now;
     frames++;
     if (now - last >= 600) {
-      const fps = Math.round((frames * 1000) / (now - last));
-      el.textContent = `${fps} FPS`;
-      el.style.color = fps >= 55 ? '#34d399' : fps >= 35 ? '#f59e0b' : '#ef4444';
+      if (frames >= 5) {
+        const fps = Math.round((frames * 1000) / (now - last));
+        el.textContent = `${fps} FPS`;
+        el.style.color = fps >= 55 ? '#34d399' : fps >= 35 ? '#f59e0b' : '#ef4444';
+      }
       frames = 0;
       last = now;
     }
     requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  setTimeout(() => requestAnimationFrame(step), 900);
 }
 
 function playMaskTransition(label, onMidpoint) {
@@ -261,9 +264,9 @@ function showAdvancementToast(adv) {
   advTimer = setTimeout(() => el.classList.remove('show'), 3600);
 }
 
-// 3D Vertical Enchanting Tier Drum
+// 3D Vertical Enchanting Tier Drum (starts at B1 so top & bottom arcs are balanced!)
 let drumLang = 'de';
-let drumIndex = 0;
+let drumIndex = 2;
 
 function initDrumSelector() {
   const stage = document.getElementById('drum-stage');
@@ -332,7 +335,7 @@ function initDrumSelector() {
       const pct = words.length ? Math.round((done / words.length) * 100) : 0;
       return `
         <button class="wmap-node ${sealed ? 'is-sealed' : ''} ${i === drumIndex ? 'is-current' : ''}" data-wmap-lvl="${lv}">
-          <span class="wmap-lvl">${lv}${sealed ? ' ★' : ''}</span>
+          <span class="wmap-lvl">${lv}${sealed ? ' [OK]' : ''}</span>
           <strong class="wmap-tier">${tiers[lv]}</strong>
           <div class="mc-xp-strip wmap-bar"><i style="width:${pct}%"></i></div>
           <span class="wmap-count">${done}/${words.length}</span>
@@ -503,7 +506,7 @@ function updateTelemetryUI() {
       if (pill) {
         const sealed = Boolean(state.bossSeals?.[`${code}:${lv}`]);
         pill.classList.toggle('is-sealed', sealed);
-        pill.textContent = sealed ? `${lv} ★` : lv;
+        pill.textContent = sealed ? `${lv} +` : lv;
       }
     });
   });
@@ -545,7 +548,7 @@ const gameCtrl = new GameController(arenaStage, {
     const idx = state.favorites.indexOf(id);
     if (idx === -1) {
       state.favorites.push(id);
-      showCallout('★ FAVORİLERE EKLENDİ');
+      showCallout('FAVORİLERE EKLENDİ!');
     } else {
       state.favorites.splice(idx, 1);
       showCallout('FAVORİLERDEN ÇIKARILDI');
@@ -910,7 +913,7 @@ function renderVault() {
         <div class="srow-left">
           <span class="srow-badge" style="border-color:${lang.accent};color:${lang.accent}">${code.toUpperCase()} · ${lvl}</span>
           <span class="status-pill st-${st.key}">${st.label}</span>
-          ${isFav ? '<span class="status-pill st-fav">★ FAV</span>' : ''}
+          ${isFav ? '<span class="status-pill st-fav">FAV</span>' : ''}
           <div>
             <strong>${formatWordHTML(w.word, code)}</strong>
             ${w.translit ? `<small class="srow-translit">(${w.translit})</small>` : ''}

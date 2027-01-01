@@ -282,12 +282,12 @@ export class GameController {
             sfx.fanfare();
             const isNewBest = this.cb.onRecordMatch?.(elapsed);
             const bestNow = this.cb.getState?.()?.records?.bestMatchSec;
-            this.cb.callout(isNewBest ? `★ YENİ REKOR · ${elapsed.toFixed(1)}s!` : `ÜRETİM TAMAMLANDI · ${elapsed.toFixed(1)}s!`);
+            this.cb.callout(isNewBest ? `YENİ REKOR · ${elapsed.toFixed(1)}s!` : `ÜRETİM TAMAMLANDI · ${elapsed.toFixed(1)}s!`);
             setTimeout(() => {
               this.stage.innerHTML = `
                 <div class="mc-panel result-panel">
                   <div class="result-icon">${sprite('crafting', 'px-lg')}</div>
-                  <span class="mc-tag">${isNewBest ? '★ YENİ KİŞİSEL REKOR' : 'ÇALIŞMA MASASI TEMİZLENDİ'}</span>
+                  <span class="mc-tag">${isNewBest ? 'YENİ KİŞİSEL REKOR!' : 'ÇALIŞMA MASASI TEMİZLENDİ'}</span>
                   <h2>${elapsed.toFixed(1)} SANİYE</h2>
                   <p>${langData.trName} ${level} seviyesinden ${pairCount} kelime tarifini birleştirdin.${bestNow ? ` En iyi süren: ${bestNow.toFixed(1)}s.` : ''}</p>
                   <div class="result-actions">
@@ -476,7 +476,7 @@ export class GameController {
       tag: `${langData.native} · ${level} · REFLEKS SAVAŞI`,
       title: 'ARENA DÜELLOSU',
       desc: '10 kelimede her soru için 7.5 saniyen var. Bossbar bitmeden doğru karşılığı seç, seri kombolarla XP katla.',
-      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA · ÜST BARDAN DİL↔TR ÇEVİR',
+      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA · ÜST BARDAN DİL / TR ÇEVİR',
       onStart: () => this._renderArenaDuel(langData, level, words),
     });
   }
@@ -885,7 +885,7 @@ export class GameController {
       this.stage.innerHTML = `
         <div class="mc-panel result-panel">
           <div class="result-icon">${sprite('bow', 'px-lg')}</div>
-          <span class="mc-tag">${isNewRec ? '★ YENİ KULE REKORU' : `OKÇU KULESİ BİTTİ · DALGA ${wave}`}</span>
+          <span class="mc-tag">${isNewRec ? 'YENİ KULE REKORU!' : `OKÇU KULESİ BİTTİ · DALGA ${wave}`}</span>
           <h2>${cleared} BLOK VURULDU</h2>
           <p>${cleared >= 12 ? 'Keskin nişancı! Kuleyi başarıyla savundun.' : 'İyi savunma — bir el daha atıp dalga rekorunu kır.'} (En yüksek skorun: ${bestNow})</p>
           <div class="result-actions">
@@ -1571,7 +1571,7 @@ export class GameController {
 
         if (matched === pairCount) {
           sfx.fanfare();
-          const stars = moves <= pairCount + 3 ? '★★★' : moves <= pairCount + 7 ? '★★☆' : '★☆☆';
+          const stars = moves <= pairCount + 3 ? '3 / 3 YILDIZ' : moves <= pairCount + 7 ? '2 / 3 YILDIZ' : '1 / 3 YILDIZ';
           setTimeout(() => {
             this.stage.innerHTML = `
               <div class="mc-panel result-panel">

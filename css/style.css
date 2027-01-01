@@ -585,8 +585,9 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 
 .arena-stage {
   position: relative; z-index: 2; flex: 1; overflow-y: auto;
-  display: flex; align-items: center; justify-content: center; padding: 24px;
+  display: flex; align-items: flex-start; justify-content: center; padding: 24px;
 }
+.arena-stage > * { margin: auto 0; }
 .arena-stage.shake { animation: arenaShake 0.28s ease; }
 @keyframes arenaShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
 
@@ -799,11 +800,19 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 .codex-leaf-slot:active { cursor: grabbing; }
 .codex-underpage {
   position: absolute; inset: 0;
-  background: #e6d7b2; border: 2px solid #2b1a0c; border-left: none;
-  box-shadow: inset 18px 0 0 #d7c498, 0 5px 0 #d5c295, 0 8px 0 #a99264;
-  display: flex; align-items: center; justify-content: center;
-  font-family: var(--font-pixel); font-size: 12px; color: rgba(43, 26, 12, 0.45);
+  background: #e9dbb8; border: 2px solid #2b1a0c; border-left: none;
+  box-shadow: inset 18px 0 0 #d7c498, inset 0 -6px 0 #d5c295, 0 5px 0 #d5c295, 0 8px 0 #a99264;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px 28px; text-align: center;
+  font-family: var(--font-pixel); color: #5b4730;
 }
+.underpage-emblem { opacity: 0.72; }
+.underpage-label { font-size: 11px; color: #6c573c; letter-spacing: 0.08em; }
+.underpage-next-cat {
+  padding: 4px 10px; border: 2px solid #b59d70; background: #f5ebd1;
+  font-size: 11px; color: #3a2715;
+}
+.underpage-hint { font-size: 10px; color: #7e6648; max-width: 240px; line-height: 1.5; }
 .leaf-cast-shadow {
   position: absolute; inset: 0; pointer-events: none; z-index: 2; opacity: 0;
   background: linear-gradient(90deg, rgba(22, 11, 4, 0.55) 0%, rgba(22, 11, 4, 0.16) 45%, transparent 80%);
@@ -821,6 +830,7 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   padding: 20px 24px 16px 26px;
   display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center;
 }
+.codex-front .leaf-top-bar { padding-right: 46px; }
 .codex-front {
   border-left: none;
   box-shadow:
@@ -1080,12 +1090,27 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   position: absolute; inset: 0; backface-visibility: hidden; border-radius: 3px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; text-align: center;
 }
+/* Authentic Minecraft Oak Chest Lid Seam + Silver Latch Lock */
 .chest-back {
-  background: linear-gradient(180deg, #8b5a2b 0%, #6d431d 100%);
-  border: 2px solid #2b1809; box-shadow: inset 2px 2px 0 rgba(255,220,160,0.25), inset -2px -2px 0 rgba(0,0,0,0.45);
-  gap: 4px;
+  position: relative;
+  background:
+    repeating-linear-gradient(180deg, #9c6831 0 18px, #855625 18px 20px),
+    #8b5a2b;
+  border: 3px solid #241307;
+  box-shadow: inset 3px 3px 0 rgba(255, 224, 166, 0.28), inset -3px -3px 0 rgba(0, 0, 0, 0.48);
+  gap: 6px;
 }
-.chest-num { font-family: var(--font-pixel); font-size: 10px; color: #fef3c7; }
+.chest-back::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 38%; height: 4px;
+  background: #241307; box-shadow: 0 2px 0 rgba(255, 220, 160, 0.16); pointer-events: none;
+}
+.chest-back::after {
+  content: ''; position: absolute; left: 50%; top: 38%; transform: translate(-50%, -4px);
+  width: 16px; height: 22px; background: #cbd5e1; border: 2px solid #1e1208;
+  box-shadow: inset 2px 2px 0 #f8fafc, inset -2px -2px 0 #64748b; pointer-events: none;
+}
+.chest-back .mc-px { position: relative; z-index: 2; opacity: 0.92; margin-top: 14px; }
+.chest-num { position: relative; z-index: 2; font-family: var(--font-pixel); font-size: 11px; color: #fef3c7; text-shadow: 0 2px 0 #241307; }
 .chest-front {
   transform: rotateY(180deg); background: #19212c; border: 2px solid var(--emerald);
   box-shadow: var(--bevel); gap: 4px;
@@ -1400,11 +1425,12 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   .arena-stage { padding: 10px 18px; }
   .codex-stage { padding: 4px 0 10px; }
   .codex-hardcover, .codex-leaf-slot { min-height: 350px; }
-  .codex-left { padding: 18px 24px 16px 20px; }
-  .leaf-face { padding: 20px; }
+  .codex-left { padding: 16px 22px 14px 18px; }
+  .leaf-face { padding: 16px 20px 14px 22px; }
   .mc-night-sky { height: 245px; }
   .mc-hotbar-dock { padding: 4px 12px 8px; }
-  .hotbar-slot { width: 58px; height: 52px; }
+  .hotbar-slot { width: 62px; height: 56px; gap: 3px; }
+  .hotbar-slot .mc-px.px-md { width: 24px; height: 24px; }
 }
 @media (max-width: 1240px) {
   .bento-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1431,6 +1457,18 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 }
 @media (max-width: 720px) {
   .mc-nav-btn { display: none; }
+  .arena-topbar { padding: 6px 10px; gap: 5px; }
+  .arena-mode-title, #arena-fullscreen-btn { display: none; }
+  .arena-left { width: 100%; justify-content: space-between; gap: 6px; }
+  .arena-crumbs { flex: 1; justify-content: flex-end; }
+  .mc-select { padding: 5px 8px; font-size: 10px; }
+  .arena-hud { width: 100%; gap: 4px; }
+  .hud-chip { padding: 4px 6px; font-size: 9px; gap: 4px; }
+  .hud-chip strong { font-size: 9px; }
+  .arena-stage { padding: 10px 12px; }
+  .mc-hotbar-dock { padding: 4px 8px 6px; gap: 4px; }
+  .hotbar-slot { width: 54px; height: 50px; }
+  .hotbar-slot .mc-px.px-md { width: 22px; height: 22px; }
 }
 @media (max-width: 560px) {
   .telemetry-grid, .mc-slot-grid, .memory-grid { grid-template-columns: repeat(2, 1fr); }
