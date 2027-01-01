@@ -264,6 +264,12 @@
   - `js/book-engine.js`, `css/style.css`: `SONRAKİ YAPRAK →` / `← ÖNCEKİ YAPRAK` / `← →` / sayfa noktalarında gerçek 3D parşömen sayfa çevirme animasyonu (`.codex-turn-sheet.turn-next` / `turn-prev`) + `sfx.pageFlip()` eklendi. Çevrilmiş durumda sağ sayfa (`.codex-underpage.is-revealed`) dolu ve etkileşimli bir çalışma kartına dönüştürüldü (Örnek Cümle + Türkçe çeviri + `CÜMLEYİ DİNLE (E)` + SM-2 Durum/Tekrar/Kategori kutuları + `SONRAKİ` butonu); mobilde (390×844) arka yüz tek ekrana tam sığıyor.
   - `sw.js` (`leximaker-mc-v28-shell`): Headless Edge QA (`1440×900` + `390×844`) 0 konsol hatası, 0 404, 0 kırık PNG ve 0 taşmayla doğrulandı.
 
+### Tur 52 — Lobi, 3D Blok Atlası, 1366×768 Laptop & 390×844 Mobil Hero Sıralama Cilası
+- **Ne yakaladım (Headless Edge 390px Mobil Hero QA):** 390×844 mobil ekranda `.hero-left-meta` üstte kaldığı için ana `"Üç Biyom. On Zanaat. A1'den C2'ye."` başlığı ekranın alt kısmına itiliyordu.
+- **Ne değiştirdim:**
+  - `css/style.css`: `<960px` mobilde `.hero-right-headline { order: -1; }` ile ana başlık ve istatistik kartı en üste alındı, `.hero-left-meta` kompaktlaştırıldı.
+  - `sw.js` (`leximaker-mc-v29-shell`): 1440px, 1366px ve 390px mobil QA 0 hatada doğrulandı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

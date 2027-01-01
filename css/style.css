@@ -1819,7 +1819,9 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   .codex-back { padding: 12px 14px; }
   .codex-quote { padding: 8px 10px; margin-bottom: 6px; }
   .codex-tr { margin: 4px 0; font-size: 22px; }
-  .hero-right-headline { padding-left: 0; }
+  .hero-right-headline { padding-left: 0; order: -1; }
+  .hero-left-meta { padding: 16px; }
+  .hero-stats-row { padding: 10px 14px; gap: 16px; }
   .telemetry-grid { grid-template-columns: 1fr 1fr; padding: 0 20px; }
   .bento-grid { grid-template-columns: 1fr; padding: 0 20px; }
   .quests-grid, .mc-hotbar-choices { grid-template-columns: 1fr; }
