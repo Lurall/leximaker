@@ -201,7 +201,30 @@ export const MC_SPRITES = {
   steveFallback: `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="#c69672"/><rect width="8" height="2" fill="#3b2618"/><rect x="0" y="2" width="1" height="1" fill="#3b2618"/><rect x="7" y="2" width="1" height="1" fill="#3b2618"/><rect x="1" y="4" width="1" height="1" fill="#ffffff"/><rect x="2" y="4" width="1" height="1" fill="#4f46e5"/><rect x="5" y="4" width="1" height="1" fill="#4f46e5"/><rect x="6" y="4" width="1" height="1" fill="#ffffff"/><rect x="3" y="5" width="2" height="1" fill="#8d5b3e"/><rect x="2" y="6" width="4" height="2" fill="#5c3621"/><rect x="3" y="6" width="2" height="1" fill="#a67252"/></svg>')}`,
 };
 
+// Authentic local Minecraft 16x16 / 9x9 PNG textures (rendered with image-rendering: pixelated)
+export const MC_PNG_SPRITES = {
+  sword: './assets/minecraft/textures/item/diamond_sword.png',
+  netheriteSword: './assets/minecraft/textures/item/netherite_sword.png',
+  goldenSword: './assets/minecraft/textures/item/golden_sword.png',
+  ironSword: './assets/minecraft/textures/item/iron_sword.png',
+  stoneSword: './assets/minecraft/textures/item/stone_sword.png',
+  woodenSword: './assets/minecraft/textures/item/wooden_sword.png',
+  compass: './assets/minecraft/textures/item/compass_00.png',
+  xpOrb: './assets/minecraft/textures/item/experience_bottle.png',
+  netherite: './assets/minecraft/textures/item/netherite_ingot.png',
+  trident: './assets/minecraft/textures/item/trident.png',
+  arrow: './assets/minecraft/textures/item/spectral_arrow.png',
+  cartography: './assets/minecraft/textures/block/cartography_table_top.png',
+  heart: './assets/minecraft/textures/gui/sprites/hud/heart/full.png',
+  heartEmpty: './assets/minecraft/textures/gui/sprites/hud/heart/container.png',
+};
+
 export function sprite(name, extraClass = '') {
+  const pngSrc = MC_PNG_SPRITES[name];
+  if (pngSrc) {
+    const cls = extraClass ? `mc-px ${extraClass}` : 'mc-px';
+    return `<img class="${cls}" src="${pngSrc}" alt="" aria-hidden="true" decoding="async" />`;
+  }
   const raw = MC_SPRITES[name] || MC_SPRITES.emerald;
   return extraClass ? raw.replace('class="mc-px"', `class="mc-px ${extraClass}"`) : raw;
 }

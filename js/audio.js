@@ -10,9 +10,44 @@ class SoundEngine {
     this.voices = [];
     this.rate = 0.94;
     this.audioCache = new Map();
+    this.sfxBuffers = new Map();
+    this.sfxLoading = new Set();
     this.currentAudio = null;
     this.onVoiceWarning = null;
     this._initVoices();
+  }
+
+  // Lazy-decode authentic local Minecraft .ogg SFX into WebAudio AudioBuffer (0-latency playback, procedural fallback)
+  _playRealOgg(key, path, volume = 0.24, rate = 1.0) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return false;
+    const buf = this.sfxBuffers.get(key);
+    if (buf) {
+      try {
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = buf;
+        src.playbackRate.value = rate;
+        gain.gain.value = volume;
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    if (!this.sfxLoading.has(key) && typeof fetch === 'function') {
+      this.sfxLoading.add(key);
+      fetch(path)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+        .then((decoded) => {
+          if (decoded) this.sfxBuffers.set(key, decoded);
+        })
+        .catch(() => {});
+    }
+    return false;
   }
 
   // Calm C418-inspired procedural pentatonic piano/pad ambient music (0 bytes!)
@@ -149,8 +184,9 @@ class SoundEngine {
     osc.stop(now + 0.036);
   }
 
-  // Classic Minecraft Stone Button Click
+  // Classic Minecraft Stone Button Click (real click.ogg with procedural fallback)
   click() {
+    if (this._playRealOgg('click', './assets/minecraft/sounds/random/click.ogg', 0.26, 0.96 + Math.random() * 0.08)) return;
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -278,8 +314,9 @@ class SoundEngine {
     osc.stop(now + 0.15);
   }
 
-  // Minecraft Wooden Chest Flip Snap
+  // Minecraft Wooden Chest Flip Snap (real block/open.ogg with procedural fallback)
   chest() {
+    if (this._playRealOgg('chest', './assets/minecraft/sounds/block/open.ogg', 0.22, 0.95 + Math.random() * 0.1)) return;
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -344,8 +381,9 @@ class SoundEngine {
     });
   }
 
-  // Nether/Biome Portal Whoosh
+  // Nether/Biome Portal Whoosh (real endermen/portal.ogg with procedural fallback)
   whoosh() {
+    if (this._playRealOgg('portal', './assets/minecraft/sounds/mob/endermen/portal.ogg', 0.22, 1.0)) return;
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;

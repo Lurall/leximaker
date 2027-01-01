@@ -324,6 +324,7 @@ function initDrumSelector() {
     if (!strip) return;
     const langObj = LANGS[drumLang];
     const tiers = { A1: 'TAHTA', A2: 'TAŞ', B1: 'DEMİR', B2: 'ALTIN', C1: 'ELMAS', C2: 'NETHERITE' };
+    const tierIcons = { A1: 'woodenSword', A2: 'stoneSword', B1: 'ironSword', B2: 'goldenSword', C1: 'sword', C2: 'netheriteSword' };
     let langLearned = 0;
     let langTotal = 0;
     strip.innerHTML = LEVELS.map((lv, i) => {
@@ -335,6 +336,7 @@ function initDrumSelector() {
       const pct = words.length ? Math.round((done / words.length) * 100) : 0;
       return `
         <button class="wmap-node ${sealed ? 'is-sealed' : ''} ${i === drumIndex ? 'is-current' : ''}" data-wmap-lvl="${lv}">
+          ${sprite(tierIcons[lv], 'px-md')}
           <span class="wmap-lvl">${lv}${sealed ? ' [OK]' : ''}</span>
           <strong class="wmap-tier">${tiers[lv]}</strong>
           <div class="mc-xp-strip wmap-bar"><i style="width:${pct}%"></i></div>

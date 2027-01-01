@@ -375,9 +375,8 @@ export class GameController {
           </div>
 
           <!-- Minecraft Segmented Bossbar Timer -->
-          <div class="mc-bossbar-wrap">
+          <div class="mc-bossbar-wrap duel-bar">
             <div class="mc-bossbar-fill" id="duel-bar"></div>
-            <div class="mc-bossbar-notches"></div>
           </div>
 
           <div class="mc-panel duel-plaque">
@@ -445,7 +444,7 @@ export class GameController {
       const tick = (now) => {
         if (answered) return;
         const left = Math.max(0, 1 - (now - start) / LIMIT_MS);
-        if (bar) bar.style.transform = `scaleX(${left})`;
+        if (bar) bar.style.clipPath = `inset(0 ${((1 - left) * 100).toFixed(2)}% 0 0)`;
         if (secEl) secEl.textContent = ((left * LIMIT_MS) / 1000).toFixed(1) + 's';
         if (left <= 0) {
           resolveAnswer(null, null);
@@ -1255,8 +1254,7 @@ export class GameController {
           <div class="dragon-bossbar-box">
             <div class="dragon-boss-name">ENDER EJDERHASI (${langData.native} ${level}) · HP %${bossHpPct}</div>
             <div class="mc-bossbar-wrap dragon-bar">
-              <div class="mc-bossbar-fill" style="transform:scaleX(${bossHpPct / 100})"></div>
-              <div class="mc-bossbar-notches"></div>
+              <div class="mc-bossbar-fill" style="clip-path:inset(0 ${(100 - bossHpPct).toFixed(1)}% 0 0)"></div>
             </div>
           </div>
 

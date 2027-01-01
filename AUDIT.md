@@ -138,6 +138,15 @@
   - `js/app.js`: F3 Profil kartlarına favori sayısı, Kule rekoru ve Çalışma Masası en iyi süresi eklendi.
 - **Sonuç (`mc_audit.mjs` + `self_test.mjs`):** 111 DOM ID, 18 sprite, 16 başarım, 19 SW varlığı, 540 benzersiz kelime, 0 kopya, 0 ham emoji, 0 cloze regex kaçırması, 0 sözdizimi hatası.
 
+### Tur 19 & Tur 20 — Gerçek Minecraft Asset Entegrasyonu, Canlı Bossbar’lar & 6 Katmanlı Kılıç Haritası
+- **Ne düşündüm:** `assets/minecraft/` altındaki gerçek piksel dokuları (`textures/gui`, `textures/block`, `textures/item`) ve gerçek Minecraft `.ogg` seslerini zorla sıkıştırmadan, yalnızca estetikle %100 uyuşan seçkin varlıkları (`~120 KB`, `.gitignore` ile ham paket şişkinliğinden arındırılmış) piksel-keskin (`image-rendering: pixelated`) biçimde entegre edelim.
+- **Ne değiştirdim:**
+  - `css/style.css` & `js/games.js`: Gerçek `options_background.png` (Deepslate paneller/menü/harita), `widget/button.png` & `button_highlighted.png`, `hud/experience_bar_*.png`, `hud/hotbar_selection.png` (`::after` dış çerçeveyle sıfır etiket kırpılması), `toast/advancement.png` ve 4 gerçek başarım çerçevesi (`task/goal/challenge`), `boss_bar/pink_*.png` (Ender Ejderhası baş barı, `clip-path` ile sıfır esneme) ve `boss_bar/red_*.png` (Arena Düellosu Pillager Raid barı), `block/dark_oak_planks.png` (Tabela Mimarı & Sandık Hafızası).
+  - `js/mc-sprites.js` & `js/app.js`: Gerçek 16×16 piksel item PNG’leri (`wooden/stone/iron/golden/diamond/netherite_sword.png`, `compass_00.png`, `experience_bottle.png`, `netherite_ingot.png`, `trident.png`, `spectral_arrow.png`, 9×9 `heart/full.png` & `container.png`); CEFR Dünya Haritası’na 6 gerçek maden kılıcı eklendi.
+  - `js/audio.js`: Gerçek `random/click.ogg`, `block/open.ogg` ve `mob/endermen/portal.ogg` WebAudio `AudioBuffer` önbelleği + sıfır gecikmeli prosedürel fallback.
+  - `sw.js` (`leximaker-mc-v13-shell`) & `.gitignore`: Yalnızca aktif 36 gerçek asset git’e ve offline PWA önbelleğine eklendi.
+- **Headless Edge QA (1440×900 · 1366×768 · 390×844 Mobil):** 0 konsol hatası, 0 404/kırık görsel, 0 yatay taşma, aktif hotbar etiket kırpılması ve mobil hero okunabilirliği yakalanıp giderildi.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
