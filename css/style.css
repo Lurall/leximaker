@@ -1603,6 +1603,13 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   .codex-spine, .codex-ribbon { display: none; }
   .codex-leaf { transform-origin: center center; }
   .codex-underpage { display: none; }
+  .codex-hardcover { padding: 10px; }
+  .codex-left { padding: 12px 14px; }
+  .codex-marginalia { margin: 6px 0 8px; padding: 8px 10px; }
+  .codex-leaf-slot { min-height: 330px; }
+  .codex-back { padding: 12px 14px; }
+  .codex-quote { padding: 8px 10px; margin-bottom: 6px; }
+  .codex-tr { margin: 4px 0; font-size: 22px; }
   .hero-right-headline { padding-left: 0; }
   .telemetry-grid { grid-template-columns: 1fr 1fr; padding: 0 20px; }
   .bento-grid { grid-template-columns: 1fr; padding: 0 20px; }

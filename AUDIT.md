@@ -215,6 +215,13 @@
   - Veri & Ses Bütünlüğü: **540/540 benzersiz ID (0 kopya)** ve **1080/1080 Neural MP3 (0 eksik kelime/cümle sesi)** doğrulandı.
   - `sw.js` (`leximaker-mc-v21-shell`): 61/61 PWA varlığı + Red-Team QA 0 hatada.
 
+### Tur 39 & Tur 40 — Mobil 390px Kitap Arka Yüzü SM-2 Sığdırma & `/` Hızlı Sözlük Kısayolu
+- **Ne düşündüm:** 390×844 mobil ekranda 3D Kitap çevrildiğinde arka yüzdeki 4 SM-2 butonu da kaydırmasız görünmeli; ayrıca ana sayfada `/` tuşuyla 540 kelimelik Büyülü Sözlük anında açılmalı.
+- **Ne değiştirdim:**
+  - `css/style.css`: `<960px` mobilde `.codex-hardcover`, `.codex-left`, `.codex-marginalia`, `.codex-back` ve `.codex-quote` dikey ritmi sıkılaştırılarak 4 SM-2 butonu tek bakışta görünür hale getirildi.
+  - `js/app.js`: Ana sayfada `/` hızlı sözlük kısayolu eklendi.
+  - `sw.js` (`leximaker-mc-v22-shell`): 61/61 varlık doğrulandı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

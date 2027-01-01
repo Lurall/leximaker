@@ -1547,6 +1547,13 @@ function boot() {
     }
     if (e.target?.matches?.('input, select, textarea')) return;
 
+    // '/' quick-opens the 540-word Dictionary outside Arena
+    if (e.key === '/' && !arenaModal.classList.contains('is-open')) {
+      e.preventDefault();
+      openSearch();
+      return;
+    }
+
     // F3 or ? toggles authentic Minecraft F3 Debug Telemetry Overlay
     if (e.key === 'F3' || e.key === '?') {
       e.preventDefault();
