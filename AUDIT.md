@@ -208,6 +208,13 @@
   - `css/style.css`: Altın piksel `:focus-visible` odak çerçevesi + `@media (prefers-reduced-motion: reduce)` kuralı eklendi.
   - `sw.js` (`leximaker-mc-v20-shell`): 61/61 varlık doğrulandı.
 
+### Tur 38 — Kalıcı Ses & Telaffuz Hızı Tercihleri + 540 Kelime / 1080 MP3 Bütünlük Denetimi
+- **Ne düşündüm:** Kullanıcının seçtiği `0.75x` yavaş telaffuz ve `SES: AÇIK/KAPALI` tercihi sayfa yenilendiğinde kaybolmamalı; ayrıca 540 kelime ve 1080 MP3 dosyasının tamamı sıfır eksiksiz doğrulanmalı.
+- **Ne değiştirdim:**
+  - `js/srs.js`, `js/app.js`: `state.prefs` (`soundEnabled`, `speechRate`) kalıcı olarak `localStorage`’a kaydedilip açılışta geri yükleniyor.
+  - Veri & Ses Bütünlüğü: **540/540 benzersiz ID (0 kopya)** ve **1080/1080 Neural MP3 (0 eksik kelime/cümle sesi)** doğrulandı.
+  - `sw.js` (`leximaker-mc-v21-shell`): 61/61 PWA varlığı + Red-Team QA 0 hatada.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

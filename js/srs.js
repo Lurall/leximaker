@@ -23,6 +23,7 @@ export function createDefaultState() {
     customWords: [], // user-crafted custom vocabulary entries
     favorites: [], // bookmarked word IDs
     records: { bestMatchSec: null, bestTowerScore: 0 },
+    prefs: { soundEnabled: true, speechRate: 1.0 },
     daily: {
       date: todayKey(),
       streakDays: 1,
@@ -50,6 +51,7 @@ export function normalizeState(raw) {
     customWords: Array.isArray(raw.customWords) ? raw.customWords : [],
     favorites: Array.isArray(raw.favorites) ? raw.favorites : [],
     records: { ...base.records, ...(raw.records || {}) },
+    prefs: { ...base.prefs, ...(raw.prefs || {}) },
     daily: { ...base.daily, ...(raw.daily || {}) },
   };
   syncDailyRollover(st);

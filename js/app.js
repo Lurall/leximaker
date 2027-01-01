@@ -1148,6 +1148,16 @@ function boot() {
   injectCustomWordsIntoLangs();
   tryImportSharedDeckFromHash();
   window.addEventListener('hashchange', tryImportSharedDeckFromHash);
+  // Restore persistent audio & pronunciation speed preferences
+  if (state.prefs) {
+    sfx.enabled = state.prefs.soundEnabled !== false;
+    sfx.rate = state.prefs.speechRate < 0.85 ? 0.75 : 1.0;
+    const sLbl = document.getElementById('sound-label');
+    if (sLbl) sLbl.textContent = sfx.enabled ? 'SES: AÇIK' : 'SES: KAPALI';
+    const rLbl = document.getElementById('arena-rate-label');
+    if (rLbl) rLbl.textContent = sfx.rate < 0.85 ? '0.75x' : '1.0x';
+    document.getElementById('arena-rate-toggle')?.classList.toggle('is-active', sfx.rate < 0.85);
+  }
   runPreloader();
   initMagneticCursor();
   initScrollProgress();
@@ -1211,6 +1221,8 @@ function boot() {
   document.getElementById('sound-toggle').addEventListener('click', () => {
     const on = sfx.toggle();
     document.getElementById('sound-label').textContent = on ? 'SES: AÇIK' : 'SES: KAPALI';
+    state.prefs = { ...(state.prefs || {}), soundEnabled: on };
+    saveState();
   });
 
   document.getElementById('hero-quick-play').addEventListener('click', () => openArena('de', 'A1', 'book'));
@@ -1342,6 +1354,8 @@ function boot() {
     const slow = rate < 0.85;
     document.getElementById('arena-rate-label').textContent = slow ? '0.75x' : '1.0x';
     document.getElementById('arena-rate-toggle').classList.toggle('is-active', slow);
+    state.prefs = { ...(state.prefs || {}), speechRate: rate };
+    saveState();
   });
   document.getElementById('arena-fullscreen-btn')?.addEventListener('click', () => {
     sfx.click();
