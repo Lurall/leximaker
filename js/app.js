@@ -681,6 +681,15 @@ const gameCtrl = new GameController(arenaStage, {
     document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
     launchActiveGame();
   },
+  onPracticeWeak: () => {
+    if (!getWeakWordsForLang(currentLang).length) return;
+    deckFilter = 'weak';
+    document.getElementById('arena-weak-toggle')?.classList.add('is-active');
+    document.getElementById('arena-due-toggle')?.classList.remove('is-active');
+    document.getElementById('arena-fav-toggle')?.classList.remove('is-active');
+    sfx.click();
+    launchActiveGame();
+  },
   onNextLevel: () => {
     deckFilter = 'level';
     document.getElementById('arena-weak-toggle')?.classList.remove('is-active');
@@ -758,10 +767,14 @@ function setThemeAccent(langCode) {
   arenaField.setAccentHex(hex);
 }
 
-function openArena(langCode, level, mode = 'book') {
+function openArena(langCode, level, mode = 'book', filter = 'level') {
   currentLang = langCode;
   currentLevel = level;
   currentMode = mode;
+  deckFilter = filter;
+  document.getElementById('arena-weak-toggle')?.classList.toggle('is-active', deckFilter === 'weak');
+  document.getElementById('arena-due-toggle')?.classList.toggle('is-active', deckFilter === 'due');
+  document.getElementById('arena-fav-toggle')?.classList.toggle('is-active', deckFilter === 'fav');
   setThemeAccent(langCode);
 
   document.getElementById('arena-lang-select').value = currentLang;
@@ -1168,8 +1181,7 @@ function boot() {
     }
     const firstId = weakList[0];
     const targetLang = ['de', 'en', 'ru'].find((c) => firstId.startsWith(c + '-')) || currentLang;
-    deckMode = 'weak';
-    openArena(targetLang, 'A1', 'blitz');
+    openArena(targetLang, 'A1', 'blitz', 'weak');
   });
   document.getElementById('vault-close')?.addEventListener('click', closeVault);
   document.getElementById('globe-trigger')?.addEventListener('click', () => openGlobe('all'));
@@ -1558,8 +1570,8 @@ function updateF3Overlay() {
   f3.innerHTML = [
     `LEXIMAKER 1.21 (MC Edition) // ${mcNick}`,
     `BIOME: ${biomes[currentLang] || 'OVERWORLD'} · CEFR: ${currentLevel} · MOD: ${currentMode.toUpperCase()}`,
-    `XYZ: ${state.learned.length} / ${totalCount} / ${state.xp} XP · RANK: ${rank}`,
-    `KISAYOL: Alt+1..0 (Hotbar) · Space (Kitap) · S (Dinle) · P (Kule Duraklat) · ESC (Çık)`,
+    `XYZ: ${state.learned.length}/${totalCount} · XP: ${state.xp} · RANK: ${rank} · FAV: ${(state.favorites || []).length} · ZAYIF: ${(state.weak || []).length}`,
+    `KISAYOL: Alt+1..0 (Hotbar) · 1–4 / 7–0 (2P) · Space (Kitap) · S (Dinle) · P (Kule) · F (Tam Ekran)`,
   ].join('<br/>');
 }
 

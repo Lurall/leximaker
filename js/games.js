@@ -343,6 +343,7 @@ export class GameController {
     let score = 0;
     let rafTimer = 0;
     let answered = false;
+    const missedWords = [];
     const LIMIT_MS = 7500;
 
     const renderQuestion = () => {
@@ -350,19 +351,28 @@ export class GameController {
       if (qIdx >= queue.length) {
         sfx.fanfare();
         const pct = Math.round((score / totalQ) * 100);
+        const missedHtml = missedWords.length
+          ? `<div class="missed-review-box">
+              <span class="mc-tag">KAÇIRILAN KELİMELER (${missedWords.length})</span>
+              <div class="missed-review-list">${missedWords.map((w) => `<span class="missed-pill"><strong>${escapeHtml(w.word)}</strong> → ${escapeHtml(w.tr)}</span>`).join('')}</div>
+            </div>`
+          : '';
         this.stage.innerHTML = `
           <div class="mc-panel result-panel">
             <div class="result-icon">${sprite('sword', 'px-lg')}</div>
             <span class="mc-tag">ARENA DÜELLOSU BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${totalQ} (%${pct})</h2>
-            <p>${pct >= 80 ? 'Kılıcın keskin! Bir üst CEFR katmanına geçmeye hazırsın.' : 'İyi savunma — bir el daha atıp hızını yükselt.'}</p>
+            <p>${pct >= 80 ? 'Kılıcın keskin! Bir üst CEFR katmanına geçmeye hazırsın.' : 'İyi savunma — kaçırdığın kelimeleri Hata Avı ile pekiştir.'}</p>
+            ${missedHtml}
             <div class="result-actions">
               <button class="mc-btn mc-btn-emerald" id="blitz-replay">TEKRAR SAVAŞ ↻</button>
+              ${missedWords.length ? `<button class="mc-btn" id="blitz-weak-hunt">HATA AVINA BAŞLA →</button>` : ''}
               <button class="mc-btn" id="blitz-next-lvl">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
         document.getElementById('blitz-replay').addEventListener('click', () => this._renderArenaDuel(langData, level, words));
+        document.getElementById('blitz-weak-hunt')?.addEventListener('click', () => this.cb.onPracticeWeak?.());
         document.getElementById('blitz-next-lvl').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -431,6 +441,7 @@ export class GameController {
           this.cb.onReward(35, target.id, rect.left + rect.width / 2, rect.top, 4);
         } else {
           if (btnEl) btnEl.classList.add('is-wrong');
+          missedWords.push(target);
           this.cb.onMiss(target.id);
         }
 
@@ -913,6 +924,7 @@ export class GameController {
           sfx.speakExample(item.ex, langData.speechLang, item.id);
         } else {
           btn.classList.add('is-wrong');
+          missedWords.push(item);
           this.cb.onMiss(item.id);
         }
 
@@ -1337,6 +1349,7 @@ export class GameController {
           this.cb.onReward(40, item.id, rect.left + rect.width / 2, rect.top, 4);
         } else {
           btn.classList.add('is-wrong');
+          missedWords.push(item);
           this.cb.onMiss(item.id);
         }
 
@@ -1373,6 +1386,7 @@ export class GameController {
     let idx = 0;
     let score = 0;
     let locked = false;
+    const missedWords = [];
 
     const renderStep = () => {
       if (idx >= queue.length) {
@@ -1384,6 +1398,12 @@ export class GameController {
         } else {
           sfx.error();
         }
+        const missedHtml = missedWords.length
+          ? `<div class="missed-review-box">
+              <span class="mc-tag">SINAVDA KAÇIRILANLAR (${missedWords.length})</span>
+              <div class="missed-review-list">${missedWords.map((w) => `<span class="missed-pill"><strong>${escapeHtml(w.word)}</strong> → ${escapeHtml(w.tr)}</span>`).join('')}</div>
+            </div>`
+          : '';
         this.stage.innerHTML = `
           <div class="mc-panel result-panel ${passed ? 'boss-passed' : ''}">
             <div class="result-icon">${sprite('dragon', 'px-lg')}</div>
@@ -1391,8 +1411,10 @@ export class GameController {
             <h2>${passed ? 'EJDERHA YENİLDİ · MÜHÜR AÇILDI' : 'SINAV BAŞARISIZ'}</h2>
             <div class="boss-score-big">${score} / ${totalQ} (%${pct})</div>
             <p>${passed ? `${langData.trName} ${level} CEFR mührünü kazandın (+150 Bonus XP)!` : 'Mührü açmak için en az %80 (10/12) doğruluk gerekir.'}</p>
+            ${missedHtml}
             <div class="result-actions">
               <button class="mc-btn mc-btn-emerald" id="boss-replay">${passed ? 'SONRAKİ KATMAN →' : 'TEKRAR DENE ↻'}</button>
+              ${missedWords.length ? `<button class="mc-btn" id="boss-weak-hunt">HATA AVINA BAŞLA →</button>` : ''}
             </div>
           </div>
         `;
@@ -1400,6 +1422,7 @@ export class GameController {
           if (passed) this.cb.onNextLevel();
           else this._renderDragonBoss(langData, level, words);
         });
+        document.getElementById('boss-weak-hunt')?.addEventListener('click', () => this.cb.onPracticeWeak?.());
         return;
       }
 
@@ -1474,6 +1497,7 @@ export class GameController {
           this.cb.onReward(35, item.id, rect.left + rect.width / 2, rect.top, 4);
         } else {
           btn.classList.add('is-wrong');
+          missedWords.push(item);
           this.cb.onMiss(item.id);
         }
 

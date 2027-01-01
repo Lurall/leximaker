@@ -171,6 +171,13 @@
   - `js/audio.js`, `js/app.js`, `sw.js` (`leximaker-mc-v15-shell`), `.gitignore`: Üst bar müzik düğmesi 3 moda (`KAPALI → C418 → YAĞMUR`) çıkarıldı (`ambient/weather/rain1.ogg` döngüsü), günlük görev tamamlanınca gerçek Köylü sesi (`mob/villager/idle1.ogg`) ve Örs’te piston darbesi (`tile/piston/out.ogg`) eklendi.
 - **Headless Edge QA:** 9 ekran görüntüsü (Biyomlar, Bento, 3D Atlas, Çalışma Masası, Örs, Müzik Kutusu, 390px Kiril/Çalışma Masası) 0 konsol hatası, 0 404 ve 0 yatay taşmayla doğrulandı.
 
+### Tur 28 & Tur 29 — Hata Avı Düzeltmesi, Kaçırılan Kelime Özeti, Ocean Prizmarin Dokusu & F3 Kısayolları
+- **Ne düşündüm:** Ana sayfadaki `HATA AVI` düğmesinin `deckFilter` akışını hatasız bağlayalım, Arena Düellosu ve Ejderha Sınavı bitişinde kaçırılan kelimeleri doğrudan listeleyip tek tıkla Hata Avı’na gönderelim ve Ocean Monument perdesine prizmarin taş dokusu ekleyelim.
+- **Ne değiştim:**
+  - `js/app.js`: `openArena(lang, level, mode, filter)` ile `HATA AVI` düğmesindeki `deckMode` hatası giderildi; `onPracticeWeak` callback’i eklendi; F3 paneline `FAV`/`ZAYIF` sayacı ve `7–0 (2P)`/`F` kısayolları eklendi.
+  - `js/games.js`, `css/style.css`: `03 · Arena Düellosu` ve `08 · Ejderha Sınavı` sonuç ekranlarına **Kaçırılan Kelimeler Özeti** + **`HATA AVINA BAŞLA →`** eklendi; Ocean Monument (`.biome-en`) perdesine prizmarin taş dokusu eklendi.
+  - `sw.js` (`leximaker-mc-v16-shell`): 61/61 PWA varlığı, 0 statik sorun, 0 konsol hatası, 0 404 ve 0 taşmayla Red-Team QA geçti.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
