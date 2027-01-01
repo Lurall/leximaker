@@ -375,7 +375,10 @@
       <div class="quests-strip">
         <div class="quests-head">
           <span class="mc-tag">GÜNLÜK KÖYLÜ GÖREVLERİ & 7 GÜNLÜK AKTİVİTE HARİTASI</span>
-          <button class="mc-btn mc-btn-sm" id="open-vault-inline">ENVANTERİ AÇ (540 KELİME) →</button>
+          <div class="quests-head-actions">
+            <button class="mc-btn mc-btn-sm" id="open-weak-hunt">HATA AVI (<span id="home-weak-count">0</span>) →</button>
+            <button class="mc-btn mc-btn-sm" id="open-vault-inline">ENVANTERİ AÇ (540 KELİME) →</button>
+          </div>
         </div>
         <div class="quests-grid" id="quests-grid"></div>
         <div class="heatmap-row" id="heatmap-strip"></div>
@@ -476,6 +479,7 @@
         <span class="mc-tag">ENVANTER // KELİME KASASI · SM-2 & ÖZEL KELİME ÜRETİMİ</span>
         <div class="vault-io">
           <button class="mc-btn mc-btn-sm mc-btn-emerald" id="vault-add-toggle">+ KELİME EKLE</button>
+          <button class="mc-btn mc-btn-sm" id="vault-share-btn" title="Favori ve özel kelimelerini Base64 linkle paylaş">↗ PAYLAŞ</button>
           <button class="mc-btn mc-btn-sm" id="vault-export">↓ YEDEKLE</button>
           <button class="mc-btn mc-btn-sm" id="vault-import-btn">↑ YÜKLE</button>
           <input type="file" id="vault-import-file" accept=".json" hidden />

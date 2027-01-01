@@ -115,7 +115,7 @@ export class GameController {
   }
 
   // Unified Start Briefing Screen for timed / high-stakes modes
-  _renderBriefing({ icon, tag, title, desc, controls, onStart }) {
+  _renderBriefing({ icon, tag, title, desc, controls, onStart, secondary }) {
     this.stage.innerHTML = `
       <div class="mc-panel result-panel briefing-panel">
         <div class="result-icon">${sprite(icon, 'px-lg')}</div>
@@ -125,6 +125,7 @@ export class GameController {
         <div class="briefing-keys">${controls}</div>
         <div class="result-actions">
           <button class="mc-btn mc-btn-emerald mc-btn-lg" id="briefing-start">BAŞLAT (ENTER) →</button>
+          ${secondary ? `<button class="mc-btn mc-btn-lg" id="briefing-secondary">${secondary.label}</button>` : ''}
         </div>
       </div>
     `;
@@ -141,6 +142,13 @@ export class GameController {
       }
     };
     document.getElementById('briefing-start').addEventListener('click', go);
+    if (secondary) {
+      document.getElementById('briefing-secondary')?.addEventListener('click', () => {
+        window.removeEventListener('keydown', onBriefKey);
+        sfx.click();
+        secondary.onClick();
+      });
+    }
     window.addEventListener('keydown', onBriefKey);
     this.cleanup = () => window.removeEventListener('keydown', onBriefKey);
   }
@@ -474,10 +482,165 @@ export class GameController {
       icon: 'sword',
       tag: `${langData.native} · ${level} · REFLEKS SAVAŞI`,
       title: 'ARENA DÜELLOSU',
-      desc: '10 kelimede her soru için 7.5 saniyen var. Bossbar bitmeden doğru karşılığı seç, seri kombolarla XP katla.',
-      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA · ÜST BARDAN DİL / TR ÇEVİR',
+      desc: '10 kelimede her soru için 7.5 saniyen var. Bossbar bitmeden doğru karşılığı seç veya aynı klavyede arkadaşınla 2P Bölünmüş Ekran Düellosu at!',
+      controls: 'TEK OYUNCU: 1–4 · 2P DÜELLO: OYUNCU 1 [1–4] vs OYUNCU 2 [7–0]',
       onStart: () => this._renderArenaDuel(langData, level, words),
+      secondary: {
+        label: '2P YEREL DÜELLO (1–4 vs 7–0) →',
+        onClick: () => this._renderArenaDuel2P(langData, level, words),
+      },
     });
+  }
+
+  // =========================================================================
+  // 03B. 2P YEREL BÖLÜNMÜŞ EKRAN ARENA DÜELLOSU (1–4 vs 7–0)
+  // =========================================================================
+  _renderArenaDuel2P(langData, level, words) {
+    const totalQ = Math.min(10, words.length);
+    const queue = shuffle(words).slice(0, totalQ);
+    let qIdx = 0;
+    let p1Score = 0;
+    let p2Score = 0;
+    let roundDone = false;
+    let p1LockUntil = 0;
+    let p2LockUntil = 0;
+    const p2Keys = ['7', '8', '9', '0'];
+
+    const renderRound = () => {
+      if (qIdx >= queue.length) {
+        sfx.fanfare();
+        const winner =
+          p1Score > p2Score
+            ? 'OYUNCU 1 (ELMAS) KAZANDI!'
+            : p2Score > p1Score
+              ? 'OYUNCU 2 (ALTIN) KAZANDI!'
+              : 'BERABERE · İKİ ŞÖVALYE DE EŞİT!';
+        this.stage.innerHTML = `
+          <div class="mc-panel result-panel">
+            <div class="result-icon">${sprite(p1Score >= p2Score ? 'sword' : 'goldenSword', 'px-lg')}</div>
+            <span class="mc-tag">2P ARENA DÜELLOSU BİTTİ · ${langData.native} ${level}</span>
+            <h2>${winner}</h2>
+            <p class="boss-score-big">P1 ${p1Score} — ${p2Score} P2</p>
+            <div class="result-actions">
+              <button class="mc-btn mc-btn-emerald" id="d2p-rematch">RÖVANŞ ↻</button>
+              <button class="mc-btn" id="d2p-solo">TEK OYUNCUYA DÖN</button>
+            </div>
+          </div>
+        `;
+        document.getElementById('d2p-rematch').addEventListener('click', () => this._renderArenaDuel2P(langData, level, words));
+        document.getElementById('d2p-solo').addEventListener('click', () => this._renderArenaDuel(langData, level, words));
+        return;
+      }
+
+      roundDone = false;
+      p1LockUntil = 0;
+      p2LockUntil = 0;
+      const reverse = this.cb.getDirection?.() === 'tr-to-target';
+      const target = queue[qIdx];
+      const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
+      const distractors = shuffle(poolAll.filter((w) => w.id !== target.id)).slice(0, 3);
+      const options = shuffle([target, ...distractors]);
+
+      this.stage.innerHTML = `
+        <div class="mc-game-shell mc-duel2p-shell">
+          <div class="mc-game-hud">
+            <span class="mc-tag">${sprite('sword')} P1: <strong id="p1-score-hud">${p1Score}</strong></span>
+            <span class="mc-tag">2P TUR ${qIdx + 1} / ${totalQ}</span>
+            <span class="mc-tag">${sprite('goldenSword')} P2: <strong id="p2-score-hud">${p2Score}</strong></span>
+          </div>
+
+          <div class="mc-panel duel-plaque duel2p-target">
+            <span class="mc-badge">${escapeHtml(target.cat || level)}</span>
+            <div class="duel-word">${reverse ? escapeHtml(target.tr) : formatWordHTML(target.word, langData.code)}</div>
+            ${!reverse && target.translit ? `<div class="duel-translit">${escapeHtml(target.translit)}</div>` : ''}
+          </div>
+
+          <div class="duel2p-grid">
+            <div class="mc-panel duel2p-side duel2p-p1" id="duel2p-p1">
+              <div class="duel2p-head">
+                <span class="mc-tag">${sprite('sword')} OYUNCU 1</span>
+                <span class="mc-tag">TUŞLAR: 1–4</span>
+              </div>
+              <div class="duel2p-opts">
+                ${options
+                  .map(
+                    (opt, i) => `
+                  <button class="mc-choice-slot" data-player="1" data-id="${opt.id}" data-key="${i + 1}">
+                    <span class="slot-num">${i + 1}</span>
+                    <span class="slot-val">${reverse ? formatWordHTML(opt.word, langData.code) : escapeHtml(opt.tr)}</span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+
+            <div class="mc-panel duel2p-side duel2p-p2" id="duel2p-p2">
+              <div class="duel2p-head">
+                <span class="mc-tag">${sprite('goldenSword')} OYUNCU 2</span>
+                <span class="mc-tag">TUŞLAR: 7–0</span>
+              </div>
+              <div class="duel2p-opts">
+                ${options
+                  .map(
+                    (opt, i) => `
+                  <button class="mc-choice-slot" data-player="2" data-id="${opt.id}" data-key="${p2Keys[i]}">
+                    <span class="slot-num">${p2Keys[i]}</span>
+                    <span class="slot-val">${reverse ? formatWordHTML(opt.word, langData.code) : escapeHtml(opt.tr)}</span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const handlePick = (player, chosenId, btnEl) => {
+        if (roundDone) return;
+        const now = performance.now();
+        if (player === 1 && now < p1LockUntil) return;
+        if (player === 2 && now < p2LockUntil) return;
+
+        if (chosenId === target.id) {
+          roundDone = true;
+          if (player === 1) p1Score++;
+          else p2Score++;
+          btnEl?.classList.add('is-correct');
+          const rect = btnEl ? btnEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0 };
+          this.cb.onReward(30, target.id, rect.left + rect.width / 2, rect.top, 4);
+          setTimeout(() => {
+            qIdx++;
+            renderRound();
+          }, 680);
+        } else {
+          sfx.error();
+          btnEl?.classList.add('is-wrong');
+          const panel = document.getElementById(player === 1 ? 'duel2p-p1' : 'duel2p-p2');
+          panel?.classList.add('is-locked-out');
+          if (player === 1) p1LockUntil = now + 900;
+          else p2LockUntil = now + 900;
+          setTimeout(() => panel?.classList.remove('is-locked-out'), 900);
+        }
+      };
+
+      this.stage.querySelector('.duel2p-grid')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.mc-choice-slot');
+        if (!btn) return;
+        handlePick(Number(btn.dataset.player), btn.dataset.id, btn);
+      });
+    };
+
+    const onKey = (e) => {
+      if (e.target.matches('input, select, textarea')) return;
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        this.stage.querySelector(`.duel2p-p1 .mc-choice-slot[data-key="${e.key}"]`)?.click();
+      } else if (p2Keys.includes(e.key)) {
+        this.stage.querySelector(`.duel2p-p2 .mc-choice-slot[data-key="${e.key}"]`)?.click();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    this.cleanup = () => window.removeEventListener('keydown', onKey);
+    renderRound();
   }
 
   // =========================================================================
@@ -1084,7 +1247,7 @@ export class GameController {
             vx: (Math.random() - 0.5) * 1.15,
             vy: -0.95 - Math.random() * 0.9,
             life: 1,
-            ch: i % 2 === 0 ? '♪' : '♫',
+            double: i % 2 === 1,
             color: noteColors[Math.floor(Math.random() * noteColors.length)],
           });
         }
@@ -1131,7 +1294,16 @@ export class GameController {
           }
           jCtx.globalAlpha = n.life;
           jCtx.fillStyle = n.color;
-          jCtx.fillText(n.ch, n.x, n.y);
+          const nx = Math.round(n.x);
+          const ny = Math.round(n.y);
+          // Crisp Minecraft Pixel Note Particle (0 font glyph dependency)
+          jCtx.fillRect(nx, ny, 5, 4);
+          jCtx.fillRect(nx + 3, ny - 8, 2, 9);
+          jCtx.fillRect(nx + 5, ny - 8, 4, 2);
+          if (n.double) {
+            jCtx.fillRect(nx + 7, ny - 2, 5, 4);
+            jCtx.fillRect(nx + 10, ny - 8, 2, 7);
+          }
         }
         jCtx.globalAlpha = 1;
         noteRaf = requestAnimationFrame(drawJukebox);
@@ -1344,7 +1516,7 @@ export class GameController {
     let locked = false;
 
     const specialKeys = {
-      de: ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'],
+      de: ['der ', 'die ', 'das ', 'ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü'],
       ru: ['а','б','в','г','д','е','ё','ж','з','и','й','к','л','м','н','о','п','р','с','т','у','ф','х','ц','ч','ш','щ','ъ','ы','ь','э','ю','я'],
       en: [],
     };
@@ -1403,7 +1575,13 @@ export class GameController {
             ${
               keys.length
                 ? `<div class="vkeys-wrap" id="vkeys-wrap">
-                    ${keys.map((k) => `<button type="button" class="mc-stone-tile small-key" data-ch="${k}">${k}</button>`).join('')}
+                    ${keys
+                      .map((k) => {
+                        const trimK = k.trim();
+                        const artCls = trimK === 'der' ? 'art-der' : trimK === 'die' ? 'art-die' : trimK === 'das' ? 'art-das' : '';
+                        return `<button type="button" class="mc-stone-tile small-key ${artCls}" data-ch="${k}">${trimK}</button>`;
+                      })
+                      .join('')}
                   </div>`
                 : ''
             }
@@ -1457,12 +1635,19 @@ export class GameController {
         const normBare = targetBare.toLowerCase();
         const normFull = item.word.trim().toLowerCase();
         const dist = Math.min(editDistance(normRaw, normBare), editDistance(normRaw, normFull));
+        const deArtMatch = langData.code === 'de' ? normFull.match(/^(der|die|das)\s+(.+)$/) : null;
+        const userArtMatch = langData.code === 'de' ? normRaw.match(/^(der|die|das)\s+(.+)$/) : null;
+        const wrongArticleOnly = Boolean(deArtMatch && userArtMatch && userArtMatch[1] !== deArtMatch[1] && editDistance(userArtMatch[2], deArtMatch[2]) <= 1);
 
         if (dist === 0) {
           score++;
           feedback.innerHTML = `<span class="tf-ok">✓ DOĞRU! ${formatWordHTML(item.word, langData.code)}</span>`;
           const rect = input.getBoundingClientRect();
           this.cb.onReward(50, item.id, rect.left + rect.width / 2, rect.top, 5);
+          sfx.speak(item.word, langData.speechLang, item.id);
+        } else if (wrongArticleOnly) {
+          feedback.innerHTML = `<span class="tf-near">ARTİKEL DİKKAT! Doğrusu: ${formatWordHTML(item.word, langData.code)}</span>`;
+          this.cb.onMiss(item.id);
           sfx.speak(item.word, langData.speechLang, item.id);
         } else if (dist === 1 && normBare.length >= 4) {
           score++;

@@ -465,6 +465,8 @@ function updateTelemetryUI() {
   }
   if (teleXp) teleXp.textContent = String(state.xp);
   if (teleTodayXp) teleTodayXp.textContent = `Bugün kazanılan: +${state.daily.todayXp || 0} XP`;
+  const homeWeakEl = document.getElementById('home-weak-count');
+  if (homeWeakEl) homeWeakEl.textContent = String((state.weak || []).length);
 
   const qGrid = document.getElementById('quests-grid');
   if (qGrid) {
@@ -607,7 +609,10 @@ const gameCtrl = new GameController(arenaStage, {
       reviewSM2(state, wordId, quality);
       if (!state.learned.includes(wordId)) state.learned.push(wordId);
       const wIdx = state.weak.indexOf(wordId);
-      if (wIdx !== -1) state.weak.splice(wIdx, 1);
+      if (wIdx !== -1) {
+        state.weak.splice(wIdx, 1);
+        showCallout('ZAYIF KELİME İYİLEŞTİRİLDİ!', 2000);
+      }
     }
 
     const { newlyCompleted } = evaluateQuests(state);
@@ -1043,8 +1048,92 @@ function injectCustomWordsIntoLangs() {
   }
 }
 
+function encodeShareDeck(payload) {
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+function decodeShareDeck(token) {
+  const b64 = token.replaceAll('-', '+').replaceAll('_', '/');
+  const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+  const bin = atob(b64 + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+function tryImportSharedDeckFromHash() {
+  const h = window.location.hash || '';
+  if (!h.startsWith('#deck=')) return;
+  const raw = h.slice(6).trim();
+  if (!raw) return;
+  try {
+    const parsed = decodeShareDeck(raw);
+    if (!parsed || typeof parsed !== 'object') return;
+    let addedFavs = 0;
+    let addedCustom = 0;
+    if (!Array.isArray(state.favorites)) state.favorites = [];
+    if (!Array.isArray(state.customWords)) state.customWords = [];
+
+    const validIds = new Set(Object.values(LANGS).flatMap((l) => Object.values(l.levels).flat().map((w) => w.id)));
+    if (Array.isArray(parsed.custom)) {
+      for (const cw of parsed.custom.slice(0, 40)) {
+        if (!cw || !LANGS[cw.lang] || !LEVELS.includes(cw.level)) continue;
+        const word = String(cw.word || '').trim().slice(0, 64);
+        const tr = String(cw.tr || '').trim().slice(0, 80);
+        if (!word || !tr) continue;
+        const id = String(cw.id || `shared-${cw.lang}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`).slice(0, 48);
+        if (!state.customWords.some((x) => x.id === id)) {
+          state.customWords.push({
+            id,
+            lang: cw.lang,
+            level: cw.level,
+            word,
+            tr,
+            ex: String(cw.ex || `${word} — ${tr}`).trim().slice(0, 140),
+            exTr: String(cw.exTr || tr).trim().slice(0, 140),
+            hint: String(cw.hint || 'Paylaşılan özel kelime').trim().slice(0, 80),
+            cat: 'Paylaşılan',
+          });
+          validIds.add(id);
+          addedCustom++;
+        }
+      }
+    }
+    if (Array.isArray(parsed.favs)) {
+      for (const fid of parsed.favs.slice(0, 80)) {
+        const s = String(fid || '');
+        if (validIds.has(s) && !state.favorites.includes(s)) {
+          state.favorites.push(s);
+          addedFavs++;
+        }
+      }
+    }
+    if (addedFavs > 0 || addedCustom > 0) {
+      injectCustomWordsIntoLangs();
+      saveState();
+      updateTelemetryUI();
+      updateDeckBadges();
+      sfx.fanfare();
+      showCallout(`PAYLAŞILAN DESTE EKLENDİ! (+${addedFavs} favori · +${addedCustom} özel)`, 3400);
+    } else {
+      showCallout('BU PAYLAŞILAN DESTE ZATEN ENVANTERİNDE!', 2400);
+    }
+  } catch {
+    showCallout('GEÇERSİZ PAYLAŞIM LİNKİ', 2200);
+  } finally {
+    try {
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+    } catch {}
+  }
+}
+
 function boot() {
   injectCustomWordsIntoLangs();
+  tryImportSharedDeckFromHash();
+  window.addEventListener('hashchange', tryImportSharedDeckFromHash);
   runPreloader();
   initMagneticCursor();
   initScrollProgress();
@@ -1069,6 +1158,18 @@ function boot() {
   document.getElementById('search-close').addEventListener('click', closeSearch);
   document.getElementById('vault-trigger')?.addEventListener('click', openVault);
   document.getElementById('open-vault-inline')?.addEventListener('click', openVault);
+  document.getElementById('open-weak-hunt')?.addEventListener('click', () => {
+    const weakList = state.weak || [];
+    if (!weakList.length) {
+      sfx.noteBlock(620);
+      showCallout('ŞU AN ZAYIF KELİMEN YOK · HARİKA GİDİYORSUN!', 2400);
+      return;
+    }
+    const firstId = weakList[0];
+    const targetLang = ['de', 'en', 'ru'].find((c) => firstId.startsWith(c + '-')) || currentLang;
+    deckMode = 'weak';
+    openArena(targetLang, 'A1', 'blitz');
+  });
   document.getElementById('vault-close')?.addEventListener('click', closeVault);
   document.getElementById('globe-trigger')?.addEventListener('click', () => openGlobe('all'));
   document.getElementById('hero-open-globe')?.addEventListener('click', () => openGlobe('all'));
@@ -1219,7 +1320,9 @@ function boot() {
   });
   document.getElementById('arena-rate-toggle').addEventListener('click', () => {
     const rate = sfx.toggleRate();
-    document.getElementById('arena-rate-label').textContent = rate < 0.8 ? '0.75x' : '1.0x';
+    const slow = rate < 0.85;
+    document.getElementById('arena-rate-label').textContent = slow ? '0.75x' : '1.0x';
+    document.getElementById('arena-rate-toggle').classList.toggle('is-active', slow);
   });
   document.getElementById('arena-fullscreen-btn')?.addEventListener('click', () => {
     sfx.click();
@@ -1342,6 +1445,31 @@ function boot() {
     refreshDrumFn?.();
     if (unlocked.length) showAdvancementToast(unlocked[0]);
     else showCallout(`ÖZEL KELİME EKLENDİ: ${word}`, 2200);
+  });
+  document.getElementById('vault-share-btn')?.addEventListener('click', async () => {
+    const favs = (state.favorites || []).slice(0, 80);
+    const custom = (state.customWords || []).slice(0, 40).map((c) => ({
+      id: c.id,
+      lang: c.lang,
+      level: c.level,
+      word: c.word,
+      tr: c.tr,
+      ex: c.ex,
+    }));
+    if (!favs.length && !custom.length) {
+      sfx.error();
+      showCallout('PAYLAŞMAK İÇİN ÖNCE FAVORİ YILDIZLA VEYA ÖZEL KELİME EKLE!', 2800);
+      return;
+    }
+    const token = encodeShareDeck({ v: 1, favs, custom });
+    const url = `${window.location.origin}${window.location.pathname}#deck=${token}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      sfx.success(4);
+      showCallout(`DESTE LİNKİ KOPYALANDI! (${favs.length} favori · ${custom.length} özel)`, 3000);
+    } catch {
+      window.prompt('Paylaşım bağlantısını kopyala:', url);
+    }
   });
   document.getElementById('vault-export')?.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });

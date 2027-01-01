@@ -147,6 +147,21 @@
   - `sw.js` (`leximaker-mc-v13-shell`) & `.gitignore`: Yalnızca aktif 36 gerçek asset git’e ve offline PWA önbelleğine eklendi.
 - **Headless Edge QA (1440×900 · 1366×768 · 390×844 Mobil):** 0 konsol hatası, 0 404/kırık görsel, 0 yatay taşma, aktif hotbar etiket kırpılması ve mobil hero okunabilirliği yakalanıp giderildi.
 
+### Tur 21 & Tur 22 — Base64 URL Deste Paylaşım Linki & Yerel 2P Bölünmüş Ekran Arena Düellosu
+- **Ne düşündüm:** `AUDIT.md`’deki sıradaki 2 yüksek etkili özelliği sıfır sunucu gereksinimiyle (tamamen yerel + offline PWA uyumlu) ekleyelim.
+- **Ne değiştirdim:**
+  - `index.html`, `js/app.js`: Envanter başlığına **`↗ PAYLAŞ`** düğmesi eklendi — favori ve özel kelimeleri UTF-8 güvenli Base64URL (`#deck=...`) bağlantısına kodlar; link açıldığında otomatik doğrulanıp kullanıcı envanterine birleştirilir (`history.replaceState` ile URL temizlenir).
+  - `js/games.js`, `css/style.css`: `03 · Arena Düellosu` brifingine **`2P YEREL DÜELLO (1–4 vs 7–0) →`** eklendi — aynı klavyede **Oyuncu 1 (Elmas · `1–4`)** vs **Oyuncu 2 (Altın · `7–0`)** bölünmüş ekran kapışması, yanlış cevapta 900ms anti-spam kilitlenme ve 768p tek ekran sığma garantisi.
+- **Headless Edge QA:** Base64 URL içe aktarma döngüsü (`#deck=...` → `localStorage` + `FAV 1` + özel kelime), 2P düello 1440×900 / 1366×768 / 390×844 ekran görüntüleri 0 hatayla doğrulandı.
+
+### Tur 23 & Tur 24 — Öğrenme Gücü (0.75x Pitch-Koruma, DE Artikel Refleksi, Hata Avı) & Tam Red-Team QA
+- **Ne düşündüm:** Telaffuz yavaşlatıldığında Neural MP3’lerin ses tonu bozulmamalı, Almanca yazma pratiğinde artikel (`der/die/das`) refleksi doğrudan çalıştırılmalı ve tüm proje bozuk `localStorage` + hatalı URL + spam tıklama stres testinden 0 hatayla geçmeli.
+- **Ne değiştirdim:**
+  - `js/audio.js`, `js/app.js`: `0.75x / 1.0x` tam oran + `audio.preservesPitch = true` ile doğal yavaşlatılmış Neural MP3 + aktif yeşil vurgu; Ana Sayfa Görev Panosuna **`HATA AVI (N) →`** hızlı başlatma ve zayıf kelime iyileştirme bildirimi.
+  - `js/games.js`: `09 · Tüy & Mürekkep`’e renk kodlu tek tık **`der` · `die` · `das`** taş tuşları ve yalnızca yanlış artikel girildiğinde pedagojik `ARTİKEL DİKKAT!` uyarısı; `07 · Müzik Kutusu` Canvas’ındaki son Unicode `♪/♫` glifleri saf piksel `fillRect` nota parçacıklarına çevrildi.
+  - `sw.js` (`leximaker-mc-v14-shell`): Tüm 57 PWA varlığı diskte doğrulandı.
+- **Red-Team QA Sonucu:** 57/57 SW varlığı mevcut, 0 söz dizimi hatası, 0 `backdrop-filter`, 0 ham emoji/kırık glif, bozuk `localStorage` + bozuk `#deck=` kurtarma başarılı, 10 mod spam tıklama + 1440p/768p/390p mobil 0 konsol hatası, 0 404, 0 taşma.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

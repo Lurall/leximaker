@@ -8,7 +8,7 @@ class SoundEngine {
     this.ambientTimer = 0;
     this.ctx = null;
     this.voices = [];
-    this.rate = 0.94;
+    this.rate = 1.0;
     this.audioCache = new Map();
     this.sfxBuffers = new Map();
     this.sfxLoading = new Set();
@@ -130,8 +130,8 @@ class SoundEngine {
   }
 
   toggleRate() {
-    this.rate = this.rate < 0.8 ? 0.96 : 0.75;
-    this.tick(this.rate < 0.8 ? 480 : 720);
+    this.rate = this.rate < 0.85 ? 1.0 : 0.75;
+    this.tick(this.rate < 0.85 ? 480 : 720);
     return this.rate;
   }
 
@@ -437,6 +437,7 @@ class SoundEngine {
         audio.preload = 'auto';
         this.audioCache.set(cacheKey, audio);
       }
+      audio.preservesPitch = true;
       audio.playbackRate = this.rate;
       audio.currentTime = 0;
       this.currentAudio = audio;
