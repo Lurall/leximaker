@@ -3,7 +3,7 @@
 // - Hero: Living Enchanting Sanctuary Overworld (twilight sky, blocky Moon, clouds, mountains, village, lanterns, pedestal + real ef.png)
 // - Biome 01 (DE): Overworld Twilight Meadow & Village
 // - Biome 02 (EN): True Underwater Ocean Monument (deep ocean gradient, sunbeams, Prismarine temple, Sea Lanterns, kelp, tropical fish, bubbles, coral)
-// - Biome 03 (RU): Nether Fortress (untouched netherrack + crimson ember relics)
+// - Biome 03 (RU): Living Nether Fortress & Crimson Forest (cavern ceiling, glowstone, lava falls, fortress arches, lava sea, crimson trees, soul fire, Ghast)
 // - IntersectionObserver + Arena auto-pause (0% idle GPU)
 
 const LOGICAL_W = 320;
@@ -351,6 +351,368 @@ function renderOceanMonument(ctx, time) {
 }
 
 // =========================================================================
+// 3. LIVING NETHER FORTRESS & CRIMSON FOREST BIOME (Russian / Biome 03)
+// =========================================================================
+function drawPixelHalo(ctx, cx, cy, r, rgb, alpha) {
+  // Stepped circular/diamond pixel-art glow (avoids boxy rectangular halos)
+  px(ctx, cx - r, cy - Math.round(r * 0.6), r * 2, Math.round(r * 1.2), `rgba(${rgb}, ${(alpha * 0.45).toFixed(2)})`);
+  px(ctx, cx - Math.round(r * 0.6), cy - r, Math.round(r * 1.2), r * 2, `rgba(${rgb}, ${(alpha * 0.45).toFixed(2)})`);
+  const r2 = Math.max(2, Math.round(r * 0.62));
+  px(ctx, cx - r2, cy - r2, r2 * 2, r2 * 2, `rgba(${rgb}, ${alpha.toFixed(2)})`);
+}
+
+function renderNetherWorld(ctx, time) {
+  const rand = mulberry32(66613);
+  const lavaY = 152;
+
+  // 1. Deep crimson-burgundy Nether cavern fog gradient
+  const fogBands = [
+    [0, 24, '#14060a'],
+    [24, 26, '#220810'],
+    [50, 28, '#320b15'],
+    [78, 28, '#45111a'],
+    [106, 26, '#5c171c'],
+    [132, 22, '#80241b'],
+  ];
+  fogBands.forEach(([y, h, c]) => px(ctx, 0, y, LOGICAL_W, h, c));
+
+  // Warm pulsing lava-horizon mist glow
+  const mistPulse = 0.14 + 0.05 * Math.sin(time * 1.5);
+  px(ctx, 0, 134, LOGICAL_W, 18, `rgba(255, 118, 28, ${mistPulse.toFixed(2)})`);
+  px(ctx, 0, 144, LOGICAL_W, 8, `rgba(255, 172, 48, ${(mistPulse + 0.07).toFixed(2)})`);
+
+  // 2. Cached static cavern ceiling, basalt pillars & distant netherrack silhouettes
+  drawCachedLayer(ctx, 'nether_cavern_bg_v2', (bg) => {
+    const bRand = mulberry32(66629);
+    // Distant cavern basalt pillars
+    [
+      { x: 56, w: 14 },
+      { x: 148, w: 10 },
+      { x: 246, w: 16 },
+    ].forEach((p) => {
+      px(bg, p.x, 8, p.w, lavaY - 8, '#1d070c');
+      px(bg, p.x + 2, 8, 3, lavaY - 8, '#290b12');
+      px(bg, p.x + p.w - 3, 8, 2, lavaY - 8, '#140408');
+    });
+
+    // Jagged Netherrack & Basalt cavern ceiling stalactites
+    for (let x = 0; x < LOGICAL_W; x += 4) {
+      const edgeBoost = x < 68 || x > 252 ? 12 : x < 104 || x > 216 ? 5 : 0;
+      const drop = 8 + edgeBoost + Math.floor(bRand() * 14);
+      px(bg, x, 0, 4, drop, '#2b0c12');
+      for (let y = 0; y < drop; y += 2) {
+        const r = bRand();
+        const col = r > 0.72 ? '#4a161f' : r > 0.42 ? '#361016' : '#1f080d';
+        px(bg, x, y, 2, 2, col);
+        px(bg, x + 2, y, 2, 2, bRand() > 0.5 ? '#260b10' : '#3a1218');
+      }
+      if (bRand() > 0.56) {
+        px(bg, x + 1, drop, 2, 4 + Math.floor(bRand() * 6), '#21090e');
+      }
+    }
+  });
+
+  // Organic hanging Glowstone stalactite clusters in the cavern ceiling
+  [
+    { x: 42, y: 18 },
+    { x: 104, y: 11 },
+    { x: 210, y: 12 },
+    { x: 270, y: 19 },
+  ].forEach((g, idx) => {
+    const pulse = 0.14 + 0.05 * Math.sin(time * 2.1 + idx * 1.4);
+    drawPixelHalo(ctx, g.x + 5, g.y + 4, 11, '255, 198, 72', pulse);
+    // Irregular Minecraft glowstone cluster shape
+    px(ctx, g.x, g.y, 10, 4, '#c77c1a');
+    px(ctx, g.x + 2, g.y + 4, 6, 4, '#d98e22');
+    px(ctx, g.x + 4, g.y + 8, 3, 2, '#b86e14');
+    // Bright amber/cream inner pixels
+    px(ctx, g.x + 1, g.y + 1, 8, 2, '#ffcf4d');
+    px(ctx, g.x + 3, g.y + 3, 4, 4, '#ffd966');
+    px(ctx, g.x + 2, g.y + 1, 2, 2, '#fff5bd');
+    px(ctx, g.x + 5, g.y + 4, 2, 2, '#fff5bd');
+  });
+
+  // 3. Animated Lava Waterfalls cascading smoothly from ceiling into the lava sea
+  const lavaFallScroll = Math.floor(time * 18);
+  [
+    { x: 80, y0: 15, w: 5 },
+    { x: 256, y0: 19, w: 6 },
+  ].forEach((lf, idx) => {
+    // Soft vertical molten glow column
+    px(ctx, lf.x - 3, lf.y0, lf.w + 6, lavaY - lf.y0, 'rgba(255, 92, 18, 0.1)');
+    // Continuous molten base stream
+    px(ctx, lf.x, lf.y0, lf.w, lavaY - lf.y0, '#d63e0d');
+    px(ctx, lf.x + 1, lf.y0, lf.w - 2, lavaY - lf.y0, '#f26a16');
+    // Flowing molten ripples & vertical bright core streaks
+    for (let y = lf.y0; y < lavaY; y += 4) {
+      const p1 = (y - lavaFallScroll + idx * 13) & 15;
+      const p2 = (y - Math.floor(lavaFallScroll * 1.4) + idx * 7) & 15;
+      if (p1 < 7) {
+        px(ctx, lf.x + 1, y, lf.w - 2, 3, '#ff9c24');
+      }
+      if (p2 < 4) {
+        px(ctx, lf.x + 2, y, Math.max(1, lf.w - 4), 4, '#ffe478');
+      }
+      if (p1 >= 12) {
+        px(ctx, lf.x, y, 1, 3, '#a82308');
+        px(ctx, lf.x + lf.w - 1, y + 1, 1, 2, '#a82308');
+      }
+    }
+    // Molten splash & steam sparks where waterfall hits lava sea
+    const sp = Math.round(Math.sin(time * 6.5 + idx) * 2);
+    drawPixelHalo(ctx, lf.x + Math.floor(lf.w / 2), lavaY, 9, '255, 148, 36', 0.24);
+    px(ctx, lf.x - 3, lavaY - 2, lf.w + 6, 3, '#ff9d24');
+    px(ctx, lf.x - 1, lavaY - 3, lf.w + 2, 2, '#ffe478');
+    px(ctx, lf.x - 2 + sp, lavaY - 6, 2, 2, '#ffd966');
+    px(ctx, lf.x + lf.w - sp, lavaY - 7, 1, 2, '#ff9d24');
+  });
+
+  // 4. Distant floating pixel Ghast silhouette (drifting + gentle blink/sigh)
+  const gx = Math.round(198 + Math.sin(time * 0.22) * 22);
+  const gy = Math.round(36 + Math.sin(time * 0.85) * 4);
+  drawPixelHalo(ctx, gx + 6, gy + 6, 10, '235, 210, 220', 0.08);
+  px(ctx, gx, gy, 12, 12, '#cfc3ca');
+  px(ctx, gx + 1, gy + 1, 10, 9, '#ebe2e8');
+  px(ctx, gx, gy + 10, 12, 2, '#a3929d');
+  px(ctx, gx + 2, gy + 6, 1, 4, '#b5a3ae');
+  px(ctx, gx + 9, gy + 6, 1, 4, '#b5a3ae');
+  const ghastAwake = Math.sin(time * 0.55) > 0.82;
+  px(ctx, gx + 2, gy + 4, 2, ghastAwake ? 2 : 1, ghastAwake ? '#d93829' : '#3a2c35');
+  px(ctx, gx + 8, gy + 4, 2, ghastAwake ? 2 : 1, ghastAwake ? '#d93829' : '#3a2c35');
+  if (ghastAwake) {
+    px(ctx, gx + 5, gy + 7, 2, 3, '#b8251e');
+  } else {
+    px(ctx, gx + 5, gy + 8, 2, 1, '#4f3e48');
+  }
+  for (let i = 0; i < 5; i++) {
+    const sway = Math.round(Math.sin(time * 2.6 + i * 1.1));
+    const th = 5 + (i % 2) * 3;
+    px(ctx, gx + 1 + i * 2 + sway, gy + 12, 1, th, '#b8a8b2');
+  }
+
+  // 5. Midground — Iconic Nether Fortress (cached brickwork + live Blaze braziers)
+  drawCachedLayer(ctx, 'nether_fortress_v2', (fc) => {
+    const brickDark = '#1b0a0f';
+    const brickMain = '#2c121a';
+    const brickMid = '#3d1924';
+    const brickLit = '#522230';
+
+    // Long Nether Brick Bridge spanning the lava sea
+    const bridgeY = 128;
+    px(fc, 44, bridgeY, 232, 8, brickMain);
+    px(fc, 44, bridgeY, 232, 2, brickLit);
+    px(fc, 44, bridgeY + 6, 232, 2, brickDark);
+    for (let x = 46; x < 274; x += 6) {
+      px(fc, x, bridgeY - 3, 4, 3, brickMid);
+      px(fc, x, bridgeY - 3, 4, 1, brickLit);
+    }
+    // Bridge pillars & arched supports descending into the lava sea
+    for (let x = 56; x <= 262; x += 34) {
+      px(fc, x, bridgeY + 8, 8, lavaY - bridgeY - 6, brickMain);
+      px(fc, x, bridgeY + 8, 2, lavaY - bridgeY - 6, brickLit);
+      px(fc, x + 6, bridgeY + 8, 2, lavaY - bridgeY - 6, brickDark);
+      px(fc, x - 4, bridgeY + 8, 4, 4, brickMid);
+      px(fc, x + 8, bridgeY + 8, 4, 4, brickMid);
+      px(fc, x - 2, bridgeY + 12, 2, 3, brickDark);
+      px(fc, x + 8, bridgeY + 12, 2, 3, brickDark);
+    }
+
+    // Left Fortress Bastion Tower
+    const lx = 52;
+    const ly = 86;
+    px(fc, lx, ly, 24, bridgeY - ly, brickMain);
+    px(fc, lx, ly, 3, bridgeY - ly, brickLit);
+    px(fc, lx + 21, ly, 3, bridgeY - ly, brickDark);
+    px(fc, lx - 2, ly - 4, 28, 4, brickMid);
+    for (let bx = lx - 2; bx < lx + 26; bx += 6) {
+      px(fc, bx, ly - 8, 4, 4, brickLit);
+    }
+    px(fc, lx + 6, ly + 8, 4, 10, '#100408');
+    px(fc, lx + 14, ly + 8, 4, 10, '#100408');
+    px(fc, lx + 8, ly + 8, 1, 10, brickMid);
+    px(fc, lx + 16, ly + 8, 1, 10, brickMid);
+
+    // Subtle low mid-left guard turret (keeps center open for РУССКИЙ)
+    px(fc, 106, 114, 16, 14, brickMain);
+    px(fc, 104, 111, 20, 3, brickMid);
+    px(fc, 111, 117, 6, 8, '#100408');
+
+    // Right Main Nether Fortress Keep / Blaze Spawner Tower
+    const rx = 216;
+    const ry = 68;
+    px(fc, rx, ry, 36, bridgeY - ry, brickMain);
+    px(fc, rx, ry, 4, bridgeY - ry, brickLit);
+    px(fc, rx + 32, ry, 4, bridgeY - ry, brickDark);
+    for (let by = ry + 6; by < bridgeY; by += 6) {
+      px(fc, rx + 2, by, 32, 1, brickDark);
+    }
+    px(fc, rx - 3, ry - 4, 42, 5, brickMid);
+    for (let bx = rx - 3; bx < rx + 39; bx += 7) {
+      px(fc, bx, ry - 9, 4, 5, brickLit);
+    }
+    px(fc, rx + 7, ry + 10, 6, 16, '#0e0407');
+    px(fc, rx + 23, ry + 10, 6, 16, '#0e0407');
+    px(fc, rx + 10, ry + 10, 1, 16, brickMid);
+    px(fc, rx + 26, ry + 10, 1, 16, brickMid);
+    px(fc, rx + 13, bridgeY - 18, 10, 18, '#0e0407');
+    px(fc, rx + 15, bridgeY - 20, 6, 2, '#0e0407');
+  });
+
+  // Animated Blaze / Fire Braziers atop the Fortress Towers
+  [
+    { x: 64, y: 78 },
+    { x: 234, y: 59 },
+  ].forEach((b, idx) => {
+    const fl = 0.78 + 0.22 * Math.sin(time * 7.2 + idx * 2.1);
+    const lift = Math.round(Math.sin(time * 9 + idx) * 1.4);
+    drawPixelHalo(ctx, b.x, b.y - 2, 11, '255, 138, 32', 0.24 * fl);
+    px(ctx, b.x - 3, b.y - 2, 6, 4, '#eb4e10');
+    px(ctx, b.x - 2, b.y - 4 + lift, 4, 5, '#ff9d24');
+    px(ctx, b.x - 1, b.y - 5 + lift, 2, 3, '#fff29c');
+  });
+
+  // 6. Lower Plane — Living Molten Lava Sea (fast chunky Minecraft pixel pools)
+  px(ctx, 0, lavaY, LOGICAL_W, LOGICAL_H - lavaY, '#c9340c');
+  // Bright molten rim glow along horizon
+  px(ctx, 48, lavaY, 224, 2, '#ff8e1f');
+  for (let y = lavaY + 2; y < LOGICAL_H; y += 4) {
+    const rowShift = ((y - lavaY) >> 2) * 19;
+    for (let x = 44; x < 276; x += 4) {
+      // Multi-frequency cellular lava pockets (no artificial diagonal stripes)
+      const h1 = Math.sin(x * 0.11 + rowShift + time * 1.15);
+      const h2 = Math.cos(x * 0.07 - y * 0.18 - time * 0.85);
+      const h3 = Math.sin((x + y) * 0.06 + time * 0.55);
+      const v = h1 + h2 * 0.8 + h3 * 0.5;
+      if (v > 1.2) {
+        px(ctx, x, y, 4, 4, '#ffe066');
+      } else if (v > 0.55) {
+        px(ctx, x, y, 4, 4, '#ff981f');
+      } else if (v > -0.15) {
+        px(ctx, x, y, 4, 4, '#e85412');
+      } else if (v < -1.1) {
+        px(ctx, x, y, 4, 4, '#8f1d0a');
+      }
+    }
+  }
+  // Animated popping lava bubbles & sparks
+  for (let i = 0; i < 6; i++) {
+    const bx = 66 + i * 36 + Math.floor(Math.sin(i * 3.1) * 10);
+    const cycle = (time * (0.7 + (i % 3) * 0.22) + i * 0.43) % 1;
+    const by = lavaY + 4 + (i % 3) * 7;
+    if (cycle < 0.65) {
+      const r = cycle < 0.35 ? 2 : 4;
+      px(ctx, bx, by, r, 2, '#ffae2b');
+      px(ctx, bx + 1, by - 1, Math.max(1, r - 2), 1, '#fff3a1');
+    } else {
+      const pop = Math.floor((cycle - 0.65) * 26);
+      px(ctx, bx - 1, by - pop, 2, 2, '#ffd966');
+      px(ctx, bx + 3, by - Math.floor(pop * 0.7), 1, 1, '#ff851a');
+    }
+  }
+
+  // 7. Foreground Flanks — Crimson Forest Trees (inset for 16:10/16:9 framing) & Soul Fire Contrast
+  drawCachedLayer(ctx, 'nether_crimson_flanks_v2', (fg) => {
+    // Left Netherrack + Crimson Nylium ledge
+    px(fg, 0, 144, 58, 36, '#381017');
+    px(fg, 48, 152, 14, 28, '#290b10');
+    px(fg, 0, 141, 56, 4, '#8c1a30');
+    px(fg, 0, 140, 52, 2, '#b82542');
+    // Left Giant Crimson Fungus Tree (fully visible inside 16:10 safe zone!)
+    px(fg, 26, 92, 8, 50, '#521a32');
+    px(fg, 28, 92, 3, 50, '#78284a');
+    px(fg, 32, 92, 2, 50, '#361020');
+    // Crimson Wart Cap
+    px(fg, 10, 74, 42, 18, '#82142b');
+    px(fg, 14, 66, 34, 10, '#a31c38');
+    px(fg, 20, 60, 22, 8, '#bf2646');
+    px(fg, 12, 88, 38, 5, '#590d1d');
+    // Embedded Shroomlights
+    px(fg, 16, 86, 5, 5, '#eb9520');
+    px(fg, 17, 87, 3, 3, '#ffe478');
+    px(fg, 38, 84, 5, 5, '#eb9520');
+    px(fg, 39, 85, 3, 3, '#ffe478');
+    // Small crimson fungus mushroom on ground
+    px(fg, 42, 136, 4, 4, '#bf2646');
+    px(fg, 43, 139, 2, 2, '#d9d0c7');
+
+    // Right Netherrack + Soul Soil + Crimson Nylium ledge
+    px(fg, 262, 144, 58, 36, '#381017');
+    px(fg, 256, 152, 14, 28, '#290b10');
+    // Soul Soil patch on inner-right ledge for Soul Fire
+    px(fg, 260, 141, 18, 5, '#3d2c24');
+    px(fg, 262, 142, 14, 3, '#523c32');
+    // Crimson Nylium on outer-right
+    px(fg, 278, 141, 42, 4, '#8c1a30');
+    px(fg, 280, 140, 40, 2, '#b82542');
+    // Right Giant Crimson Fungus Tree (fully visible inside 16:10 safe zone!)
+    px(fg, 286, 86, 8, 56, '#521a32');
+    px(fg, 288, 86, 3, 56, '#78284a');
+    px(fg, 292, 86, 2, 56, '#361020');
+    // Crimson Wart Cap
+    px(fg, 268, 68, 42, 18, '#82142b');
+    px(fg, 272, 60, 34, 10, '#a31c38');
+    px(fg, 278, 54, 22, 8, '#bf2646');
+    px(fg, 270, 82, 38, 5, '#590d1d');
+    // Embedded Shroomlights
+    px(fg, 274, 80, 5, 5, '#eb9520');
+    px(fg, 275, 81, 3, 3, '#ffe478');
+    px(fg, 296, 78, 5, 5, '#eb9520');
+    px(fg, 297, 79, 3, 3, '#ffe478');
+  });
+
+  // Swaying Crimson Weeping Vines hanging from both Crimson Trees
+  [
+    { x: 14, y: 92, len: 26 },
+    { x: 46, y: 92, len: 22 },
+    { x: 272, y: 86, len: 24 },
+    { x: 304, y: 86, len: 28 },
+  ].forEach((v, idx) => {
+    for (let dy = 0; dy < v.len; dy += 4) {
+      const sway = Math.round(Math.sin(time * 1.4 + dy * 0.12 + idx) * 1.1);
+      px(ctx, v.x + sway, v.y + dy, 2, 4, dy % 8 === 0 ? '#bf2646' : '#85162d');
+    }
+  });
+
+  // Soul Fire Campfire (Right Soul Soil) + Hanging Soul Lantern (Left Tree) — Cool Turquoise Contrast!
+  const soulFlicker = 0.8 + 0.2 * Math.sin(time * 6.4);
+  const sLift = Math.round(Math.sin(time * 8.5) * 1.2);
+  const sfx = 268;
+  const sfy = 136;
+  drawPixelHalo(ctx, sfx + 1, sfy - 1, 13, '45, 235, 225', 0.22 * soulFlicker);
+  px(ctx, sfx - 3, sfy + 2, 8, 3, '#2b1e18');
+  px(ctx, sfx - 2, sfy - 2, 6, 5, '#0fb8ad');
+  px(ctx, sfx - 1, sfy - 5 + sLift, 4, 6, '#3ff5e8');
+  px(ctx, sfx, sfy - 6 + sLift, 2, 3, '#d4fffb');
+
+  // Left Hanging Soul Lantern under Crimson Tree cap
+  const slx = 40;
+  const sly = 98;
+  px(ctx, slx + 1, 91, 1, 7, '#485260');
+  drawPixelHalo(ctx, slx + 2, sly + 3, 9, '45, 235, 225', 0.22 * soulFlicker);
+  px(ctx, slx, sly, 4, 6, '#2b323d');
+  px(ctx, slx + 1, sly + 1, 2, 4, '#42f5e9');
+  px(ctx, slx + 1, sly + 2, 2, 2, '#d9fffc');
+
+  // 8. Rising Embers, Ash & Crimson Forest Spores
+  for (let i = 0; i < 40; i++) {
+    const baseX = rand() * LOGICAL_W;
+    const speed = 7 + rand() * 9;
+    const drift = Math.sin(time * (0.9 + (i % 4) * 0.25) + i * 1.7) * 5;
+    const pxX = Math.floor((((baseX + drift) % LOGICAL_W) + LOGICAL_W) % LOGICAL_W);
+    const pxY = Math.floor(156 - ((rand() * 150 + time * speed) % 154));
+    const sz = i % 5 === 0 ? 2 : 1;
+    if (i % 3 === 0) {
+      ctx.fillStyle = 'rgba(255, 178, 56, 0.78)';
+    } else if (i % 3 === 1) {
+      ctx.fillStyle = 'rgba(232, 62, 104, 0.58)';
+    } else {
+      ctx.fillStyle = 'rgba(255, 108, 38, 0.62)';
+    }
+    ctx.fillRect(pxX, pxY, sz, sz);
+  }
+}
+
+// =========================================================================
 // HERO & FOOTER CANVAS ENGINE
 // =========================================================================
 export function initVoxelChamber(canvas, options = {}) {
@@ -514,10 +876,6 @@ export function initVoxelChamber(canvas, options = {}) {
 // =========================================================================
 export function initPanelCanvases() {
   const canvases = document.querySelectorAll('.panel-canvas');
-  const netherRelics = [
-    loadLocalPng('./assets/minecraft/textures/item/netherite_sword.png'),
-    loadLocalPng('./assets/minecraft/textures/item/ender_dragon_spawn_egg.png'),
-  ];
   const oceanTrident = loadLocalPng('./assets/minecraft/textures/item/trident.png');
 
   canvases.forEach((canvas) => {
@@ -544,15 +902,6 @@ export function initPanelCanvases() {
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const spores = Array.from({ length: 16 }, (_, i) => ({
-      x: Math.random(),
-      y: Math.random(),
-      vy: 0.00025 + Math.random() * 0.0004,
-      size: i % 4 === 0 ? 40 : 5 + (i % 3) * 2,
-      isRelic: i % 4 === 0,
-      phase: i * 1.1,
-    }));
-
     const draw = (now) => {
       if (!active) return;
       const t = now * 0.001;
@@ -578,27 +927,12 @@ export function initPanelCanvases() {
         const dh = Math.ceil(LOGICAL_H * scale);
         ctx.drawImage(buf, Math.round((w - dw) * 0.5), Math.round((h - dh) * 0.5), dw, dh);
       } else {
-        // BİYOM 03: NETHER (UNTOUCHED — preserves netherrack overlay + crimson embers!)
-        ctx.fillStyle = '#14090d';
-        ctx.fillRect(0, 0, w, h);
-        for (let i = 0; i < spores.length; i++) {
-          const s = spores[i];
-          s.y -= s.vy;
-          if (s.y < -0.08) { s.y = 1.08; s.x = Math.random(); }
-          const pxX = s.x * w + Math.sin(t + s.phase) * 14;
-          const pxY = s.y * h;
-          if (s.isRelic) {
-            const img = netherRelics[i % netherRelics.length];
-            if (img && img.complete && img.naturalWidth > 0) {
-              ctx.globalAlpha = 0.45;
-              ctx.drawImage(img, Math.round(pxX - s.size / 2), Math.round(pxY - s.size / 2), s.size, s.size);
-              ctx.globalAlpha = 1;
-            }
-          } else {
-            ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
-            ctx.fillRect(Math.floor(pxX), Math.floor(pxY), s.size, s.size);
-          }
-        }
+        // BİYOM 03: LIVING NETHER FORTRESS & CRIMSON FOREST
+        renderNetherWorld(bCtx, t);
+        const scale = Math.max(w / LOGICAL_W, h / LOGICAL_H);
+        const dw = Math.ceil(LOGICAL_W * scale);
+        const dh = Math.ceil(LOGICAL_H * scale);
+        ctx.drawImage(buf, Math.round((w - dw) * 0.5), Math.round((h - dh) * 0.5), dw, dh);
       }
 
       raf = requestAnimationFrame(draw);
