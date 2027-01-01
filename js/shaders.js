@@ -99,148 +99,256 @@ function drawCachedLayer(ctx, key, drawFn) {
   ctx.drawImage(layer, 0, 0);
 }
 
+function drawPixelHalo(ctx, cx, cy, r, rgb, alpha) {
+  // Stepped circular/diamond pixel-art glow (avoids boxy rectangular halos)
+  px(ctx, cx - r, cy - Math.round(r * 0.6), r * 2, Math.round(r * 1.2), `rgba(${rgb}, ${(alpha * 0.45).toFixed(2)})`);
+  px(ctx, cx - Math.round(r * 0.6), cy - r, Math.round(r * 1.2), r * 2, `rgba(${rgb}, ${(alpha * 0.45).toFixed(2)})`);
+  const r2 = Math.max(2, Math.round(r * 0.62));
+  px(ctx, cx - r2, cy - r2, r2 * 2, r2 * 2, `rgba(${rgb}, ${alpha.toFixed(2)})`);
+}
+
 // =========================================================================
 // 1. LIVING OVERWORLD ENCHANTING SANCTUARY (Hero & Overworld Biome)
 // =========================================================================
 function renderOverworldWorld(ctx, time, warmSunset = false) {
   const rand = mulberry32(warmSunset ? 204911 : 104729);
+  const groundY = 152;
   const skyBands = warmSunset
     ? [
-        [0, 32, '#14152e'],
-        [32, 32, '#281f42'],
-        [64, 30, '#4c2c4a'],
-        [94, 24, '#7d4047'],
-        [118, 20, '#b5643e'],
-        [138, 18, '#d98e46'],
+        [0, 26, '#14112b'],
+        [26, 26, '#2a1c42'],
+        [52, 26, '#52294d'],
+        [78, 24, '#873e47'],
+        [102, 22, '#bf613b'],
+        [124, 16, '#e39342'],
+        [140, 14, '#f5c25d'],
       ]
     : [
-        [0, 34, '#080d1a'],
-        [34, 34, '#0e172c'],
-        [68, 28, '#15223c'],
-        [96, 22, '#1d2e4c'],
-        [118, 18, '#283d59'],
-        [136, 18, '#374d61'],
+        [0, 28, '#070c1a'],
+        [28, 28, '#0d162c'],
+        [56, 26, '#14223e'],
+        [82, 24, '#1c3052'],
+        [106, 22, '#274266'],
+        [128, 26, '#395a78'],
       ];
   skyBands.forEach(([y, h, c]) => px(ctx, 0, y, LOGICAL_W, h, c));
 
   // Twinkling pixel stars
-  for (let i = 0; i < 85; i++) {
+  const starCount = warmSunset ? 48 : 88;
+  for (let i = 0; i < starCount; i++) {
     const sx = Math.floor(rand() * LOGICAL_W);
-    const sy = Math.floor(rand() * (warmSunset ? 82 : 110));
+    const sy = Math.floor(rand() * (warmSunset ? 74 : 108));
     const sp = rand() * Math.PI * 2;
-    const sz = rand() > 0.86 ? 2 : 1;
-    const bright = (0.38 + 0.58 * Math.sin(time * 1.4 + sp)) * (warmSunset ? 0.65 : 1);
-    ctx.fillStyle = `rgba(235, 244, 255, ${bright.toFixed(2)})`;
+    const sz = rand() > 0.87 ? 2 : 1;
+    const bright = (0.36 + 0.6 * Math.sin(time * 1.45 + sp)) * (warmSunset ? 0.68 : 1);
+    ctx.fillStyle = `rgba(235, 245, 255, ${bright.toFixed(2)})`;
     ctx.fillRect(sx, sy, sz, sz);
   }
 
-  // Iconic Blocky Minecraft Moon (Hero) or Warm Sunset Sun (Overworld Biome)
+  // Occasional gentle shooting star in the Hero night sky
+  if (!warmSunset) {
+    const meteorCycle = (time * 0.14) % 1;
+    if (meteorCycle < 0.16) {
+      const p = meteorCycle / 0.16;
+      const mx = Math.round(74 + p * 84);
+      const my = Math.round(16 + p * 26);
+      px(ctx, mx, my, 2, 2, 'rgba(255, 252, 230, 0.9)');
+      px(ctx, mx - 4, my - 1, 4, 1, 'rgba(180, 225, 255, 0.55)');
+      px(ctx, mx - 8, my - 2, 4, 1, 'rgba(140, 200, 255, 0.25)');
+    }
+  }
+
+  // Iconic Blocky Minecraft Moon (Hero) or Warm Sunset Sun (Overworld Biome) with stepped halo
   if (warmSunset) {
-    const sx = 248;
-    const sy = 88;
-    px(ctx, sx - 10, sy - 10, 38, 38, 'rgba(255, 198, 92, 0.14)');
-    px(ctx, sx - 4, sy - 4, 26, 26, 'rgba(255, 218, 122, 0.25)');
+    const sx = 242;
+    const sy = 64;
+    drawPixelHalo(ctx, sx + 9, sy + 9, 24, '255, 198, 92', 0.22);
     px(ctx, sx, sy, 18, 18, '#ffcf56');
-    px(ctx, sx + 2, sy + 2, 14, 14, '#fff4b8');
+    px(ctx, sx + 2, sy + 2, 14, 14, '#fff2ad');
+    px(ctx, sx + 4, sy + 4, 10, 10, '#fffbe0');
   } else {
-    const mx = 252;
-    const my = 22;
-    px(ctx, mx - 10, my - 10, 38, 38, 'rgba(180, 224, 255, 0.06)');
-    px(ctx, mx - 4, my - 4, 26, 26, 'rgba(210, 236, 255, 0.14)');
-    px(ctx, mx, my, 18, 18, '#e8f0fc');
+    const mx = 248;
+    const my = 20;
+    drawPixelHalo(ctx, mx + 9, my + 9, 22, '185, 225, 255', 0.16);
+    px(ctx, mx, my, 18, 18, '#e3eefc');
     px(ctx, mx + 2, my + 2, 14, 14, '#f7faff');
-    px(ctx, mx + 3, my + 4, 4, 3, '#c4d2e8');
-    px(ctx, mx + 10, my + 3, 3, 4, '#cfdbee');
-    px(ctx, mx + 6, my + 10, 5, 4, '#b8c8e0');
+    px(ctx, mx + 3, my + 4, 4, 3, '#c0d0e6');
+    px(ctx, mx + 10, my + 3, 3, 4, '#cad8ec');
+    px(ctx, mx + 6, my + 10, 5, 4, '#b5c6de');
   }
 
   // Drifting Minecraft blocky clouds
-  const cloudDrift = (time * 1.4) % (LOGICAL_W + 64);
+  const cloudDrift = (time * 1.45) % (LOGICAL_W + 70);
   const clouds = [
-    { x: 30, y: 20, w: 42, h: 6 },
-    { x: 140, y: 36, w: 48, h: 7 },
-    { x: 256, y: 48, w: 34, h: 5 },
-    { x: 88, y: 62, w: 30, h: 5 },
+    { x: 26, y: 20, w: 44, h: 6 },
+    { x: 138, y: 34, w: 50, h: 7 },
+    { x: 254, y: 46, w: 36, h: 5 },
+    { x: 84, y: 58, w: 32, h: 5 },
   ];
   clouds.forEach((c) => {
-    const cx = Math.floor(((c.x + cloudDrift) % (LOGICAL_W + 64)) - 44);
-    px(ctx, cx, c.y, c.w, c.h, warmSunset ? 'rgba(255, 206, 165, 0.18)' : 'rgba(215, 232, 255, 0.14)');
-    px(ctx, cx + 4, c.y - 2, c.w - 10, 2, warmSunset ? 'rgba(255, 228, 195, 0.14)' : 'rgba(240, 248, 255, 0.11)');
+    const cx = Math.floor(((c.x + cloudDrift) % (LOGICAL_W + 70)) - 48);
+    px(ctx, cx, c.y, c.w, c.h, warmSunset ? 'rgba(255, 206, 165, 0.22)' : 'rgba(210, 230, 255, 0.15)');
+    px(ctx, cx + 4, c.y - 2, c.w - 10, 2, warmSunset ? 'rgba(255, 234, 198, 0.2)' : 'rgba(240, 248, 255, 0.13)');
   });
 
-  // Layered voxel mountains
-  drawMountainRange(ctx, rand, 146, 14, 48, 18, warmSunset ? '#271e30' : '#121b2e');
-  drawMountainRange(ctx, rand, 152, 8, 28, 14, warmSunset ? '#1b1724' : '#0d1422');
+  // Cached 3-layer voxel mountains, village architecture, framing trees & textured ground
+  const bgKey = warmSunset ? 'overworld_de_scene_v3' : 'overworld_hero_scene_v3';
+  drawCachedLayer(ctx, bgKey, (sc) => {
+    const sRand = mulberry32(warmSunset ? 204919 : 104743);
 
-  // Silhouetted Pixel Trees
-  const groundY = 152;
-  const treeXs = [16, 32, 46, 62, 76, 244, 262, 280, 298];
-  treeXs.forEach((tx, idx) => {
-    const ty = 136 + (idx % 3) * 3;
-    px(ctx, tx + 2, ty + 5, 2, 10, '#1a151c');
-    px(ctx, tx, ty, 6, 6, warmSunset ? '#1b2b1e' : '#10241f');
-    px(ctx, tx + 1, ty - 2, 4, 2, warmSunset ? '#253c28' : '#17362c');
-  });
+    // 3-layer voxel mountains
+    drawMountainRange(sc, sRand, 142, 22, 56, 20, warmSunset ? '#3b243c' : '#152238');
+    drawMountainRange(sc, sRand, 148, 14, 38, 16, warmSunset ? '#291b2e' : '#101a2c');
+    drawMountainRange(sc, sRand, 152, 8, 24, 14, warmSunset ? '#1b1420' : '#0b1220');
 
-  // Cozy Minecraft Village & Enchanting Tower along the horizon
-  const houses = [
-    { x: 90, w: 18, h: 15, roof: 5, wins: [[3, 5], [11, 5]] },
-    { x: 112, w: 14, h: 12, roof: 4, wins: [[4, 4]] },
-    { x: 130, w: 22, h: 18, roof: 6, wins: [[4, 5], [10, 5], [16, 5], [10, 11]] },
-    { x: 156, w: 16, h: 26, roof: 6, wins: [[5, 4], [5, 11], [5, 18]] },
-    { x: 178, w: 20, h: 15, roof: 5, wins: [[4, 5], [12, 5]] },
-    { x: 204, w: 16, h: 13, roof: 4, wins: [[5, 4], [10, 4]] },
-  ];
-  houses.forEach((h) => {
-    const hy = groundY - h.h;
-    px(ctx, h.x, hy, h.w, h.h, '#16141e');
-    for (let r = 0; r < h.roof; r++) {
-      px(ctx, h.x - 1 + r, hy - r - 1, h.w + 2 - r * 2, 1, '#211c28');
-    }
-    h.wins.forEach(([wx, wy], idx) => {
-      const flicker = 0.85 + 0.15 * Math.sin(time * 3.1 + h.x + idx);
-      px(ctx, h.x + wx - 1, hy + wy - 1, 5, 5, `rgba(255, 178, 66, ${(0.22 * flicker).toFixed(2)})`);
-      px(ctx, h.x + wx, hy + wy, 3, 3, '#ffcf5c');
-      px(ctx, h.x + wx, hy + wy, 1, 1, '#fff3bd');
+    // Mid-distance silhouetted spruce pines
+    const midTrees = [58, 72, 236, 250];
+    midTrees.forEach((tx, idx) => {
+      const ty = 136 + (idx % 2) * 3;
+      px(sc, tx + 2, ty + 6, 2, 10, '#181218');
+      px(sc, tx, ty + 1, 6, 6, warmSunset ? '#1e3322' : '#122923');
+      px(sc, tx + 1, ty - 2, 4, 3, warmSunset ? '#29452d' : '#193b31');
+      px(sc, tx + 2, ty - 4, 2, 2, warmSunset ? '#345738' : '#214d40');
     });
-  });
 
-  // Warm flickering torch posts along the village path
-  [84, 152, 226].forEach((tx) => {
-    const f = 0.78 + 0.22 * Math.sin(time * 4.8 + tx);
-    px(ctx, tx - 5, groundY - 10, 11, 11, `rgba(255, 168, 56, ${(0.24 * f).toFixed(2)})`);
-    px(ctx, tx, groundY - 5, 1, 5, '#593b25');
-    px(ctx, tx, groundY - 6, 1, 2, '#ffcf4d');
-  });
+    // Cozy Minecraft Village & Stone Watchtower along the horizon
+    const houses = [
+      { x: 86, w: 18, h: 15, roof: 5, stone: false },
+      { x: 108, w: 15, h: 12, roof: 4, stone: false },
+      { x: 127, w: 22, h: 17, roof: 6, stone: false },
+      { x: 153, w: 16, h: 28, roof: 0, stone: true }, // Stone Watchtower with battlements
+      { x: 174, w: 20, h: 15, roof: 5, stone: false },
+      { x: 199, w: 18, h: 13, roof: 4, stone: false },
+    ];
+    houses.forEach((h) => {
+      const hy = groundY - h.h;
+      px(sc, h.x, hy, h.w, h.h, h.stone ? '#232836' : '#1c1824');
+      px(sc, h.x, hy, 2, h.h, h.stone ? '#343b4f' : '#2a2333');
+      px(sc, h.x + h.w - 2, hy, 2, h.h, '#110f17');
+      if (h.stone) {
+        // Watchtower stone battlements
+        px(sc, h.x - 2, hy - 3, h.w + 4, 3, '#2d3345');
+        for (let bx = h.x - 2; bx < h.x + h.w + 2; bx += 5) {
+          px(sc, bx, hy - 6, 3, 3, '#3c455c');
+        }
+      } else {
+        // Pitched Minecraft oak/spruce roof
+        for (let r = 0; r < h.roof; r++) {
+          px(sc, h.x - 1 + r, hy - r - 1, h.w + 2 - r * 2, 1, warmSunset ? '#3b242a' : '#252030');
+        }
+        // Timber corner posts
+        px(sc, h.x, hy, 1, h.h, '#3b2a1e');
+        px(sc, h.x + h.w - 1, hy, 1, h.h, '#3b2a1e');
+      }
+    });
 
-  // Cached grass, poppies & textured dirt/stone ground strip
-  drawCachedLayer(ctx, warmSunset ? 'overworld_warm_ground' : 'overworld_night_ground', (gCtx) => {
-    const gRand = mulberry32(warmSunset ? 99211 : 99103);
-    const grassA = warmSunset ? '#254d26' : '#1b3d24';
-    const grassB = warmSunset ? '#316330' : '#23522d';
+    // Foreground Framing Minecraft Oak Trees (inset for 16:10/16:9 safe zone!)
+    const drawOak = (tx, baseY, tall) => {
+      const trunkH = tall ? 40 : 34;
+      const topY = baseY - trunkH;
+      // Oak bark trunk
+      px(sc, tx + 10, topY, 6, trunkH, '#3d281a');
+      px(sc, tx + 11, topY, 2, trunkH, '#543825');
+      px(sc, tx + 15, topY, 1, trunkH, '#261810');
+      // Blocky lush leaf canopy
+      const leafDark = warmSunset ? '#1b3d20' : '#112e21';
+      const leafMid = warmSunset ? '#27592c' : '#194530';
+      const leafLit = warmSunset ? '#39783b' : '#255e41';
+      px(sc, tx, topY - 12, 26, 14, leafDark);
+      px(sc, tx + 2, topY - 18, 22, 10, leafMid);
+      px(sc, tx + 6, topY - 23, 14, 7, leafLit);
+      // Leaf pixel highlights
+      px(sc, tx + 3, topY - 10, 5, 4, leafMid);
+      px(sc, tx + 17, topY - 11, 5, 4, leafMid);
+      px(sc, tx + 8, topY - 20, 6, 3, leafLit);
+    };
+    drawOak(16, groundY, true);
+    drawOak(276, groundY, true);
+
+    // Grass, poppies, dandelions & textured dirt/stone cutaway
+    const grassA = warmSunset ? '#2d612d' : '#1e4a2b';
+    const grassB = warmSunset ? '#3e7d3a' : '#296338';
     for (let x = 0; x < LOGICAL_W; x += 2) {
-      px(gCtx, x, groundY, 2, 3, (x / 2) % 2 === 0 ? grassA : grassB);
-      if (gRand() > 0.65) px(gCtx, x, groundY - 2, 1, 2, grassB);
-      if (gRand() > 0.94) {
-        px(gCtx, x, groundY - 3, 2, 2, gRand() > 0.4 ? '#d13636' : '#f2cf3d');
-        px(gCtx, x, groundY - 1, 1, 1, grassA);
+      px(sc, x, groundY, 2, 3, (x / 2) % 2 === 0 ? grassA : grassB);
+      if (sRand() > 0.62) px(sc, x, groundY - 2, 1, 2, grassB);
+      if (sRand() > 0.92) {
+        px(sc, x, groundY - 3, 2, 2, sRand() > 0.45 ? '#e03c3c' : '#f7d648');
+        px(sc, x, groundY - 1, 1, 1, grassA);
       }
     }
     for (let y = groundY + 3; y < LOGICAL_H; y += 2) {
       for (let x = 0; x < LOGICAL_W; x += 2) {
-        const r = gRand();
+        const r = sRand();
         const col =
-          y > groundY + 14 && r > 0.72
-            ? '#2a2e38'
-            : r > 0.7
-              ? '#38261b'
-              : r > 0.35
-                ? '#2a1d14'
-                : '#1f150f';
-        px(gCtx, x, y, 2, 2, col);
+          y > groundY + 13 && r > 0.68
+            ? '#2d323e'
+            : r > 0.68
+              ? '#3f2b1e'
+              : r > 0.34
+                ? '#2e1f15'
+                : '#21160f';
+        px(sc, x, y, 2, 2, col);
       }
     }
   });
+
+  // Animated warm village windows & watchtower beacon
+  const winSpots = [
+    [90, groundY - 10], [98, groundY - 10],
+    [113, groundY - 8],
+    [132, groundY - 12], [140, groundY - 12],
+    [159, groundY - 22], [159, groundY - 14], [159, groundY - 7],
+    [179, groundY - 10], [187, groundY - 10],
+    [204, groundY - 9], [210, groundY - 9],
+  ];
+  winSpots.forEach(([wx, wy], idx) => {
+    const fl = 0.84 + 0.16 * Math.sin(time * 3.0 + idx * 1.3);
+    drawPixelHalo(ctx, wx + 1, wy + 1, 5, '255, 186, 72', 0.24 * fl);
+    px(ctx, wx, wy, 3, 3, '#ffd25e');
+    px(ctx, wx, wy, 1, 1, '#fff6c4');
+  });
+
+  // Gentle chimney smoke puffs rising from the central cottage
+  for (let i = 0; i < 4; i++) {
+    const cycle = (time * 0.28 + i * 0.25) % 1;
+    const sy = Math.round(groundY - 23 - cycle * 24);
+    const sx = Math.round(145 + Math.sin(time * 1.2 + i) * 3 + cycle * 6);
+    const alpha = (1 - cycle) * 0.24;
+    px(ctx, sx, sy, 3, 2, `rgba(220, 226, 238, ${alpha.toFixed(2)})`);
+  }
+
+  // Warm flickering torch posts along the village path + hanging tree lanterns
+  [80, 150, 224].forEach((tx, idx) => {
+    const f = 0.78 + 0.22 * Math.sin(time * 4.8 + idx * 1.7);
+    drawPixelHalo(ctx, tx, groundY - 6, 8, '255, 174, 58', 0.26 * f);
+    px(ctx, tx, groundY - 5, 1, 5, '#593b25');
+    px(ctx, tx, groundY - 7, 1, 2, '#ffd452');
+  });
+  // Hanging Minecraft Lanterns under left & right foreground Oak Trees
+  [
+    { x: 37, y: groundY - 36 },
+    { x: 280, y: groundY - 36 },
+  ].forEach((l, idx) => {
+    const f = 0.82 + 0.18 * Math.sin(time * 3.8 + idx * 2.1);
+    px(ctx, l.x + 1, l.y - 5, 1, 5, '#3b4252');
+    drawPixelHalo(ctx, l.x + 2, l.y + 3, 9, '255, 188, 72', 0.26 * f);
+    px(ctx, l.x, l.y, 4, 6, '#262b36');
+    px(ctx, l.x + 1, l.y + 1, 2, 4, '#ffcf54');
+    px(ctx, l.x + 1, l.y + 2, 2, 2, '#fff7c7');
+  });
+
+  // Living drifting Fireflies across the meadow
+  for (let i = 0; i < 18; i++) {
+    const bx = 24 + ((i * 17 + 11) % 272);
+    const by = 116 + ((i * 23) % 34);
+    const fx = Math.round(bx + Math.sin(time * (0.7 + (i % 3) * 0.25) + i * 1.9) * 10);
+    const fy = Math.round(by + Math.cos(time * (0.9 + (i % 4) * 0.2) + i * 1.3) * 5);
+    const pulse = 0.35 + 0.65 * Math.max(0, Math.sin(time * 2.4 + i * 2.1));
+    if (pulse > 0.45) {
+      px(ctx, fx - 1, fy - 1, 3, 3, warmSunset ? `rgba(255, 224, 110, ${(pulse * 0.28).toFixed(2)})` : `rgba(110, 231, 183, ${(pulse * 0.28).toFixed(2)})`);
+    }
+    px(ctx, fx, fy, 1, 1, warmSunset ? `rgba(255, 245, 175, ${pulse.toFixed(2)})` : `rgba(220, 255, 235, ${pulse.toFixed(2)})`);
+  }
 }
 
 // =========================================================================
@@ -250,117 +358,184 @@ function renderOceanMonument(ctx, time) {
   const rand = mulberry32(88421);
   const groundY = 152;
 
-  // Deep underwater ocean depth bands
+  // 1. Rich underwater ocean depth bands
   const bands = [
-    [0, 28, '#0f5778'],
-    [28, 34, '#0b425e'],
-    [62, 36, '#08324a'],
-    [98, 34, '#062438'],
-    [132, 24, '#041929'],
+    [0, 22, '#137596'],
+    [22, 28, '#0e5b7a'],
+    [50, 32, '#0a4663'],
+    [82, 34, '#07334c'],
+    [116, 38, '#042236'],
   ];
   bands.forEach(([y, h, c]) => px(ctx, 0, y, LOGICAL_W, h, c));
 
-  // Swaying diagonal underwater sunbeams from the ocean surface
-  [36, 118, 206, 268].forEach((bx, idx) => {
-    const sway = Math.round(Math.sin(time * 0.45 + idx) * 5);
-    for (let y = 0; y < 136; y += 4) {
-      const rx = bx + sway + Math.round(y * 0.24);
-      px(ctx, rx, y, 18, 4, 'rgba(120, 238, 255, 0.055)');
-      px(ctx, rx + 5, y, 8, 4, 'rgba(175, 250, 255, 0.05)');
+  // Shimmering ocean water surface ripples at very top
+  for (let x = 0; x < LOGICAL_W; x += 6) {
+    const wave = Math.sin(x * 0.08 + time * 2.1);
+    const col = wave > 0.45 ? '#6ee8fa' : wave > -0.2 ? '#2eb5d4' : '#1888ab';
+    px(ctx, x, 0, 6, 3, col);
+    if (wave > 0.2) px(ctx, x + 1, 3, 4, 2, 'rgba(130, 245, 255, 0.35)');
+  }
+
+  // 2. Swaying diagonal underwater sunbeams (God Rays) from the surface
+  [30, 102, 186, 254].forEach((bx, idx) => {
+    const sway = Math.round(Math.sin(time * 0.48 + idx * 1.4) * 5);
+    const pulse = 0.78 + 0.22 * Math.sin(time * 0.9 + idx);
+    const aOuter = (0.055 * pulse).toFixed(3);
+    const aInner = (0.065 * pulse).toFixed(3);
+    for (let y = 4; y < 140; y += 6) {
+      const rx = bx + sway + Math.round(y * 0.22);
+      px(ctx, rx, y, 20, 6, `rgba(115, 238, 255, ${aOuter})`);
+      px(ctx, rx + 5, y, 10, 6, `rgba(185, 252, 255, ${aInner})`);
     }
   });
 
-  // Distant Prismarine Ocean Monument with glowing Sea Lanterns
-  const mx = 176;
-  px(ctx, mx, groundY - 22, 88, 22, '#1e5a5c');
-  px(ctx, mx + 10, groundY - 36, 68, 14, '#246b6c');
-  px(ctx, mx + 22, groundY - 48, 44, 12, '#2d7d7c');
-  px(ctx, mx + 34, groundY - 56, 20, 8, '#38918e');
-  // Entrance archway + Sea Lantern beacons
-  px(ctx, mx + 39, groundY - 16, 10, 16, '#071f29');
-  [
-    [mx + 6, groundY - 16],
-    [mx + 78, groundY - 16],
-    [mx + 18, groundY - 30],
-    [mx + 66, groundY - 30],
-    [mx + 42, groundY - 42],
-  ].forEach(([lx, ly], idx) => {
-    const glow = 0.2 + 0.08 * Math.sin(time * 2.2 + idx);
-    px(ctx, lx - 2, ly - 2, 8, 8, `rgba(140, 255, 245, ${glow.toFixed(2)})`);
-    px(ctx, lx, ly, 4, 4, '#9efcf4');
-    px(ctx, lx + 1, ly + 1, 2, 2, '#ecffff');
+  // 3. Cached Prismarine Ocean Monument, Left Ruin Arch, Coral Reefs & Ocean Floor
+  drawCachedLayer(ctx, 'ocean_monument_scene_v3', (oc) => {
+    const oRand = mulberry32(88447);
+
+    // Distant dark underwater ridges
+    drawMountainRange(oc, oRand, 148, 12, 34, 18, '#06283b');
+
+    // Left Prismarine Ruin Pillars & Arch (frames left flank cleanly!)
+    const lx = 34;
+    px(oc, lx, groundY - 34, 8, 34, '#1b585c');
+    px(oc, lx, groundY - 34, 2, 34, '#2d7d7e');
+    px(oc, lx + 26, groundY - 28, 8, 28, '#1b585c');
+    px(oc, lx + 26, groundY - 28, 2, 28, '#2d7d7e');
+    px(oc, lx - 2, groundY - 38, 38, 5, '#256f70');
+    px(oc, lx, groundY - 38, 34, 2, '#399694');
+
+    // Heroic Prismarine Ocean Monument (Right-mid ground)
+    const mx = 178;
+    // Base tier & colonnade
+    px(oc, mx, groundY - 24, 92, 24, '#1b5759');
+    px(oc, mx, groundY - 24, 92, 2, '#2f8280');
+    // Colonnade cutouts
+    for (let cx = mx + 6; cx < mx + 86; cx += 12) {
+      if (cx > mx + 32 && cx < mx + 54) continue;
+      px(oc, cx, groundY - 16, 6, 16, '#082633');
+    }
+    // Second stepped tier
+    px(oc, mx + 10, groundY - 39, 72, 15, '#22696a');
+    px(oc, mx + 10, groundY - 39, 72, 2, '#389490');
+    // Third stepped tier
+    px(oc, mx + 22, groundY - 52, 48, 13, '#2b7d7c');
+    px(oc, mx + 22, groundY - 52, 48, 2, '#43aba4');
+    // Crown shrine
+    px(oc, mx + 34, groundY - 62, 24, 10, '#369490');
+    px(oc, mx + 38, groundY - 66, 16, 4, '#47b5ad');
+    // Grand dark entrance archway
+    px(oc, mx + 39, groundY - 19, 14, 19, '#051a24');
+    px(oc, mx + 41, groundY - 21, 10, 2, '#051a24');
+
+    // Lush colorful Minecraft Coral Reef clusters
+    [
+      { x: 64, c1: '#e8488a', c2: '#ff8ec0', h: 10 },
+      { x: 104, c1: '#e6b82e', c2: '#ffe875', h: 9 },
+      { x: 138, c1: '#9c4ce8', c2: '#d599ff', h: 11 },
+      { x: 162, c1: '#2e88e6', c2: '#75c2ff', h: 8 },
+      { x: 268, c1: '#eb5746', c2: '#ff968a', h: 10 },
+    ].forEach((c) => {
+      px(oc, c.x, groundY - 6, 10, 6, c.c1);
+      px(oc, c.x + 1, groundY - c.h, 2, c.h - 4, c.c2);
+      px(oc, c.x + 4, groundY - c.h + 2, 2, c.h - 6, c.c1);
+      px(oc, c.x + 7, groundY - c.h + 1, 2, c.h - 5, c.c2);
+    });
+
+    // Textured Sandy & Prismarine Ocean Floor
+    for (let y = groundY; y < LOGICAL_H; y += 2) {
+      for (let x = 0; x < LOGICAL_W; x += 2) {
+        const r = oRand();
+        const col =
+          y < groundY + 6
+            ? r > 0.48 ? '#bfa972' : '#9c8b5a'
+            : r > 0.55 ? '#3d696d' : '#23464d';
+        px(oc, x, y, 2, 2, col);
+      }
+    }
+    // Glowing Magma Block hydrothermal vent on the ocean floor
+    px(oc, 122, groundY, 8, 4, '#591c12');
+    px(oc, 123, groundY + 1, 6, 2, '#f06a1a');
+    px(oc, 125, groundY + 1, 2, 1, '#ffe066');
   });
 
-  // Swaying underwater Kelp stalks
-  [16, 28, 44, 86, 274, 292, 308].forEach((kx, idx) => {
+  // 4. Glowing Sea Lantern Beacons with stepped pixel halos (Monument + Left Ruin)
+  [
+    [50, groundY - 36],
+    [186, groundY - 18],
+    [258, groundY - 18],
+    [198, groundY - 33],
+    [246, groundY - 33],
+    [222, groundY - 46],
+    [222, groundY - 58],
+  ].forEach(([lx, ly], idx) => {
+    const glow = 0.22 + 0.08 * Math.sin(time * 2.2 + idx * 1.1);
+    drawPixelHalo(ctx, lx + 2, ly + 2, 8, '125, 255, 245', glow);
+    px(ctx, lx, ly, 4, 4, '#8cfaf0');
+    px(ctx, lx + 1, ly + 1, 2, 2, '#f0ffff');
+  });
+
+  // 5. Patrolling Pixel Minecraft Guardian (iconic Ocean Monument mob!)
+  const gX = Math.round(98 + Math.sin(time * 0.32) * 24);
+  const gY = Math.round(46 + Math.sin(time * 1.05) * 4);
+  const gDir = Math.cos(time * 0.32) >= 0 ? 1 : -1;
+  // Guardian spikes (orange)
+  px(ctx, gX + 4, gY - 2, 2, 2, '#e88b3a');
+  px(ctx, gX + 4, gY + 10, 2, 2, '#e88b3a');
+  px(ctx, gX - 2, gY + 4, 2, 2, '#e88b3a');
+  px(ctx, gX + 10, gY + 4, 2, 2, '#e88b3a');
+  // Guardian boxy prismarine body
+  px(ctx, gX, gY, 10, 10, '#3a8c84');
+  px(ctx, gX + 1, gY + 1, 8, 8, '#4ea89e');
+  // Swishing tail
+  const tailSway = Math.round(Math.sin(time * 5.2) * 1.5);
+  px(ctx, gDir > 0 ? gX - 6 : gX + 10, gY + 3 + tailSway, 6, 4, '#2d736e');
+  px(ctx, gDir > 0 ? gX - 9 : gX + 15, gY + 2 + tailSway, 3, 6, '#e88b3a');
+  // Iconic single glowing Guardian eye
+  const eyeX = gDir > 0 ? gX + 5 : gX + 2;
+  px(ctx, eyeX, gY + 3, 3, 3, '#f2f7f7');
+  px(ctx, eyeX + 1, gY + 4, 1, 1, '#e83a2e');
+
+  // 6. Swaying Underwater Kelp Forests framing both flanks (16:10 safe!)
+  [18, 28, 42, 82, 274, 288, 300].forEach((kx, idx) => {
     const kh = 38 + (idx % 3) * 18;
     for (let y = 0; y < kh; y += 4) {
-      const sway = Math.round(Math.sin(time * 1.15 + y * 0.09 + idx) * 1.6);
-      px(ctx, kx + sway, groundY - y - 4, 3, 4, y % 8 === 0 ? '#2e8c49' : '#1f6936');
+      const sway = Math.round(Math.sin(time * 1.2 + y * 0.09 + idx) * 1.6);
+      px(ctx, kx + sway, groundY - y - 4, 3, 4, y % 8 === 0 ? '#329c4e' : '#1f7038');
     }
   });
 
-  // Tropical Fish swimming across the reef
+  // 7. Tropical Fish swimming across the reef
   [
-    { baseX: 66, y: 74, speed: 5.2, col: '#ff8c38', fin: '#ffffff' },
-    { baseX: 215, y: 60, speed: -4.2, col: '#ffe04d', fin: '#48e8dc' },
-    { baseX: 132, y: 98, speed: 3.6, col: '#ff66a3', fin: '#ffe8f0' },
+    { baseX: 60, y: 74, speed: 5.4, col: '#ff8c38', fin: '#ffffff' },
+    { baseX: 215, y: 58, speed: -4.4, col: '#ffe04d', fin: '#48e8dc' },
+    { baseX: 132, y: 98, speed: 3.8, col: '#ff66a3', fin: '#ffe8f0' },
+    { baseX: 264, y: 112, speed: -5.0, col: '#4ac8ff', fin: '#ffe04d' },
+    { baseX: 40, y: 118, speed: 4.1, col: '#ff5e4d', fin: '#fff2b8' },
   ].forEach((f) => {
     const fx = Math.floor((((f.baseX + time * f.speed) % LOGICAL_W) + LOGICAL_W) % LOGICAL_W);
     const dir = f.speed >= 0 ? 1 : -1;
     px(ctx, fx, f.y, 5, 3, f.col);
     px(ctx, dir > 0 ? fx - 2 : fx + 5, f.y, 2, 3, f.fin);
-    px(ctx, dir > 0 ? fx + 3 : fx + 1, f.y + 1, 1, 1, '#081824');
+    px(ctx, dir > 0 ? fx + 3 : fx + 1, f.y + 1, 1, 1, '#061621');
   });
 
-  // Rising Underwater Bubble Columns
-  for (let i = 0; i < 44; i++) {
-    const bx = Math.floor(rand() * LOGICAL_W);
-    const by = Math.floor(150 - ((rand() * 145 + time * (6 + rand() * 5)) % 148));
+  // 8. Rising Underwater Bubble Columns + Magma Vent Bubble Stream
+  for (let i = 0; i < 42; i++) {
+    const isVent = i < 10;
+    const bx = isVent
+      ? 123 + (i % 5) + Math.round(Math.sin(time * 2.5 + i) * 2)
+      : Math.floor(rand() * LOGICAL_W);
+    const by = Math.floor(150 - ((rand() * 145 + time * (isVent ? 14 : 6 + rand() * 5)) % 148));
     const sz = i % 4 === 0 ? 2 : 1;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(190, 250, 255, 0.62)' : 'rgba(110, 228, 248, 0.42)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(200, 252, 255, 0.68)' : 'rgba(115, 232, 250, 0.44)';
     ctx.fillRect(bx, by, sz, sz);
   }
-
-  // Colorful Coral Reef clusters
-  [
-    { x: 54, c1: '#e84a8a', c2: '#ff85b8' },
-    { x: 110, c1: '#e6b82e', c2: '#ffe66d' },
-    { x: 144, c1: '#9c4ce8', c2: '#d494ff' },
-    { x: 256, c1: '#e8564a', c2: '#ff9085' },
-  ].forEach((c) => {
-    px(ctx, c.x, groundY - 6, 8, 6, c.c1);
-    px(ctx, c.x + 1, groundY - 9, 2, 3, c.c2);
-    px(ctx, c.x + 5, groundY - 8, 2, 2, c.c2);
-  });
-
-  // Sandy & Prismarine Ocean Floor (cached once!)
-  drawCachedLayer(ctx, 'ocean_floor_v2', (gCtx) => {
-    const gRand = mulberry32(88429);
-    for (let y = groundY; y < LOGICAL_H; y += 2) {
-      for (let x = 0; x < LOGICAL_W; x += 2) {
-        const r = gRand();
-        const col =
-          y < groundY + 6
-            ? r > 0.45 ? '#b8a874' : '#9c8d5e'
-            : r > 0.55 ? '#486c6e' : '#2a4a4f';
-        px(gCtx, x, y, 2, 2, col);
-      }
-    }
-  });
 }
 
 // =========================================================================
 // 3. LIVING NETHER FORTRESS & CRIMSON FOREST BIOME (Russian / Biome 03)
 // =========================================================================
-function drawPixelHalo(ctx, cx, cy, r, rgb, alpha) {
-  // Stepped circular/diamond pixel-art glow (avoids boxy rectangular halos)
-  px(ctx, cx - r, cy - Math.round(r * 0.6), r * 2, Math.round(r * 1.2), `rgba(${rgb}, ${(alpha * 0.45).toFixed(2)})`);
-  px(ctx, cx - Math.round(r * 0.6), cy - r, Math.round(r * 1.2), r * 2, `rgba(${rgb}, ${(alpha * 0.45).toFixed(2)})`);
-  const r2 = Math.max(2, Math.round(r * 0.62));
-  px(ctx, cx - r2, cy - r2, r2 * 2, r2 * 2, `rgba(${rgb}, ${alpha.toFixed(2)})`);
-}
-
 function renderNetherWorld(ctx, time) {
   const rand = mulberry32(66613);
   const lavaY = 152;
@@ -432,8 +607,8 @@ function renderNetherWorld(ctx, time) {
     px(ctx, g.x + 5, g.y + 4, 2, 2, '#fff5bd');
   });
 
-  // 3. Animated Lava Waterfalls cascading smoothly from ceiling into the lava sea
-  const lavaFallScroll = Math.floor(time * 18);
+  // 3. Animated Lava Waterfalls cascading slowly & viscously from ceiling into the lava sea
+  const lavaFallScroll = Math.floor(time * 4.5);
   [
     { x: 80, y0: 15, w: 5 },
     { x: 256, y0: 19, w: 6 },
@@ -446,7 +621,7 @@ function renderNetherWorld(ctx, time) {
     // Flowing molten ripples & vertical bright core streaks
     for (let y = lf.y0; y < lavaY; y += 4) {
       const p1 = (y - lavaFallScroll + idx * 13) & 15;
-      const p2 = (y - Math.floor(lavaFallScroll * 1.4) + idx * 7) & 15;
+      const p2 = (y - Math.floor(lavaFallScroll * 1.25) + idx * 7) & 15;
       if (p1 < 7) {
         px(ctx, lf.x + 1, y, lf.w - 2, 3, '#ff9c24');
       }
@@ -459,7 +634,7 @@ function renderNetherWorld(ctx, time) {
       }
     }
     // Molten splash & steam sparks where waterfall hits lava sea
-    const sp = Math.round(Math.sin(time * 6.5 + idx) * 2);
+    const sp = Math.round(Math.sin(time * 1.8 + idx) * 2);
     drawPixelHalo(ctx, lf.x + Math.floor(lf.w / 2), lavaY, 9, '255, 148, 36', 0.24);
     px(ctx, lf.x - 3, lavaY - 2, lf.w + 6, 3, '#ff9d24');
     px(ctx, lf.x - 1, lavaY - 3, lf.w + 2, 2, '#ffe478');
@@ -571,17 +746,17 @@ function renderNetherWorld(ctx, time) {
     px(ctx, b.x - 1, b.y - 5 + lift, 2, 3, '#fff29c');
   });
 
-  // 6. Lower Plane — Living Molten Lava Sea (fast chunky Minecraft pixel pools)
+  // 6. Lower Plane — Slow, Viscous Living Molten Lava Sea
   px(ctx, 0, lavaY, LOGICAL_W, LOGICAL_H - lavaY, '#c9340c');
   // Bright molten rim glow along horizon
   px(ctx, 48, lavaY, 224, 2, '#ff8e1f');
   for (let y = lavaY + 2; y < LOGICAL_H; y += 4) {
     const rowShift = ((y - lavaY) >> 2) * 19;
     for (let x = 44; x < 276; x += 4) {
-      // Multi-frequency cellular lava pockets (no artificial diagonal stripes)
-      const h1 = Math.sin(x * 0.11 + rowShift + time * 1.15);
-      const h2 = Math.cos(x * 0.07 - y * 0.18 - time * 0.85);
-      const h3 = Math.sin((x + y) * 0.06 + time * 0.55);
+      // Multi-frequency cellular lava pockets moving slowly like thick Minecraft lava
+      const h1 = Math.sin(x * 0.11 + rowShift + time * 0.32);
+      const h2 = Math.cos(x * 0.07 - y * 0.18 - time * 0.24);
+      const h3 = Math.sin((x + y) * 0.06 + time * 0.16);
       const v = h1 + h2 * 0.8 + h3 * 0.5;
       if (v > 1.2) {
         px(ctx, x, y, 4, 4, '#ffe066');
@@ -594,10 +769,10 @@ function renderNetherWorld(ctx, time) {
       }
     }
   }
-  // Animated popping lava bubbles & sparks
+  // Slowly rising & popping lava bubbles
   for (let i = 0; i < 6; i++) {
     const bx = 66 + i * 36 + Math.floor(Math.sin(i * 3.1) * 10);
-    const cycle = (time * (0.7 + (i % 3) * 0.22) + i * 0.43) % 1;
+    const cycle = (time * (0.22 + (i % 3) * 0.07) + i * 0.43) % 1;
     const by = lavaY + 4 + (i % 3) * 7;
     if (cycle < 0.65) {
       const r = cycle < 0.35 ? 2 : 4;
@@ -876,7 +1051,6 @@ export function initVoxelChamber(canvas, options = {}) {
 // =========================================================================
 export function initPanelCanvases() {
   const canvases = document.querySelectorAll('.panel-canvas');
-  const oceanTrident = loadLocalPng('./assets/minecraft/textures/item/trident.png');
 
   canvases.forEach((canvas) => {
     const theme = canvas.dataset.theme || 'de';
@@ -914,11 +1088,6 @@ export function initPanelCanvases() {
         const dw = Math.ceil(LOGICAL_W * scale);
         const dh = Math.ceil(LOGICAL_H * scale);
         ctx.drawImage(buf, Math.round((w - dw) * 0.5), Math.round((h - dh) * 0.5), dw, dh);
-        if (oceanTrident.complete && oceanTrident.naturalWidth > 0) {
-          ctx.globalAlpha = 0.32;
-          ctx.drawImage(oceanTrident, Math.round(w * 0.14), Math.round(h * 0.36 + Math.sin(t * 1.4) * 10), 42, 42);
-          ctx.globalAlpha = 1;
-        }
       } else if (theme === 'de') {
         // BİYOM 01: OVERWORLD GOLDEN TWILIGHT VILLAGE
         renderOverworldWorld(bCtx, t, true);
