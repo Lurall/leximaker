@@ -265,20 +265,23 @@ export class WordGlobe3D {
     }
 
     const sorted = [...this.points].sort((a, b) => a.sz - b.sz);
+    const labelZ = this.points.length > 250 ? 0.55 : 0.28;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const p of sorted) {
-      const depthAlpha = Math.max(0.14, Math.min(1, (p.sz + 1.15) / 2.0));
+      const depthAlpha = Math.max(0.16, Math.min(1, (p.sz + 1.15) / 2.0));
       const isHov = this.hovered === p;
-      const sz = isHov ? 10 : Math.max(4, Math.round(5 * p.scale));
+      const sz = isHov ? 11 : Math.max(4, Math.round(5.5 * p.scale));
 
       ctx.globalAlpha = depthAlpha;
       ctx.fillStyle = isHov ? '#FFFFFF' : p.accent;
       ctx.fillRect(Math.floor(p.sx - sz / 2), Math.floor(p.sy - sz / 2), sz, sz);
 
-      if (p.sz > 0.16 || isHov) {
+      if (p.sz > labelZ || isHov) {
+        const txtAlpha = isHov ? 1 : Math.min(1, (p.sz - labelZ) / (1 - labelZ) * 1.35 + 0.25);
+        ctx.globalAlpha = txtAlpha;
         ctx.font = `${Math.round(11 * p.scale)}px "Minecraft", monospace`;
-        ctx.fillStyle = isHov ? '#FFFFFF' : 'rgba(241,245,249,0.9)';
+        ctx.fillStyle = isHov ? '#FFFFFF' : 'rgba(241,245,249,0.92)';
         ctx.fillText(p.bare || p.word, p.sx, p.sy - 12 * p.scale);
       }
     }

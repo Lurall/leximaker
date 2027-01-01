@@ -1582,6 +1582,7 @@ export class GameController {
                         return `<button type="button" class="mc-stone-tile small-key ${artCls}" data-ch="${k}">${trimK}</button>`;
                       })
                       .join('')}
+                    <button type="button" class="mc-stone-tile small-key" data-ch="__BS__" title="Son harfi sil">⌫ SİL</button>
                   </div>`
                 : ''
             }
@@ -1619,9 +1620,14 @@ export class GameController {
       document.getElementById('vkeys-wrap')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.mc-stone-tile');
         if (!btn) return;
-        input.value += btn.dataset.ch;
+        if (btn.dataset.ch === '__BS__') {
+          input.value = input.value.slice(0, -1);
+          sfx.tick(380);
+        } else {
+          input.value += btn.dataset.ch;
+          sfx.tick(520);
+        }
         input.focus();
-        sfx.tick(520);
       });
 
       document.getElementById('type-form').addEventListener('submit', (e) => {

@@ -78,10 +78,16 @@ assets/minecraft/textures/item/*
 !assets/minecraft/textures/item/spectral_arrow.png
 
 assets/minecraft/sounds/*
+!assets/minecraft/sounds/ambient/
 !assets/minecraft/sounds/random/
 !assets/minecraft/sounds/block/
 !assets/minecraft/sounds/tile/
 !assets/minecraft/sounds/mob/
+
+assets/minecraft/sounds/ambient/*
+!assets/minecraft/sounds/ambient/weather/
+assets/minecraft/sounds/ambient/weather/*
+!assets/minecraft/sounds/ambient/weather/rain1.ogg
 
 assets/minecraft/sounds/random/*
 !assets/minecraft/sounds/random/click.ogg

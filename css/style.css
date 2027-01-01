@@ -427,13 +427,30 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 
 .level-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .lvl-pill {
-  padding: 10px 18px; border-radius: 3px;
-  background: #19202a; border: 2px solid #07090c; box-shadow: var(--bevel);
+  padding: 10px 18px; border-radius: 2px;
+  background-color: #19202a;
+  background-image: linear-gradient(rgba(16, 20, 27, 0.5), rgba(16, 20, 27, 0.62)), url('../assets/minecraft/textures/gui/sprites/widget/button.png');
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  border: 2px solid #07090c; box-shadow: var(--bevel);
   font-family: var(--font-pixel); font-size: 13px; font-weight: 800; letter-spacing: 0.1em;
-  transition: transform 0.15s, background 0.15s, color 0.15s;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.7);
+  transition: transform 0.15s, background 0.15s, color 0.15s, border-color 0.15s;
 }
-.lvl-pill:hover { background: var(--emerald); color: #05160e; transform: translateY(-3px); }
+.lvl-pill:hover { background: var(--emerald); background-image: none; color: #05160e; text-shadow: none; transform: translateY(-3px); }
 .lvl-pill.is-sealed { border-color: #facc15; color: #fef08a; }
+.biome-de .panel-overlay {
+  background-image: linear-gradient(180deg, rgba(11,14,18,0.68), rgba(11,14,18,0.82)), url('../assets/minecraft/textures/gui/advancements/backgrounds/stone.png');
+  background-size: auto, 64px 64px;
+  image-rendering: pixelated;
+  opacity: 0.88;
+}
+.biome-ru .panel-overlay {
+  background-image: linear-gradient(180deg, rgba(22,8,12,0.72), rgba(11,14,18,0.86)), url('../assets/minecraft/textures/gui/advancements/backgrounds/nether.png');
+  background-size: auto, 64px 64px;
+  image-rendering: pixelated;
+  opacity: 0.88;
+}
 
 .panel-mastery { display: flex; align-items: center; gap: 12px; font-family: var(--font-pixel); font-size: 11px; }
 .mini-xp { width: 150px; }
@@ -454,17 +471,26 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 }
 .bento-card {
   position: relative; min-height: 290px; padding: 24px 20px;
-  background: var(--bg-slate); border: 2px solid #07090c; box-shadow: var(--bevel); border-radius: 4px;
+  background:
+    linear-gradient(rgba(15, 20, 28, 0.88), rgba(15, 20, 28, 0.93)),
+    url('../assets/minecraft/textures/gui/options_background.png') repeat;
+  background-size: auto, 48px 48px;
+  image-rendering: pixelated;
+  border: 2px solid #07090c; box-shadow: var(--bevel); border-radius: 4px;
   display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
-  cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
 }
-.bento-card:hover { transform: translateY(-4px); border-color: var(--emerald); background: #18202a; }
+.bento-card:hover { transform: translateY(-4px); border-color: var(--emerald); }
 .bento-sprite-pedestal { display: flex; align-items: center; justify-content: flex-start; }
 .pedestal-frame {
-  width: 76px; height: 76px; display: flex; align-items: center; justify-content: center;
-  background: #0e1319; border: 2px solid #07090c;
-  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.6), inset -2px -2px 0 rgba(255,255,255,0.08);
-  border-radius: 3px;
+  width: 78px; height: 78px; display: flex; align-items: center; justify-content: center;
+  background: url('../assets/minecraft/textures/gui/sprites/advancements/task_frame_unobtained.png') center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  transition: transform 0.16s ease;
+}
+.bento-card:hover .pedestal-frame {
+  background-image: url('../assets/minecraft/textures/gui/sprites/advancements/task_frame_obtained.png');
+  transform: scale(1.06);
 }
 .bento-info h4 { margin: 8px 0 6px; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
 .bento-info p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.55; }
@@ -1568,4 +1594,6 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   .telemetry-grid, .mc-slot-grid, .memory-grid { grid-template-columns: repeat(2, 1fr); }
   .heatmap-row { grid-template-columns: repeat(4, 1fr); }
   .sm2-grid { grid-template-columns: repeat(2, 1fr); }
+  .type-form { flex-direction: column; }
+  .type-form .mc-btn { width: 100%; }
 }

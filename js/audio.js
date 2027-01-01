@@ -4,8 +4,10 @@
 class SoundEngine {
   constructor() {
     this.enabled = true;
+    this.ambientMode = 'off'; // 'off' | 'c418' | 'rain'
     this.ambientOn = false;
     this.ambientTimer = 0;
+    this.rainSource = null;
     this.ctx = null;
     this.voices = [];
     this.rate = 1.0;
@@ -50,19 +52,70 @@ class SoundEngine {
     return false;
   }
 
-  // Calm C418-inspired procedural pentatonic piano/pad ambient music (0 bytes!)
+  // 3-Mode Cozy Minecraft Soundscape: off -> C418 pentatonic -> real Minecraft Rain (.ogg loop)
   toggleAmbient() {
-    this.ambientOn = !this.ambientOn;
     clearTimeout(this.ambientTimer);
-    if (this.ambientOn) {
-      if (!this.enabled) this.enabled = true;
-      this._playAmbientChord();
+    this._stopRain();
+    if (this.ambientMode === 'off') this.ambientMode = 'c418';
+    else if (this.ambientMode === 'c418') this.ambientMode = 'rain';
+    else this.ambientMode = 'off';
+    this.ambientOn = this.ambientMode !== 'off';
+    if (this.ambientOn && !this.enabled) this.enabled = true;
+    if (this.ambientMode === 'c418') this._playAmbientChord();
+    else if (this.ambientMode === 'rain') this._startRain();
+    return this.ambientMode;
+  }
+
+  _stopRain() {
+    if (this.rainSource) {
+      try { this.rainSource.stop(); } catch {}
+      this.rainSource = null;
     }
-    return this.ambientOn;
+  }
+
+  _startRain() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const playBuf = (buf) => {
+      if (this.ambientMode !== 'rain') return;
+      this._stopRain();
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = buf;
+      src.loop = true;
+      gain.gain.value = 0.14;
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      src.start();
+      this.rainSource = src;
+    };
+    const cached = this.sfxBuffers.get('rain1');
+    if (cached) {
+      playBuf(cached);
+      return;
+    }
+    fetch('./assets/minecraft/sounds/ambient/weather/rain1.ogg')
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+      .then((decoded) => {
+        if (decoded) {
+          this.sfxBuffers.set('rain1', decoded);
+          playBuf(decoded);
+        }
+      })
+      .catch(() => {});
+  }
+
+  villager() {
+    this._playRealOgg('villager', './assets/minecraft/sounds/mob/villager/idle1.ogg', 0.22, 0.96 + Math.random() * 0.08);
+  }
+
+  chestClose() {
+    this._playRealOgg('chestClose', './assets/minecraft/sounds/block/close.ogg', 0.18, 1.0);
   }
 
   _playAmbientChord() {
-    if (!this.ambientOn) return;
+    if (this.ambientMode !== 'c418') return;
     const ctx = this._ensureCtx();
     if (ctx) {
       const scale = [220.0, 246.94, 293.66, 329.63, 392.0, 440.0, 587.33]; // A minor / D pentatonic
@@ -272,8 +325,9 @@ class SoundEngine {
     osc.stop(now + 0.26);
   }
 
-  // Minecraft Anvil Metallic Forge Clang
+  // Minecraft Anvil Metallic Forge Clang (layered with real piston mechanical thump)
   anvil() {
+    this._playRealOgg('piston', './assets/minecraft/sounds/tile/piston/out.ogg', 0.14, 1.15);
     const ctx = this._ensureCtx();
     if (!ctx) return;
     const now = ctx.currentTime;

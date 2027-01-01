@@ -162,6 +162,15 @@
   - `sw.js` (`leximaker-mc-v14-shell`): Tüm 57 PWA varlığı diskte doğrulandı.
 - **Red-Team QA Sonucu:** 57/57 SW varlığı mevcut, 0 söz dizimi hatası, 0 `backdrop-filter`, 0 ham emoji/kırık glif, bozuk `localStorage` + bozuk `#deck=` kurtarma başarılı, 10 mod spam tıklama + 1440p/768p/390p mobil 0 konsol hatası, 0 404, 0 taşma.
 
+### Tur 25, Tur 26 & Tur 27 — Biyom Dokuları, 10’lu Başarım Bento’su, 3D Atlas Derinlik Filtresi & Yağmur/Köylü Ses Motoru
+- **Ne düşündüm:** Görsel QA’da henüz taranmamış Biyom perdeleri, 10’lu Bento vitrini, 3D Blok Atlası ve mobil 390px Kiril klavyesini inceleyip gerçek Minecraft dokusu + ses derinliği ekleyelim.
+- **Ne değiştirdim:**
+  - `css/style.css`: Biyom perdelerine gerçek `stone.png` (Overworld) ve `nether.png` (Nether Fortress) dokuları + `widget/button.png` CEFR seviye tuşları; 10’lu Bento kartlarına Deepslate dokusu ve hover’da altınlaşan gerçek `task_frame_unobtained/obtained.png` başarım çerçeveleri; `<560px` mobilde `Tüy & Mürekkep` formunu tam genişlikte dikey hizalama.
+  - `js/arena-fx.js`: 540 kelimelik 3D Blok Atlası’na dinamik ön-yarımküre derinlik elemesi (`labelZ = 0.55`) ve yumuşak opaklık geçişi eklenerek kenar metin yığılması giderildi.
+  - `js/games.js`: `09 · Tüy & Mürekkep` sanal Kiril/Almanca klavyesine tek elle silme için **`⌫ SİL`** taş tuşu eklendi.
+  - `js/audio.js`, `js/app.js`, `sw.js` (`leximaker-mc-v15-shell`), `.gitignore`: Üst bar müzik düğmesi 3 moda (`KAPALI → C418 → YAĞMUR`) çıkarıldı (`ambient/weather/rain1.ogg` döngüsü), günlük görev tamamlanınca gerçek Köylü sesi (`mob/villager/idle1.ogg`) ve Örs’te piston darbesi (`tile/piston/out.ogg`) eklendi.
+- **Headless Edge QA:** 9 ekran görüntüsü (Biyomlar, Bento, 3D Atlas, Çalışma Masası, Örs, Müzik Kutusu, 390px Kiril/Çalışma Masası) 0 konsol hatası, 0 404 ve 0 yatay taşmayla doğrulandı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

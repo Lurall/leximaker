@@ -636,6 +636,7 @@ const gameCtrl = new GameController(arenaStage, {
       sfx.fanfare();
       showCallout(`SEVİYE ATLADIN · ${newRank}!`, 2400);
     } else if (newlyCompleted.length) {
+      sfx.villager();
       sfx.fanfare();
       showCallout(`GÖREV TAMAMLANDI: ${newlyCompleted[0].title} (+${newlyCompleted[0].rewardXp} XP)`, 2600);
     } else if (sessionStreak === 5) {
@@ -1190,9 +1191,9 @@ function boot() {
   });
 
   document.getElementById('ambient-toggle')?.addEventListener('click', () => {
-    const on = sfx.toggleAmbient();
+    const mode = sfx.toggleAmbient();
     const lbl = document.getElementById('ambient-label');
-    if (lbl) lbl.textContent = on ? 'MÜZİK: AÇIK' : 'MÜZİK: KAPALI';
+    if (lbl) lbl.textContent = mode === 'c418' ? 'MÜZİK: C418' : mode === 'rain' ? 'MÜZİK: YAĞMUR' : 'MÜZİK: KAPALI';
   });
 
   document.getElementById('sound-toggle').addEventListener('click', () => {

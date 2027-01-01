@@ -1,5 +1,5 @@
 // Offline-First Service Worker for LEXIMAKER Minecraft Edition (GitHub Pages PWA)
-const CACHE_NAME = 'leximaker-mc-v14-shell';
+const CACHE_NAME = 'leximaker-mc-v15-shell';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -56,9 +56,13 @@ const SHELL_ASSETS = [
   './assets/minecraft/textures/item/netherite_ingot.png',
   './assets/minecraft/textures/item/trident.png',
   './assets/minecraft/textures/item/spectral_arrow.png',
+  './assets/minecraft/sounds/ambient/weather/rain1.ogg',
   './assets/minecraft/sounds/random/click.ogg',
   './assets/minecraft/sounds/block/open.ogg',
+  './assets/minecraft/sounds/block/close.ogg',
+  './assets/minecraft/sounds/tile/piston/out.ogg',
   './assets/minecraft/sounds/mob/endermen/portal.ogg',
+  './assets/minecraft/sounds/mob/villager/idle1.ogg',
 ];
 
 self.addEventListener('install', (e) => {
