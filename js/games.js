@@ -1257,7 +1257,7 @@ export class GameController {
       };
       mobs.push(mob);
       if (isBoss) {
-        sfx.portal();
+        sfx.whoosh();
         this.cb.callout?.('WITHER BOSS DALGASI! 2 VURUŞTA DEVİR!');
       }
       return mob;
