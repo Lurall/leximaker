@@ -222,6 +222,13 @@
   - `js/app.js`: Ana sayfada `/` hızlı sözlük kısayolu eklendi.
   - `sw.js` (`leximaker-mc-v22-shell`): 61/61 varlık doğrulandı.
 
+### Tur 41 & Tur 42 — Mobil Duraklatma Menüsü Tam Araç Erişimi & PWA İkonu
+- **Ne yakaladım (Headless Edge 390px Menü QA):** `<720px` mobilde üst bar butonları (`SÖZLÜK`, `ENVANTER`, `ATLAS`, `MÜZİK`, `SES`) gizlendiği için Duraklatma Menüsü’nde bu araçlara doğrudan erişim eksikti.
+- **Ne değiştirdim:**
+  - `index.html`, `js/app.js`: Duraklatma Menüsü (`#overlay-menu`) içine 2 sütunlu 8’li araç ızgarası (`Büyülü Sözlük`, `Envanter & Paylaş`, `3D Blok Atlası`, `3D Seviye Kürsüsü`, `Müzik: C418 / Yağmur`, `Ses: Aç / Kapat`, `Nick Değiştir`, `İlerlemeyi Sıfırla`) eklendi.
+  - `manifest.json`: PWA kurulum ikonu olarak yerel `diamond_sword.png` eklendi.
+  - `sw.js` (`leximaker-mc-v23-shell`): 61/61 varlık + Red-Team QA 0 hatada.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

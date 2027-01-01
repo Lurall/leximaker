@@ -1249,6 +1249,24 @@ function boot() {
   document.querySelectorAll('[data-jump-lang]').forEach((btn) => {
     btn.addEventListener('click', () => openArena(btn.dataset.jumpLang, 'A1', 'book'));
   });
+  document.getElementById('menu-open-search')?.addEventListener('click', () => {
+    closeMenu();
+    openSearch();
+  });
+  document.getElementById('menu-open-vault')?.addEventListener('click', () => {
+    closeMenu();
+    openVault();
+  });
+  document.getElementById('menu-open-globe')?.addEventListener('click', () => {
+    closeMenu();
+    openGlobe('all');
+  });
+  document.getElementById('menu-toggle-ambient')?.addEventListener('click', () => {
+    document.getElementById('ambient-toggle')?.click();
+  });
+  document.getElementById('menu-toggle-sound')?.addEventListener('click', () => {
+    document.getElementById('sound-toggle')?.click();
+  });
   document.getElementById('menu-open-drum').addEventListener('click', () => {
     closeMenu();
     document.getElementById('drum-section').scrollIntoView({ behavior: 'smooth' });
