@@ -660,9 +660,11 @@ export class GameController {
   _renderAnvilCipher(langData, level, words) {
     const queue = shuffle(words).slice(0, Math.min(8, words.length));
     let idx = 0;
+    let currentKeyHandler = null;
 
     const renderPuzzle = () => {
       if (idx >= queue.length) {
+        currentKeyHandler = null;
         sfx.fanfare();
         this.stage.innerHTML = `
           <div class="mc-panel result-panel">
@@ -811,10 +813,37 @@ export class GameController {
         }
       };
 
+      currentKeyHandler = (e) => {
+        if (e.key === 'Backspace') {
+          if (!picked.length) return;
+          e.preventDefault();
+          const last = picked.pop();
+          last.used = false;
+          sfx.tick(380);
+          paint();
+          return;
+        }
+        if (e.key.length === 1) {
+          const ch = e.key.toLowerCase();
+          const tile = pool.find((t) => !t.used && t.ch.toLowerCase() === ch);
+          if (tile) {
+            e.preventDefault();
+            tile.used = true;
+            picked.push(tile);
+            sfx.tick(480 + picked.length * 42);
+            checkComplete();
+          }
+        }
+      };
       paint();
     };
 
-    this.cleanup = () => {};
+    const onCipherKey = (e) => {
+      if (e.target.matches('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (currentKeyHandler) currentKeyHandler(e);
+    };
+    window.addEventListener('keydown', onCipherKey);
+    this.cleanup = () => window.removeEventListener('keydown', onCipherKey);
     renderPuzzle();
   }
 
@@ -1008,14 +1037,33 @@ export class GameController {
       const tx = dr.left + dr.width / 2 - sr.left;
       const ty = dr.top + dr.height / 2 - sr.top;
 
+      const sx = sr.width * 0.5;
+      const sy = sr.height - 28;
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', sr.width * 0.5);
-      line.setAttribute('y1', sr.height - 28);
+      line.setAttribute('x1', sx);
+      line.setAttribute('y1', sy);
       line.setAttribute('x2', tx);
       line.setAttribute('y2', ty);
       line.setAttribute('class', 'arrow-streak');
       svg.appendChild(line);
       setTimeout(() => line.remove(), 300);
+
+      // Authentic Flying Spectral Arrow Pixel Sprite
+      const angle = (Math.atan2(ty - sy, tx - sx) * 180) / Math.PI + 45;
+      const arrowEl = document.createElement('img');
+      arrowEl.src = './assets/minecraft/textures/item/spectral_arrow.png';
+      arrowEl.alt = '';
+      arrowEl.className = 'mc-px mc-flying-arrow';
+      arrowEl.style.left = `${sx}px`;
+      arrowEl.style.top = `${sy}px`;
+      arrowEl.style.transform = `translate(-50%, -50%) rotate(${angle.toFixed(1)}deg)`;
+      skyEl.appendChild(arrowEl);
+      requestAnimationFrame(() => {
+        arrowEl.style.left = `${tx}px`;
+        arrowEl.style.top = `${ty}px`;
+        arrowEl.style.opacity = '0.2';
+      });
+      setTimeout(() => arrowEl.remove(), 260);
 
       const pop = document.createElement('div');
       pop.className = 'float-xp';

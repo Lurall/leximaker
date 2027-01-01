@@ -187,6 +187,13 @@
   - `js/app.js`, `css/style.css`: Rusça Rehber’deki 33 Kiril harfi tıklanınca sesli okunan etkileşimli Kiril ses tahtasına dönüştürüldü; rehber kapanışına gerçek `block/close.ogg` bağlandı.
   - `sw.js` (`leximaker-mc-v17-shell`): Tüm 61 varlık doğrulandı; 390px mobil kitap arka yüzü ve 1440p/390p Kiril rehberi ekran görüntüleriyle 0 hatada onaylandı.
 
+### Tur 32 & Tur 33 — Örs Şifresi Tam Klavye Desteği & Okçu Kulesi Taş Sur + Uçan Spektral Ok
+- **Ne düşündüm:** `04 · Örs Şifresi` masaüstünde yalnızca fareyle harf tıklamaya zorluyordu; ayrıca `06 · Okçu Kulesi` sur duvarı ve atış efekti gerçek Minecraft taş dokusu + uçan `spectral_arrow.png` okuyla çok daha canlı hissettirebilir.
+- **Ne değiştirdim:**
+  - `js/games.js`: `04 · Örs Şifresi`’ne tam fiziksel klavye yazımı + `Backspace` geri alma eklendi; `06 · Okçu Kulesi` `fireArrow()` içine hedefe dönüp uçan gerçek piksel `spectral_arrow.png` mermisi eklendi.
+  - `css/style.css`: `.mc-parapet` gerçek `stone.png` taş duvar dokusuna yükseltildi.
+  - `sw.js` (`leximaker-mc-v18-shell`): 61/61 PWA varlığı ve tam Red-Team QA 0 hatayla geçti.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
