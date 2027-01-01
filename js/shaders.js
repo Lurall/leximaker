@@ -190,22 +190,44 @@ export function initVoxelChamber(canvas, options = {}) {
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pointermove', onMove, { passive: true });
 
-  // Streaming Galactic Runes flying FROM bookshelf arc INTO the central Enchanting Table!
-  const runeStreams = Array.from({ length: isHero ? 26 : 12 }, (_, i) => ({
-    angle: (i / (isHero ? 26 : 12)) * Math.PI * 2,
+  // 100% Authentic Local Minecraft PNG Assets for Hero Sanctuary & Floating Relics (Zero hand-drawn blocks!)
+  const loadPng = (src) => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    return img;
+  };
+  const heroCenterBook = loadPng('./assets/minecraft/optifine/cit/items/43efficiency/ef.png');
+  const heroTableTex = loadPng('./assets/minecraft/textures/block/cartography_table_top.png');
+  const heroRelics = [
+    loadPng('./assets/minecraft/textures/item/diamond_sword.png'),
+    loadPng('./assets/minecraft/textures/item/trident.png'),
+    loadPng('./assets/minecraft/optifine/cit/items/18fl/bow.png'),
+    loadPng('./assets/minecraft/textures/item/experience_bottle.png'),
+    loadPng('./assets/minecraft/textures/item/netherite_sword.png'),
+    loadPng('./assets/minecraft/textures/item/compass_00.png'),
+    loadPng('./assets/minecraft/textures/break/chest.png'),
+    loadPng('./assets/minecraft/textures/item/golden_carrot.png'),
+    loadPng('./assets/minecraft/textures/item/ender_dragon_spawn_egg.png'),
+    loadPng('./assets/minecraft/textures/item/netherite_ingot.png'),
+  ];
+
+  // Streaming Galactic Runes flying FROM orbiting relics INTO the central Enchanted Book!
+  const runeStreams = Array.from({ length: isHero ? 24 : 10 }, (_, i) => ({
+    angle: (i / (isHero ? 24 : 10)) * Math.PI * 2,
     progress: Math.random(),
     speed: 0.004 + Math.random() * 0.005,
     rune: runes[i % runes.length],
-    radius: 140 + (i % 4) * 32,
+    radius: 138 + (i % 4) * 28,
   }));
 
-  const floatBlocks = Array.from({ length: isHero ? 10 : 8 }, (_, i) => ({
+  const floatBlocks = Array.from({ length: isHero ? 10 : 7 }, (_, i) => ({
     x: 0.08 + ((i * 23) % 86) / 100,
     y: 0.15 + ((i * 31) % 72) / 100,
-    size: 40 + (i % 3) * 14,
+    size: 36 + (i % 3) * 12,
     phase: i * 1.2,
     depth: 0.35 + (i / 10) * 0.55,
-    sprite: i % 3 === 0 ? diamondOre : i % 3 === 1 ? amethystOre : deepslateTile,
+    img: heroRelics[i % heroRelics.length],
   }));
 
   const loop = (now) => {
@@ -214,6 +236,7 @@ export function initVoxelChamber(canvas, options = {}) {
     mx += (tx - mx) * 0.06;
     my += (ty - my) * 0.06;
 
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#0b0e12';
     ctx.fillRect(0, 0, w, h);
     if (bgGrad) {
@@ -234,59 +257,54 @@ export function initVoxelChamber(canvas, options = {}) {
     const ox = (mx - 0.5) * 38;
     const oy = (my - 0.5) * 26;
 
-    // Drifting ambient ore blocks in outer depth
+    // Drifting real Minecraft item PNGs in outer depth
     for (let i = 0; i < floatBlocks.length; i++) {
       const b = floatBlocks[i];
+      if (!b.img.complete || b.img.naturalWidth === 0) continue;
       const bx = b.x * w + ox * b.depth;
       const by = b.y * h + Math.sin(t + b.phase) * 12 * b.depth + oy * b.depth;
-      ctx.globalAlpha = 0.28 + b.depth * 0.32;
-      ctx.drawImage(b.sprite, bx - b.size * 0.5, by - b.size * 0.5, b.size, b.size);
+      ctx.globalAlpha = 0.24 + b.depth * 0.28;
+      ctx.drawImage(b.img, Math.round(bx - b.size * 0.5), Math.round(by - b.size * 0.5), b.size, b.size);
     }
     ctx.globalAlpha = 1;
 
-    // Hero Centerpiece: Floating Isometric Enchanting Sanctuary (positioned in open sky, zero headline overlap!)
+    // Hero Centerpiece: 100% Real Minecraft PNG Enchanting Sanctuary
     if (isHero) {
       const cx = (w >= 960 ? w * 0.44 : w * 0.72) + ox * 0.55;
       const cy = (w >= 960 ? h * 0.27 : h * 0.46) + oy * 0.45;
 
-      // Back arc of Oak Bookshelves
-      const shelfOffsets = [
-        [-115, -52], [-64, -76], [0, -88], [64, -76], [115, -52],
-        [-126, 2], [126, 2],
-      ];
-      for (let i = 0; i < shelfOffsets.length; i++) {
-        const [sx, sy] = shelfOffsets[i];
-        const bob = Math.sin(t * 1.1 + i * 0.7) * 5;
-        ctx.globalAlpha = 0.85;
-        ctx.drawImage(bookshelf, cx + sx - 36, cy + sy + bob - 36, 72, 72);
+      // Orbiting ring of 6 real Minecraft relic PNGs
+      for (let i = 0; i < 6; i++) {
+        const img = heroRelics[i];
+        if (!img.complete || img.naturalWidth === 0) continue;
+        const ang = t * 0.35 + (i / 6) * Math.PI * 2;
+        const rx = cx + Math.cos(ang) * 124;
+        const ry = cy + Math.sin(ang) * 54;
+        const bob = Math.sin(t * 1.6 + i) * 5;
+        ctx.globalAlpha = 0.72 + Math.sin(ang) * 0.25;
+        ctx.drawImage(img, Math.round(rx - 22), Math.round(ry + bob - 22), 44, 44);
       }
       ctx.globalAlpha = 1;
 
-      // Central Deepslate Pedestal + Obsidian Enchanting Table
-      ctx.drawImage(deepslateTile, cx - 42, cy + 16, 84, 84);
-      ctx.drawImage(enchantTable, cx - 44, cy - 28, 88, 88);
+      // Central Enchanting Pedestal using real cartography_table_top.png
+      if (heroTableTex.complete && heroTableTex.naturalWidth > 0) {
+        ctx.drawImage(heroTableTex, Math.round(cx - 32), Math.round(cy + 14), 64, 64);
+      }
 
-      // Levitating Open Enchanted Book hovering above the table!
-      const bookBob = Math.sin(t * 2.4) * 7;
+      // Levitating REAL Enchanted Book PNG (ef.png) hovering above pedestal!
+      const bookBob = Math.sin(t * 2.4) * 8;
       const bkX = cx;
-      const bkY = cy - 36 + bookBob;
+      const bkY = cy - 28 + bookBob;
       ctx.save();
-      ctx.translate(bkX, bkY);
+      ctx.translate(Math.round(bkX), Math.round(bkY));
       ctx.rotate(Math.sin(t * 1.2) * 0.08);
-      // Pre-baked purple enchantment aura behind hovering book
-      ctx.drawImage(bookAura, -38, -38);
-      // Left & right open pixel parchment wings
-      ctx.fillStyle = '#5b3420';
-      ctx.fillRect(-20, -4, 40, 14);
-      ctx.fillStyle = '#f6ebd4';
-      ctx.fillRect(-18, -6, 17, 13);
-      ctx.fillRect(1, -6, 17, 13);
-      ctx.fillStyle = '#a855f7';
-      ctx.fillRect(-14, -2, 10, 2);
-      ctx.fillRect(4, -2, 10, 2);
+      ctx.drawImage(bookAura, -44, -44, 88, 88);
+      if (heroCenterBook.complete && heroCenterBook.naturalWidth > 0) {
+        ctx.drawImage(heroCenterBook, -32, -32, 64, 64);
+      }
       ctx.restore();
 
-      // Galactic Alphabet Runes streaming FROM bookshelves INTO the hovering book!
+      // Galactic Alphabet Runes streaming INTO the hovering Enchanted Book!
       ctx.font = '700 13px monospace';
       ctx.textAlign = 'center';
       for (let i = 0; i < runeStreams.length; i++) {
@@ -298,7 +316,7 @@ export function initVoxelChamber(canvas, options = {}) {
         }
         const inv = 1 - rs.progress;
         const rx = cx + Math.cos(rs.angle) * rs.radius * inv;
-        const ry = cy - 28 + Math.sin(rs.angle) * (rs.radius * 0.55) * inv - Math.sin(rs.progress * Math.PI) * 28;
+        const ry = cy - 24 + Math.sin(rs.angle) * (rs.radius * 0.52) * inv - Math.sin(rs.progress * Math.PI) * 26;
         const alpha = Math.sin(rs.progress * Math.PI) * 0.72;
         ctx.fillStyle = i % 2 === 0 ? `rgba(192, 132, 252, ${alpha.toFixed(2)})` : `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
         ctx.fillText(rs.rune, rx, ry);

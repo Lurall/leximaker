@@ -114,6 +114,60 @@ class SoundEngine {
     this._playRealOgg('chestClose', './assets/minecraft/sounds/block/close.ogg', 0.18, 1.0);
   }
 
+  mobHit() {
+    if (this._playRealOgg('mobHit', './assets/minecraft/sounds/mob/endermen/hit1.ogg', 0.22, 0.9 + Math.random() * 0.2)) return;
+    this.bow();
+  }
+
+  mobDeath() {
+    if (this._playRealOgg('mobDeath', './assets/minecraft/sounds/mob/endermen/death.ogg', 0.2, 1.05)) return;
+    this.success(3);
+  }
+
+  // Minecraft TNT Boom & Shockwave
+  explosion() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const duration = 0.55;
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * duration), ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 1.8);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'lowpass';
+    flt.frequency.setValueAtTime(420, now);
+    flt.frequency.exponentialRampToValueAtTime(65, now + duration);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    noise.connect(flt);
+    flt.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start(now);
+  }
+
+  // Trident Channeling Lightning Strike
+  lightning() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(1400, now);
+    osc.frequency.exponentialRampToValueAtTime(110, now + 0.28);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.32);
+  }
+
   _playAmbientChord() {
     if (this.ambientMode !== 'c418') return;
     const ctx = this._ensureCtx();

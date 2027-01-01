@@ -65,7 +65,7 @@ const MODE_CARDS = [
   { mode: 'blitz', icon: 'sword', tag: 'MOD 03 · BOSSBAR PVP', title: 'ARENA DÜELLOSU', desc: '7.5 sn geri sayım barına karşı 1–4 hotbar slotlarıyla refleks testi. Çift yönlü DİL / TR.' },
   { mode: 'cipher', icon: 'anvil', tag: 'MOD 04 · ÖRS TEZGAHI', title: 'ÖRS ŞİFRESİ', desc: 'Taş harf bloklarını dizip kelimeyi örste döv; Kiril ve Almanca umlaut klavyesi gerekmez.' },
   { mode: 'sentence', icon: 'sign', tag: 'MOD 05 · MEŞE TABELA', title: 'TABELA MİMARI', desc: 'Asılı meşe tabeladaki boşluğu gerçek cümle bağlamında doldur, tam cümleyi sesli dinle.' },
-  { mode: 'rain', icon: 'bow', tag: 'MOD 06 · GECE SAVUNMASI', title: 'OKÇU KULESİ', desc: 'Gece göğünden düşen kelime bloklarını surlara inmeden ok ve yayla vur. 3 piksel kalp.' },
+  { mode: 'rain', icon: 'bow', tag: 'MOD 06 · SURVIVAL ARENA', title: 'MOB KUŞATMASI', desc: 'Etrafından yaklaşan Zombi, Creeper, İskelet ve Enderman’leri büyülü yayla vur; Trident, TNT ve Yemek ganimeti topla.' },
   { mode: 'listen', icon: 'jukebox', tag: 'MOD 07 · KULAK EĞİTİMİ', title: 'MÜZİK KUTUSU', desc: 'Yazı yok — müzik kutusundan çıkan notalar eşliğinde Neural ana dil telaffuzunu yakala.' },
   { mode: 'boss', icon: 'dragon', tag: 'MOD 08 · CEFR SINAVI', title: 'EJDERHA SINAVI', desc: '12 soruluk karma sınavda Ender Ejderhası’nın canını %80+ isabetle erit, CEFR mührünü kap.' },
   { mode: 'type', icon: 'quill', tag: 'MOD 09 · AKTİF HATIRLAMA', title: 'TÜY & MÜREKKEP', desc: 'Kelimeyi ezberden konsola yaz; 1 harf yazım toleransı ve sanal Kiril/Umlaut tuşları dahil.' },
@@ -461,7 +461,7 @@ function updateTelemetryUI() {
   if (teleStreak) teleStreak.textContent = `${state.daily.streakDays || 1} GÜN · ${state.bestStreak}x`;
   if (teleSeals) {
     const recTxt = state.records?.bestMatchSec ? ` · Masa: ${state.records.bestMatchSec}s` : '';
-    teleSeals.textContent = `Ejderha Mührü: ${sealsCount}/18 · Kule: ${state.records?.bestTowerScore || 0}${recTxt}`;
+    teleSeals.textContent = `Ejderha Mührü: ${sealsCount}/18 · Kuşatma: ${state.records?.bestTowerScore || 0}${recTxt}`;
   }
   if (teleXp) teleXp.textContent = String(state.xp);
   if (teleTodayXp) teleTodayXp.textContent = `Bugün kazanılan: +${state.daily.todayXp || 0} XP`;
@@ -1616,7 +1616,7 @@ function updateF3Overlay() {
     `LEXIMAKER 1.21 (MC Edition) // ${mcNick}`,
     `BIOME: ${biomes[currentLang] || 'OVERWORLD'} · CEFR: ${currentLevel} · MOD: ${currentMode.toUpperCase()}`,
     `XYZ: ${state.learned.length}/${totalCount} · XP: ${state.xp} · RANK: ${rank} · FAV: ${(state.favorites || []).length} · ZAYIF: ${(state.weak || []).length}`,
-    `KISAYOL: Alt+1..0 (Hotbar) · 1–4 / 7–0 (2P) · Space (Kitap) · S (Dinle) · P (Kule) · F (Tam Ekran)`,
+    `KISAYOL: Alt+1..0 (Hotbar) · 1–4 / 7–0 (2P) · Space (Kitap) · S (Dinle) · P (Kuşatma) · F (Tam Ekran)`,
   ].join('<br/>');
 }
 

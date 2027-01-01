@@ -131,8 +131,8 @@ export const ADVANCEMENTS = [
     id: 'tower-legend',
     icon: 'bow',
     tier: 'challenge',
-    title: 'Kule Efsanesi',
-    desc: 'Okçu Kulesi’nde tek elde en az 15 blok vurdun.',
+    title: 'Kuşatma Efsanesi',
+    desc: 'Mob Kuşatması’nda tek elde en az 15 mob avladın.',
     check: (st) => (st.records?.bestTowerScore || 0) >= 15,
   },
 ];

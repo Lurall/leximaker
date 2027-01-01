@@ -1007,117 +1007,264 @@ export class GameController {
   }
 
   // =========================================================================
-  // 06. OKÇU KULESİ (Minecraft Night-Sky Watchtower Bow & Arrow Defense)
+  // 06. MOB KUŞATMASI (Survival Arena: Approaching Real Mobs + Enchanted Bow + Loot Drops)
   // =========================================================================
   _renderArcherTower(langData, level, words) {
     let lives = 3;
     let cleared = 0;
+    let combo = 0;
     let wave = 1;
-    let activeWord = null;
-    let isGolden = false;
     let paused = false;
-    let xPct = 50;
-    let yPct = 0;
+    let ended = false;
     let raf = 0;
     let lastTs = performance.now();
-    let ended = false;
+    let mobUid = 1;
+    const mobs = [];
+    const missedWords = [];
+    const lootInv = { trident: 0, tnt: 0, food: 0 };
+    let activeTargetId = null;
+
     const bestTower = this.cb.getState?.()?.records?.bestTowerScore || 0;
     const poolAll = words.length >= 4 ? words : Object.values(langData.levels).flat();
 
+    const MOB_CATALOG = [
+      { key: 'mobZombie', name: 'Zombi', speed: 6.4, minWave: 1 },
+      { key: 'mobSkeleton', name: 'İskelet', speed: 7.4, minWave: 1 },
+      { key: 'mobSpider', name: 'Örümcek', speed: 8.8, minWave: 1 },
+      { key: 'mobCreeper', name: 'Creeper', speed: 7.0, minWave: 1 },
+      { key: 'mobPillager', name: 'Pillager', speed: 7.8, minWave: 2 },
+      { key: 'mobEnderman', name: 'Enderman', speed: 9.2, minWave: 2 },
+      { key: 'mobBlaze', name: 'Blaze', speed: 8.5, minWave: 3 },
+    ];
+
     this.stage.innerHTML = `
-      <div class="mc-game-shell mc-tower-shell">
+      <div class="mc-game-shell mc-siege-shell">
         <div class="mc-game-hud">
-          <span class="mc-tag">${sprite('bow')} OKÇU KULESİ · DALGA <strong id="rain-wave">1</strong></span>
+          <span class="mc-tag">${sprite('bow')} MOB KUŞATMASI · DALGA <strong id="rain-wave">1</strong></span>
           <span class="mc-hearts" id="rain-lives">${renderPixelHearts(lives)}</span>
           <div class="hud-inline-btns">
-            <span class="mc-tag">VURULAN: <strong id="rain-score">0</strong>${bestTower ? ` · REKOR: ${bestTower}` : ''}</span>
+            <span class="mc-tag" id="siege-power-tag">YAY: GÜÇ I</span>
+            <span class="mc-tag">AV: <strong id="rain-score">0</strong>${bestTower ? ` · REKOR: ${bestTower}` : ''}</span>
             <button class="mc-btn mc-btn-sm" id="rain-pause">❚❚ DURAKLAT (P)</button>
           </div>
         </div>
 
-        <div class="mc-night-sky" id="rain-sky">
-          <div class="mc-pixel-stars" aria-hidden="true"></div>
-          <div class="mc-pixel-clouds" aria-hidden="true"><i></i><i></i></div>
-          <div class="mc-pixel-moon" aria-hidden="true"></div>
+        <div class="siege-arena" id="rain-sky">
+          <div class="siege-target-banner" id="siege-target-banner">
+            <span class="siege-mob-badge" id="siege-mob-name">HEDEF KİLİTLENİYOR...</span>
+            <span class="siege-word-main" id="drop-word">...</span>
+            <span class="siege-word-sub" id="drop-translit"></span>
+          </div>
           <div class="mc-damage-flash" id="rain-dmg-flash" aria-hidden="true"></div>
+          <div class="siege-fx-flash" id="siege-fx-flash" aria-hidden="true"></div>
           <svg class="tether-svg" id="rain-laser-svg"></svg>
-          <div class="mc-falling-block" id="rain-drop">
-            <span class="drop-word" id="drop-word">...</span>
-            <span class="drop-translit" id="drop-translit"></span>
+          <div class="siege-mobs-layer" id="siege-mobs-layer"></div>
+          <div class="siege-loot-layer" id="siege-loot-layer"></div>
+
+          <!-- Center Player Defense Bastion + Real Enchanted Bow -->
+          <div class="siege-player" id="siege-player">
+            <div class="siege-enchant-ring" id="siege-enchant-ring" aria-hidden="true"></div>
+            <div class="mc-bow-turret" id="mc-bow-turret">
+              <img id="siege-bow-img" class="mc-px px-lg" src="./assets/minecraft/optifine/cit/items/18fl/bow.png" alt="" aria-hidden="true" />
+            </div>
           </div>
-          <div class="mc-parapet" aria-hidden="true">
-            <div class="mc-bow-turret" id="mc-bow-turret">${sprite('bow', 'px-md')}</div>
-          </div>
+        </div>
+
+        <!-- Real Minecraft Loot Hotbar: Trident / TNT / Food -->
+        <div class="siege-loot-bar" id="siege-loot-bar">
+          <button class="mc-btn mc-btn-sm siege-loot-btn" id="loot-btn-trident" disabled title="Trident Yıldırımı (T): 3 mobu delip geçer">
+            ${sprite('trident')} <span>[T] TRİDENT</span> <strong id="loot-cnt-trident">0</strong>
+          </button>
+          <button class="mc-btn mc-btn-sm siege-loot-btn" id="loot-btn-tnt" disabled title="TNT Patlat (B): Tüm mobları temizler">
+            ${sprite('tnt')} <span>[B] TNT</span> <strong id="loot-cnt-tnt">0</strong>
+          </button>
+          <button class="mc-btn mc-btn-sm siege-loot-btn" id="loot-btn-food" disabled title="Altın Havuç (H): +1 Kalp iyileştir">
+            ${sprite('food')} <span>[H] YEMEK</span> <strong id="loot-cnt-food">0</strong>
+          </button>
         </div>
 
         <div class="mc-hotbar-choices" id="rain-controls"></div>
       </div>
     `;
 
-    const skyEl = document.getElementById('rain-sky');
-    const dropEl = document.getElementById('rain-drop');
-    const dropWordEl = document.getElementById('drop-word');
-    const dropTranslitEl = document.getElementById('drop-translit');
+    const arenaEl = document.getElementById('rain-sky');
+    const mobsLayer = document.getElementById('siege-mobs-layer');
+    const lootLayer = document.getElementById('siege-loot-layer');
     const controlsEl = document.getElementById('rain-controls');
+    const wordEl = document.getElementById('drop-word');
+    const translitEl = document.getElementById('drop-translit');
+    const mobNameEl = document.getElementById('siege-mob-name');
+    const powerTagEl = document.getElementById('siege-power-tag');
+    const enchantRing = document.getElementById('siege-enchant-ring');
+    const bowImg = document.getElementById('siege-bow-img');
 
-    const fireArrow = (xpGain) => {
+    const updateLootHUD = () => {
+      for (const k of ['trident', 'tnt', 'food']) {
+        const cntEl = document.getElementById(`loot-cnt-${k}`);
+        const btnEl = document.getElementById(`loot-btn-${k}`);
+        if (cntEl) cntEl.textContent = String(lootInv[k]);
+        if (btnEl) {
+          btnEl.disabled = lootInv[k] <= 0;
+          btnEl.classList.toggle('is-ready', lootInv[k] > 0);
+        }
+      }
+    };
+
+    const updatePowerHUD = () => {
+      const tier = combo >= 6 ? 3 : combo >= 3 ? 2 : 1;
+      if (powerTagEl) {
+        powerTagEl.textContent = tier === 3 ? 'YAY: ALEVLİ III' : tier === 2 ? 'YAY: BÜYÜLÜ II' : 'YAY: GÜÇ I';
+      }
+      if (enchantRing) {
+        enchantRing.classList.toggle('tier-2', tier === 2);
+        enchantRing.classList.toggle('tier-3', tier === 3);
+      }
+    };
+
+    const animateBowShot = () => {
+      if (!bowImg) return;
+      bowImg.src = './assets/minecraft/optifine/cit/items/18fl/bow_pulling_2.png';
+      const turret = document.getElementById('mc-bow-turret');
+      if (turret) {
+        turret.classList.remove('recoil');
+        void turret.offsetWidth;
+        turret.classList.add('recoil');
+      }
+      setTimeout(() => {
+        if (bowImg) bowImg.src = './assets/minecraft/optifine/cit/items/18fl/bow.png';
+      }, 210);
+    };
+
+    const fireProjectile = (mob, xpGain, isLightning = false) => {
       const svg = document.getElementById('rain-laser-svg');
-      if (!svg) return;
+      if (!svg || !mob.el) return;
       const sr = svg.getBoundingClientRect();
-      const dr = dropEl.getBoundingClientRect();
-      const tx = dr.left + dr.width / 2 - sr.left;
-      const ty = dr.top + dr.height / 2 - sr.top;
-
+      const mr = mob.el.getBoundingClientRect();
       const sx = sr.width * 0.5;
-      const sy = sr.height - 28;
+      const sy = sr.height * 0.56;
+      const tx = mr.left + mr.width / 2 - sr.left;
+      const ty = mr.top + mr.height / 2 - sr.top;
+
       const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
       line.setAttribute('x1', sx);
       line.setAttribute('y1', sy);
       line.setAttribute('x2', tx);
       line.setAttribute('y2', ty);
-      line.setAttribute('class', 'arrow-streak');
+      line.setAttribute('class', isLightning ? 'trident-bolt' : 'arrow-streak');
       svg.appendChild(line);
-      setTimeout(() => line.remove(), 300);
+      setTimeout(() => line.remove(), 320);
 
-      // Authentic Flying Spectral Arrow Pixel Sprite
       const angle = (Math.atan2(ty - sy, tx - sx) * 180) / Math.PI + 45;
-      const arrowEl = document.createElement('img');
-      arrowEl.src = './assets/minecraft/textures/item/spectral_arrow.png';
-      arrowEl.alt = '';
-      arrowEl.className = 'mc-px mc-flying-arrow';
-      arrowEl.style.left = `${sx}px`;
-      arrowEl.style.top = `${sy}px`;
-      arrowEl.style.transform = `translate(-50%, -50%) rotate(${angle.toFixed(1)}deg)`;
-      skyEl.appendChild(arrowEl);
+      const proj = document.createElement('img');
+      proj.src = isLightning
+        ? './assets/minecraft/textures/item/trident.png'
+        : './assets/minecraft/textures/item/spectral_arrow.png';
+      proj.alt = '';
+      proj.className = 'mc-px mc-flying-arrow';
+      proj.style.left = `${sx}px`;
+      proj.style.top = `${sy}px`;
+      proj.style.transform = `translate(-50%, -50%) rotate(${angle.toFixed(1)}deg)`;
+      arenaEl.appendChild(proj);
       requestAnimationFrame(() => {
-        arrowEl.style.left = `${tx}px`;
-        arrowEl.style.top = `${ty}px`;
-        arrowEl.style.opacity = '0.2';
+        proj.style.left = `${tx}px`;
+        proj.style.top = `${ty}px`;
+        proj.style.opacity = '0.25';
       });
-      setTimeout(() => arrowEl.remove(), 260);
+      setTimeout(() => proj.remove(), 250);
 
       const pop = document.createElement('div');
       pop.className = 'float-xp';
       pop.textContent = `+${xpGain} XP`;
       pop.style.left = `${tx}px`;
       pop.style.top = `${ty}px`;
-      skyEl.appendChild(pop);
-      setTimeout(() => pop.remove(), 700);
+      arenaEl.appendChild(pop);
+      setTimeout(() => pop.remove(), 680);
     };
 
-    const spawnWord = () => {
-      activeWord = words[Math.floor(Math.random() * words.length)];
-      isGolden = lives < 3 && Math.random() < 0.25;
-      yPct = 5;
-      xPct = 18 + Math.random() * 64;
-      dropEl.classList.toggle('is-golden', isGolden);
-      dropEl.style.left = `${xPct}%`;
-      dropEl.style.top = `${yPct}%`;
-      dropWordEl.innerHTML = `${isGolden ? `<span class="gold-tag">${sprite('heart')} ALTIN ELMA (+1 CAN)</span>` : ''}${formatWordHTML(activeWord.word, langData.code)}`;
-      dropTranslitEl.textContent = activeWord.translit || '';
+    const spawnLootDrop = (xPct, yPct) => {
+      const roll = Math.random();
+      const type = lives < 3 && roll < 0.42 ? 'food' : roll < 0.72 ? 'trident' : 'tnt';
+      const labelMap = { trident: 'TRİDENT', tnt: 'TNT', food: '+1 CAN' };
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = `siege-loot-drop loot-${type}`;
+      el.style.left = `${Math.max(12, Math.min(88, xPct))}%`;
+      el.style.top = `${Math.max(24, Math.min(86, yPct))}%`;
+      el.innerHTML = `${sprite(type, 'px-md')}<span>${labelMap[type]}</span>`;
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        lootInv[type]++;
+        updateLootHUD();
+        sfx.noteBlock(820);
+        this.cb.callout?.(`GANİMET ALINDI: ${labelMap[type]}!`);
+        el.remove();
+      });
+      lootLayer.appendChild(el);
+      setTimeout(() => {
+        if (el.isConnected) {
+          lootInv[type]++;
+          updateLootHUD();
+          el.remove();
+        }
+      }, 5000);
+    };
 
-      const distractors = shuffle(poolAll.filter((w) => w.id !== activeWord.id)).slice(0, 3);
-      const opts = shuffle([activeWord, ...distractors]);
+    const spawnMob = () => {
+      const avail = MOB_CATALOG.filter((m) => m.minWave <= wave);
+      const spec = avail[Math.floor(Math.random() * avail.length)];
+      const word = words[Math.floor(Math.random() * words.length)];
+      const edge = Math.floor(Math.random() * 4);
+      let x = 8;
+      let y = 55;
+      if (edge === 0) { x = 6; y = 30 + Math.random() * 58; }
+      else if (edge === 1) { x = 94; y = 30 + Math.random() * 58; }
+      else if (edge === 2) { x = 14 + Math.random() * 72; y = 26; }
+      else { x = 14 + Math.random() * 72; y = 88; }
+
+      const el = document.createElement('div');
+      el.className = 'siege-mob';
+      el.innerHTML = `
+        <span class="siege-mob-word">${escapeHtml(word.word)}</span>
+        ${sprite(spec.key, 'px-lg')}
+      `;
+      el.style.left = `${x}%`;
+      el.style.top = `${y}%`;
+      mobsLayer.appendChild(el);
+
+      const mob = {
+        uid: mobUid++,
+        spec,
+        word,
+        x,
+        y,
+        speed: spec.speed + wave * 1.15,
+        el,
+      };
+      mobs.push(mob);
+      return mob;
+    };
+
+    const lockNearestMob = () => {
+      if (!mobs.length) spawnMob();
+      let closest = mobs[0];
+      let bestDist = Infinity;
+      for (const m of mobs) {
+        const d = Math.hypot(m.x - 50, m.y - 56);
+        if (d < bestDist) {
+          bestDist = d;
+          closest = m;
+        }
+      }
+      if (activeTargetId === closest.uid) return;
+      activeTargetId = closest.uid;
+      mobs.forEach((m) => m.el.classList.toggle('is-locked', m.uid === activeTargetId));
+
+      mobNameEl.textContent = `${closest.spec.name.toUpperCase()} YAKLAŞIYOR!`;
+      wordEl.innerHTML = formatWordHTML(closest.word.word, langData.code);
+      translitEl.textContent = closest.word.translit || '';
+
+      const distractors = shuffle(poolAll.filter((w) => w.id !== closest.word.id)).slice(0, 3);
+      const opts = shuffle([closest.word, ...distractors]);
       controlsEl.innerHTML = opts
         .map(
           (o, i) => `
@@ -1129,25 +1276,105 @@ export class GameController {
         .join('');
     };
 
+    const eliminateMob = (mob, xpGain, isLightning = false) => {
+      const idx = mobs.indexOf(mob);
+      if (idx === -1) return;
+      mobs.splice(idx, 1);
+      fireProjectile(mob, xpGain, isLightning);
+      mob.el.classList.add('is-slain');
+      const mx = mob.x;
+      const my = mob.y;
+      setTimeout(() => mob.el.remove(), 220);
+
+      cleared++;
+      wave = 1 + Math.floor(cleared / 5);
+      document.getElementById('rain-score').textContent = String(cleared);
+      document.getElementById('rain-wave').textContent = String(wave);
+
+      if (cleared % 4 === 0 || Math.random() < 0.35) {
+        spawnLootDrop(mx, my);
+      }
+    };
+
+    const flashArena = (cls) => {
+      const fx = document.getElementById('siege-fx-flash');
+      if (!fx) return;
+      fx.className = `siege-fx-flash ${cls}`;
+      void fx.offsetWidth;
+      fx.classList.add('go');
+    };
+
+    const useLoot = (type) => {
+      if (ended || paused || lootInv[type] <= 0) return;
+      lootInv[type]--;
+      updateLootHUD();
+
+      if (type === 'trident') {
+        sfx.lightning();
+        flashArena('fx-trident');
+        const targets = [...mobs]
+          .sort((a, b) => Math.hypot(a.x - 50, a.y - 56) - Math.hypot(b.x - 50, b.y - 56))
+          .slice(0, 3);
+        targets.forEach((m) => eliminateMob(m, 45, true));
+        this.cb.callout?.(`TRİDENT YILDIRIMI! ${targets.length} MOB DELİNDİ!`);
+        if (!mobs.length) spawnMob();
+        activeTargetId = null;
+        lockNearestMob();
+      } else if (type === 'tnt') {
+        sfx.explosion();
+        flashArena('fx-tnt');
+        const all = [...mobs];
+        all.forEach((m) => eliminateMob(m, 40, false));
+        this.cb.callout?.(`TNT PATLADI! ${all.length} MOB TEMİZLENDİ!`);
+        spawnMob();
+        activeTargetId = null;
+        lockNearestMob();
+      } else if (type === 'food') {
+        sfx.fanfare();
+        flashArena('fx-heal');
+        if (lives < 3) {
+          lives = Math.min(3, lives + 1);
+          document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
+          this.cb.callout?.('ALTIN HAVUÇ · +1 KALP KAZANILDI!');
+        } else {
+          this.cb.onReward(60, null, window.innerWidth / 2, window.innerHeight / 2, 5);
+          this.cb.callout?.('CAN TAM · +60 BONUS XP!');
+        }
+      }
+    };
+
+    document.getElementById('loot-btn-trident')?.addEventListener('click', () => useLoot('trident'));
+    document.getElementById('loot-btn-tnt')?.addEventListener('click', () => useLoot('tnt'));
+    document.getElementById('loot-btn-food')?.addEventListener('click', () => useLoot('food'));
+
     const endGame = () => {
       ended = true;
       cancelAnimationFrame(raf);
       sfx.fanfare();
       const isNewRec = this.cb.onRecordTower?.(cleared);
       const bestNow = this.cb.getState?.()?.records?.bestTowerScore || cleared;
+      const missedHtml = missedWords.length
+        ? `<div class="missed-review-box">
+            <span class="mc-tag">KAÇIRILAN KELİMELER (${missedWords.length})</span>
+            <div class="missed-review-list">${missedWords.slice(0, 8).map((w) => `<span class="missed-pill"><strong>${escapeHtml(w.word)}</strong> → ${escapeHtml(w.tr)}</span>`).join('')}</div>
+          </div>`
+        : '';
       this.stage.innerHTML = `
         <div class="mc-panel result-panel">
           <div class="result-icon">${sprite('bow', 'px-lg')}</div>
-          <span class="mc-tag">${isNewRec ? 'YENİ KULE REKORU!' : `OKÇU KULESİ BİTTİ · DALGA ${wave}`}</span>
-          <h2>${cleared} BLOK VURULDU</h2>
-          <p>${cleared >= 12 ? 'Keskin nişancı! Kuleyi başarıyla savundun.' : 'İyi savunma — bir el daha atıp dalga rekorunu kır.'} (En yüksek skorun: ${bestNow})</p>
+          <span class="mc-tag">${isNewRec ? 'YENİ KUŞATMA REKORU!' : `MOB KUŞATMASI BİTTİ · DALGA ${wave}`}</span>
+          <h2>${cleared} MOB AVLANDI</h2>
+          <p>${cleared >= 12 ? 'Efsanevi savunma! Büyülü yayınla kuşatmayı dağıttın.' : 'İyi direniş — Trident ve TNT ganimetlerini kullanarak rekorunu kır!'} (En yüksek: ${bestNow})</p>
+          ${missedHtml}
           <div class="result-actions">
             <button class="mc-btn mc-btn-emerald" id="rain-replay">TEKRAR SAVUN ↻</button>
+            ${missedWords.length ? `<button class="mc-btn" id="rain-weak-hunt">HATA AVINA BAŞLA →</button>` : ''}
             <button class="mc-btn" id="rain-next">SONRAKİ KATMAN →</button>
           </div>
         </div>
       `;
       document.getElementById('rain-replay').addEventListener('click', () => this._renderArcherTower(langData, level, words));
+      document.getElementById('rain-weak-hunt')?.addEventListener('click', () => this.cb.onPracticeWeak?.());
       document.getElementById('rain-next').addEventListener('click', () => this.cb.onNextLevel());
     };
 
@@ -1163,35 +1390,50 @@ export class GameController {
 
     controlsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('.mc-choice-slot');
-      if (!btn || ended || paused || !activeWord) return;
+      if (!btn || ended || paused) return;
+      const target = mobs.find((m) => m.uid === activeTargetId);
+      if (!target) return;
 
-      if (btn.dataset.id === activeWord.id) {
-        cleared++;
-        wave = 1 + Math.floor(cleared / 5);
-        document.getElementById('rain-score').textContent = String(cleared);
-        document.getElementById('rain-wave').textContent = String(wave);
-        if (isGolden && lives < 3) {
-          lives = Math.min(3, lives + 1);
-          document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
-          sfx.fanfare();
-          this.cb.callout('ALTIN ELMA · +1 CAN KAZANILDI!');
-        }
-        const gain = (isGolden ? 55 : 30) + wave * 5;
+      if (btn.dataset.id === target.word.id) {
+        combo++;
+        updatePowerHUD();
+        animateBowShot();
         sfx.bow();
-        const turret = document.getElementById('mc-bow-turret');
-        if (turret) {
-          turret.classList.remove('recoil');
-          void turret.offsetWidth;
-          turret.classList.add('recoil');
+        sfx.mobHit();
+        const gain = 30 + wave * 5 + Math.min(combo, 10) * 3;
+        const rect = target.el.getBoundingClientRect();
+        this.cb.onReward(gain, target.word.id, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
+        eliminateMob(target, gain, false);
+
+        if (combo >= 6 && mobs.length > 0) {
+          const splash = mobs[0];
+          sfx.mobDeath();
+          eliminateMob(splash, 20, false);
         }
-        fireArrow(gain);
-        const rect = dropEl.getBoundingClientRect();
-        this.cb.onReward(gain, activeWord.id, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
-        spawnWord();
+        if (combo >= 3) {
+          for (const m of mobs) {
+            const dx = m.x - 50;
+            const dy = m.y - 56;
+            const len = Math.max(1, Math.hypot(dx, dy));
+            m.x = Math.max(6, Math.min(94, m.x + (dx / len) * 6));
+            m.y = Math.max(24, Math.min(88, m.y + (dy / len) * 6));
+          }
+        }
+
+        const desiredMobs = Math.min(4, 1 + Math.floor((wave + 1) / 2));
+        while (mobs.length < desiredMobs) spawnMob();
+        activeTargetId = null;
+        lockNearestMob();
       } else {
+        combo = 0;
+        updatePowerHUD();
         btn.classList.add('is-wrong');
-        this.cb.onMiss(activeWord.id);
-        yPct = Math.min(76, yPct + 12);
+        missedWords.push(target.word);
+        this.cb.onMiss(target.word.id);
+        const dx = 50 - target.x;
+        const dy = 56 - target.y;
+        target.x += dx * 0.22;
+        target.y += dy * 0.22;
       }
     });
 
@@ -1200,24 +1442,42 @@ export class GameController {
       if (!paused) {
         const dt = Math.min(0.05, (now - lastTs) / 1000);
         lastTs = now;
-        yPct += (10 + wave * 2.2) * dt;
-        dropEl.style.top = `${yPct}%`;
-        if (yPct >= 78) {
-          lives--;
-          document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
-          const dmg = document.getElementById('rain-dmg-flash');
-          if (dmg) {
-            dmg.classList.remove('hit');
-            void dmg.offsetWidth;
-            dmg.classList.add('hit');
+        const desiredMobs = Math.min(4, 1 + Math.floor((wave + 1) / 2));
+        if (mobs.length < desiredMobs && Math.random() < dt * 0.9) spawnMob();
+
+        for (let i = mobs.length - 1; i >= 0; i--) {
+          const m = mobs[i];
+          const dx = 50 - m.x;
+          const dy = 56 - m.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 8.5) {
+            mobs.splice(i, 1);
+            m.el.remove();
+            combo = 0;
+            updatePowerHUD();
+            lives--;
+            document.getElementById('rain-lives').innerHTML = renderPixelHearts(lives);
+            const dmg = document.getElementById('rain-dmg-flash');
+            if (dmg) {
+              dmg.classList.remove('hit');
+              void dmg.offsetWidth;
+              dmg.classList.add('hit');
+            }
+            missedWords.push(m.word);
+            this.cb.onMiss(m.word.id);
+            if (lives <= 0) {
+              endGame();
+              return;
+            }
+            if (m.uid === activeTargetId) activeTargetId = null;
+          } else {
+            m.x += (dx / dist) * m.speed * dt;
+            m.y += (dy / dist) * m.speed * dt;
+            m.el.style.left = `${m.x.toFixed(2)}%`;
+            m.el.style.top = `${m.y.toFixed(2)}%`;
           }
-          this.cb.onMiss(activeWord?.id);
-          if (lives <= 0) {
-            endGame();
-            return;
-          }
-          spawnWord();
         }
+        lockNearestMob();
       } else {
         lastTs = now;
       }
@@ -1226,12 +1486,17 @@ export class GameController {
 
     const onKey = (e) => {
       if (e.target?.matches?.('input, select, textarea')) return;
-      if (e.key.toLowerCase() === 'p') {
+      const k = e.key.toLowerCase();
+      if (k === 'p') {
         e.preventDefault();
         togglePause();
-        return;
-      }
-      if (!paused && ['1', '2', '3', '4'].includes(e.key)) {
+      } else if (k === 't') {
+        useLoot('trident');
+      } else if (k === 'b') {
+        useLoot('tnt');
+      } else if (k === 'h') {
+        useLoot('food');
+      } else if (!paused && ['1', '2', '3', '4'].includes(e.key)) {
         controlsEl.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
@@ -1241,17 +1506,22 @@ export class GameController {
       cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKey);
     };
-    spawnWord();
+
+    spawnMob();
+    spawnMob();
+    updateLootHUD();
+    updatePowerHUD();
+    lockNearestMob();
     raf = requestAnimationFrame(loop);
   }
 
   _startArcherTowerWithBrief(langData, level, words) {
     this._renderBriefing({
       icon: 'bow',
-      tag: `${langData.native} · ${level} · GECE SAVUNMASI`,
-      title: 'OKÇU KULESİ',
-      desc: 'Gece göğünden düşen kelime blokları taş surlara ulaşmadan doğru Türkçesini vur. 3 piksel kalbin var; her 5 vuruşta dalga hızlanır.',
-      controls: 'KONTROL: 1–4 KLAVYE VEYA TIKLA',
+      tag: `${langData.native} · ${level} · SURVIVAL ARENA`,
+      title: 'MOB KUŞATMASI',
+      desc: 'Zombi, Creeper, İskelet, Örümcek ve Enderman’ler merkezdeki sana doğru yaklaşıyor! Doğru anlamı seçerek Büyülü Yayla ok at, seriyle yay gücünü artır, düşen Trident (T), TNT (B) ve Altın Havuç (H) ganimetlerini topla.',
+      controls: '1–4: OK AT · T: TRİDENT · B: TNT · H: YEMEK · P: DURAKLAT',
       onStart: () => this._renderArcherTower(langData, level, words),
     });
   }

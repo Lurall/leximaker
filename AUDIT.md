@@ -229,6 +229,15 @@
   - `manifest.json`: PWA kurulum ikonu olarak yerel `diamond_sword.png` eklendi.
   - `sw.js` (`leximaker-mc-v23-shell`): 61/61 varlık + Red-Team QA 0 hatada.
 
+### Tur 43, Tur 44 & Tur 45 — %100 Gerçek Minecraft PNG Kuralı, `<select>` Beyaz Ok Temizliği & MOD 06: MOB KUŞATMASI (Survival Arena)
+- **Ne düşündüm:** Tüm el yapımı SVG ve Canvas görsellerini silip yalnızca `assets/minecraft/` içindeki gerçek PNG’leri kullanalım; çirkin beyaz sistem `<select>` oklarını tamamen kaldıralım; Mod 06’yı yaklaşan gerçek Minecraft mobları + Büyülü Yay + Trident/TNT/Yemek ganimetleriyle tam bir **MOB KUŞATMASI** Survival Arenasına çevirelim.
+- **Ne değiştirdim:**
+  - `js/mc-sprites.js`: Tüm el yapımı SVG sprite’ları silindi; 10 Hotbar ikonu + tüm buton/kalp/mob/ganimet ikonları %100 gerçek `assets/minecraft/` PNG’lerine (`ef.png`, `cartography_table_top.png`, `diamond_sword.png`, `iron_pickaxe.png`, `oak_sign.png`, `bow.png`, `mg.png`, `ender_dragon_spawn_egg.png`, `debug_stick.png`, `chest.png`, `book.png` okları) bağlandı.
+  - `css/style.css`: Tüm `<select>` açılır menülerde `appearance: none; color-scheme: dark;` + Minecraft taş buton dokusu + özel yeşil/altın piksel ok ile beyaz sistem kutusu tamamen kaldırıldı; Arena üst barındaki tüm HUD çipleri (`REHBER`, `FAV`, `SM-2`, `ZAYIF`, `DİL→TR`, `1.0x`, `TAM EKRAN`, `SERİ`, `XP`) gerçek `widget/button.png` taş butonlara dönüştürüldü; Tabela Mimarı gerçek `break/oak_sign.png` dokusuna geçirildi.
+  - `js/shaders.js`: Hero sahnesindeki tüm el yapımı 3D kitaplık/masa çizimleri silinip gerçek `ef.png`, `cartography_table_top.png` ve yörüngede dönen 10 gerçek Minecraft eşya PNG’sine çevrildi (`imageSmoothingEnabled = false`).
+  - `js/games.js`, `js/audio.js`, `index.html`, `js/app.js`, `js/advancements.js`: Mod 06 komple **MOB KUŞATMASI** oldu — merkezdeki oyuncu + gerçek animasyonlu Büyülü Yay (`bow.png` → `bow_pulling_2.png`), 4 kenardan yaklaşan 7 gerçek Minecraft mobu (Zombi, İskelet, Örümcek, Creeper, Pillager, Enderman, Blaze), komboyla büyüyen yay gücü (`GÜÇ I → BÜYÜLÜ II → ALEVLİ III`), tıklanabilir + kısayollu (`T/B/H`) **Trident Yıldırımı**, **TNT Patlaması** ve **Altın Havuç (+1 Can)** ganimetleri + gerçek `endermen/hit1.ogg`, `death.ogg`, TNT ve yıldırım sesleri.
+  - `.gitignore` & `sw.js` (`leximaker-mc-v24-shell`): Tüm 90 aktif varlık git’e ve PWA önbelleğine alındı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
