@@ -417,7 +417,7 @@ export class BookEngine {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
+      if (e.target?.matches?.('input, select, textarea')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         document.getElementById('book-flip-btn')?.click();

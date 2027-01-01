@@ -1531,7 +1531,7 @@ function boot() {
       else if (arenaModal.classList.contains('is-open')) closeArena();
       return;
     }
-    if (e.target.matches('input, select, textarea')) return;
+    if (e.target?.matches?.('input, select, textarea')) return;
 
     // F3 or ? toggles authentic Minecraft F3 Debug Telemetry Overlay
     if (e.key === 'F3' || e.key === '?') {

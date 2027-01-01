@@ -194,6 +194,12 @@
   - `css/style.css`: `.mc-parapet` gerçek `stone.png` taş duvar dokusuna yükseltildi.
   - `sw.js` (`leximaker-mc-v18-shell`): 61/61 PWA varlığı ve tam Red-Team QA 0 hatayla geçti.
 
+### Tur 34 — 4 Sınav/Quiz Modunda Birleşik Kaçırılan Kelime Özeti, Tabela `Space` Ses Tekrarı & Sandık Hafızası Ses/Reset
+- **Ne yakaladım:** `05 · Tabela Mimarı` ve `07 · Müzik Kutusu` yanlış cevap dalında `missedWords` tanımlanmamıştı; ayrıca `10 · Sandık Hafızası` kart çevirince seslendirmiyor ve kapanırken gerçek sandık kapanma sesi çalmıyordu.
+- **Ne değiştirdim:**
+  - `js/games.js`: `05 · Tabela Mimarı` ve `07 · Müzik Kutusu` sonuç ekranlarına **Kaçırılan Kelimeler Özeti** + **`HATA AVINA BAŞLA →`** eklendi (`ReferenceError` tamamen giderildi); Tabela’ya `Space` ile cümle dinleme kısayolu eklendi; `10 · Sandık Hafızası`’na hedef dil kartında otomatik Neural telaffuz, eşleşmeyen sandıkta gerçek `block/close.ogg` kapanış sesi ve HUD’a `↻ YENİDEN` düğmesi eklendi.
+  - `sw.js` (`leximaker-mc-v19-shell`): 61/61 varlık + Red-Team QA 0 hatayla geçti.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

@@ -135,7 +135,7 @@ export class GameController {
       onStart();
     };
     const onBriefKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
+      if (e.target?.matches?.('input, select, textarea')) return;
       if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault();
         go();
@@ -475,8 +475,11 @@ export class GameController {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
-      if (['1', '2', '3', '4'].includes(e.key)) {
+      if (e.target?.matches?.('input, select, textarea')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        document.getElementById('sent-speak')?.click();
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
@@ -642,7 +645,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
+      if (e.target?.matches?.('input, select, textarea')) return;
       if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.duel2p-p1 .mc-choice-slot[data-key="${e.key}"]`)?.click();
       } else if (p2Keys.includes(e.key)) {
@@ -839,7 +842,7 @@ export class GameController {
     };
 
     const onCipherKey = (e) => {
-      if (e.target.matches('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target?.matches?.('input, select, textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
       if (currentKeyHandler) currentKeyHandler(e);
     };
     window.addEventListener('keydown', onCipherKey);
@@ -855,23 +858,33 @@ export class GameController {
     let idx = 0;
     let score = 0;
     let locked = false;
+    const missedWords = [];
 
     const renderStep = () => {
       if (idx >= queue.length) {
         sfx.fanfare();
+        const missedHtml = missedWords.length
+          ? `<div class="missed-review-box">
+              <span class="mc-tag">KAÇIRILAN KELİMELER (${missedWords.length})</span>
+              <div class="missed-review-list">${missedWords.map((w) => `<span class="missed-pill"><strong>${escapeHtml(w.word)}</strong> → ${escapeHtml(w.tr)}</span>`).join('')}</div>
+            </div>`
+          : '';
         this.stage.innerHTML = `
           <div class="mc-panel result-panel">
             <div class="result-icon">${sprite('sign', 'px-lg')}</div>
             <span class="mc-tag">TABELA MİMARI BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${queue.length}</h2>
             <p>Kelimeleri gerçek cümle bağlamında tahtaya doğru kazıdın.</p>
+            ${missedHtml}
             <div class="result-actions">
               <button class="mc-btn mc-btn-emerald" id="sent-replay">YENİ TABELALAR ↻</button>
+              ${missedWords.length ? `<button class="mc-btn" id="sent-weak-hunt">HATA AVINA BAŞLA →</button>` : ''}
               <button class="mc-btn" id="sent-next">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
         document.getElementById('sent-replay').addEventListener('click', () => this._renderOakSignSentence(langData, level, words));
+        document.getElementById('sent-weak-hunt')?.addEventListener('click', () => this.cb.onPracticeWeak?.());
         document.getElementById('sent-next').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -965,8 +978,11 @@ export class GameController {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
-      if (['1', '2', '3', '4'].includes(e.key)) {
+      if (e.target?.matches?.('input, select, textarea')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        document.getElementById('sent-speak')?.click();
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
@@ -1194,7 +1210,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
+      if (e.target?.matches?.('input, select, textarea')) return;
       if (e.key.toLowerCase() === 'p') {
         e.preventDefault();
         togglePause();
@@ -1235,24 +1251,34 @@ export class GameController {
     let locked = false;
     let noteRaf = 0;
     const notes = [];
+    const missedWords = [];
 
     const renderStep = () => {
       cancelAnimationFrame(noteRaf);
       if (idx >= queue.length) {
         sfx.fanfare();
+        const missedHtml = missedWords.length
+          ? `<div class="missed-review-box">
+              <span class="mc-tag">KAÇIRILAN KELİMELER (${missedWords.length})</span>
+              <div class="missed-review-list">${missedWords.map((w) => `<span class="missed-pill"><strong>${escapeHtml(w.word)}</strong> → ${escapeHtml(w.tr)}</span>`).join('')}</div>
+            </div>`
+          : '';
         this.stage.innerHTML = `
           <div class="mc-panel result-panel">
             <div class="result-icon">${sprite('jukebox', 'px-lg')}</div>
             <span class="mc-tag">MÜZİK KUTUSU BİTTİ · ${langData.native} ${level}</span>
             <h2>${score} / ${queue.length}</h2>
             <p>Yazı görmeden sadece ana dil telaffuzuyla kulak refleksini geliştirdin.</p>
+            ${missedHtml}
             <div class="result-actions">
               <button class="mc-btn mc-btn-emerald" id="listen-replay">TEKRAR DİNLE ↻</button>
+              ${missedWords.length ? `<button class="mc-btn" id="listen-weak-hunt">HATA AVINA BAŞLA →</button>` : ''}
               <button class="mc-btn" id="listen-next">SONRAKİ KATMAN →</button>
             </div>
           </div>
         `;
         document.getElementById('listen-replay').addEventListener('click', () => this._renderJukeboxListen(langData, level, words));
+        document.getElementById('listen-weak-hunt')?.addEventListener('click', () => this.cb.onPracticeWeak?.());
         document.getElementById('listen-next').addEventListener('click', () => this.cb.onNextLevel());
         return;
       }
@@ -1409,7 +1435,7 @@ export class GameController {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
+      if (e.target?.matches?.('input, select, textarea')) return;
       if (e.code === 'Space') {
         e.preventDefault();
         document.getElementById('listen-play-btn')?.click();
@@ -1557,8 +1583,11 @@ export class GameController {
     };
 
     const onKey = (e) => {
-      if (e.target.matches('input, select, textarea')) return;
-      if (['1', '2', '3', '4'].includes(e.key)) {
+      if (e.target?.matches?.('input, select, textarea')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        document.getElementById('sent-speak')?.click();
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
         this.stage.querySelector(`.mc-choice-slot[data-key="${e.key}"]`)?.click();
       }
     };
@@ -1758,12 +1787,14 @@ export class GameController {
       ...picked.map((w) => ({
         pairId: w.id,
         side: 'src',
+        word: w.word,
         html: formatWordHTML(w.word, langData.code),
         sub: w.translit || langData.native,
       })),
       ...picked.map((w) => ({
         pairId: w.id,
         side: 'tr',
+        word: w.word,
         html: escapeHtml(w.tr),
         sub: 'TÜRKÇE',
       })),
@@ -1779,7 +1810,10 @@ export class GameController {
         <div class="mc-game-hud">
           <span class="mc-tag">${sprite('chest')} SANDIK HAFIZASI · ${langData.native} ${level}</span>
           <span class="mc-clock" id="mem-moves">0 HAMLE</span>
-          <span class="mc-tag" id="mem-left">${pairCount} ÇİFT KALDI</span>
+          <div class="hud-inline-btns">
+            <span class="mc-tag" id="mem-left">${pairCount} ÇİFT KALDI</span>
+            <button class="mc-btn mc-btn-sm" id="mem-restart">↻ YENİDEN</button>
+          </div>
         </div>
         <div class="memory-grid" id="memory-grid">
           ${cards
@@ -1803,6 +1837,11 @@ export class GameController {
       </div>
     `;
 
+    document.getElementById('mem-restart')?.addEventListener('click', () => {
+      sfx.click();
+      this._renderChestMemory(langData, level, words);
+    });
+
     document.getElementById('memory-grid').addEventListener('click', (e) => {
       const btn = e.target.closest('.mem-card');
       if (!btn || locked || btn.classList.contains('is-flipped') || btn.classList.contains('is-matched')) return;
@@ -1810,6 +1849,7 @@ export class GameController {
       const card = cards[Number(btn.dataset.idx)];
       btn.classList.add('is-flipped');
       sfx.chest();
+      if (card.side === 'src') sfx.speak(card.word, langData.speechLang, card.pairId);
 
       if (!first) {
         first = { btn, card };
@@ -1858,6 +1898,7 @@ export class GameController {
         setTimeout(() => {
           a.classList.remove('is-flipped');
           b.classList.remove('is-flipped');
+          sfx.chestClose();
           first = null;
           locked = false;
         }, 720);
