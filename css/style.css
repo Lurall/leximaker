@@ -53,6 +53,10 @@ h1, h2, h3, .hero-title, .panel-title, .brand-text, .footer-statement {
 }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; border: none; background: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
 
 /* Pixel Art Rendering Discipline */
 .mc-px, .mc-avatar {
@@ -1630,4 +1634,12 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   .sm2-grid { grid-template-columns: repeat(2, 1fr); }
   .type-form { flex-direction: column; }
   .type-form .mc-btn { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

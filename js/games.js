@@ -237,13 +237,28 @@ export class GameController {
         const a = elA.getBoundingClientRect();
         const b = elB.getBoundingClientRect();
         const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', a.left + a.width / 2 - sr.left);
-        line.setAttribute('y1', a.top + a.height / 2 - sr.top);
-        line.setAttribute('x2', b.left + b.width / 2 - sr.left);
-        line.setAttribute('y2', b.top + b.height / 2 - sr.top);
+        const x1 = a.left + a.width / 2 - sr.left;
+        const y1 = a.top + a.height / 2 - sr.top;
+        const x2 = b.left + b.width / 2 - sr.left;
+        const y2 = b.top + b.height / 2 - sr.top;
+        line.setAttribute('x1', x1);
+        line.setAttribute('y1', y1);
+        line.setAttribute('x2', x2);
+        line.setAttribute('y2', y2);
         line.setAttribute('class', 'tether-beam');
         svg.appendChild(line);
         setTimeout(() => line.remove(), 400);
+
+        const frame = svg.parentElement;
+        if (frame) {
+          const pop = document.createElement('div');
+          pop.className = 'float-xp';
+          pop.textContent = '+30 XP';
+          pop.style.left = `${(x1 + x2) / 2}px`;
+          pop.style.top = `${(y1 + y2) / 2}px`;
+          frame.appendChild(pop);
+          setTimeout(() => pop.remove(), 680);
+        }
       };
 
       document.getElementById('match-grid').addEventListener('click', (e) => {

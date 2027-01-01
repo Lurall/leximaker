@@ -73,6 +73,7 @@ export class BookEngine {
       const item = deck[idx];
       const st = this.cb.getState?.();
       const learned = this.cb.isLearned(item.id);
+      const masteredCount = deck.filter((w) => this.cb.isLearned(w.id)).length;
       const isFav = this.cb.isFavorite?.(item.id) || false;
       const progressPct = Math.round(((idx + 1) / deck.length) * 100);
       const voiceLabel = sfx.getVoiceLabel(langData.speechLang, item.id);
@@ -88,7 +89,7 @@ export class BookEngine {
           <div class="lectern-bar">
             <span class="mc-tag">${sprite('book')} KİTAP & TÜY · ${langData.native} ${level}</span>
             <div class="mc-xp-strip"><i style="width:${progressPct}%"></i></div>
-            <span class="mc-tag">SAYFA ${idx + 1} / ${deck.length}</span>
+            <span class="mc-tag">SAYFA ${idx + 1} / ${deck.length} · USTA ${masteredCount}/${deck.length}</span>
           </div>
 
           <div class="codex-stage" id="codex-stage">
@@ -427,6 +428,12 @@ export class BookEngine {
         document.getElementById('book-prev')?.click();
       } else if (e.key.toLowerCase() === 's') {
         document.getElementById('book-speak')?.click();
+      } else if (e.key.toLowerCase() === 'e') {
+        document.getElementById('book-speak-ex')?.click();
+      } else if (e.key.toLowerCase() === 'v') {
+        document.getElementById('book-fav')?.click();
+      } else if (e.key.toLowerCase() === 'r') {
+        document.getElementById('book-shuffle')?.click();
       } else if (flipped && ['1', '2', '3', '4'].includes(e.key)) {
         document.querySelector(`#leaf-actions [data-skey="${e.key}"]`)?.click();
       }

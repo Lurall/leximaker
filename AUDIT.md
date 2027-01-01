@@ -200,6 +200,14 @@
   - `js/games.js`: `05 · Tabela Mimarı` ve `07 · Müzik Kutusu` sonuç ekranlarına **Kaçırılan Kelimeler Özeti** + **`HATA AVINA BAŞLA →`** eklendi (`ReferenceError` tamamen giderildi); Tabela’ya `Space` ile cümle dinleme kısayolu eklendi; `10 · Sandık Hafızası`’na hedef dil kartında otomatik Neural telaffuz, eşleşmeyen sandıkta gerçek `block/close.ogg` kapanış sesi ve HUD’a `↻ YENİDEN` düğmesi eklendi.
   - `sw.js` (`leximaker-mc-v19-shell`): 61/61 varlık + Red-Team QA 0 hatayla geçti.
 
+### Tur 35, Tur 36 & Tur 37 — Büyülü Kitap Kısayolları/Ustalık Sayacı, Çalışma Masası `+30 XP` Pop & Erişilebilirlik (`:focus-visible` / Reduced Motion)
+- **Ne düşündüm:** Klavye oyuncuları Büyülü Kitap’ta fareye dokunmadan cümle dinleyebilmeli (`E`), favorileyebilmeli (`V`) ve karıştırabilmeli (`R`); Çalışma Masası eşleşmede orta noktadan `+30 XP` yükselmeli; tüm arayüzde altın `:focus-visible` odağı ve `prefers-reduced-motion` desteği olmalı.
+- **Ne değiştirdim:**
+  - `js/book-engine.js`: `E` (örnek cümle ses), `V` (favori), `R` (5 yapraklı karıştırma) kısayolları + kürsü üst barında canlı `USTA X/30` sayacı eklendi.
+  - `js/games.js`: `02 · Çalışma Masası` zümrüt bağının orta noktasından yükselen `+30 XP` pop animasyonu eklendi.
+  - `css/style.css`: Altın piksel `:focus-visible` odak çerçevesi + `@media (prefers-reduced-motion: reduce)` kuralı eklendi.
+  - `sw.js` (`leximaker-mc-v20-shell`): 61/61 varlık doğrulandı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
