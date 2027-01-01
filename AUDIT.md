@@ -251,6 +251,12 @@
   - `js/games.js`, `js/mc-sprites.js`: 07 Müzik Kutusu gerçek `dark_oak_planks.png` + `mg.png` dokularına geçti; Mob Kuşatması’nda benzersiz aktif mob kelimeleri, hedefe dönen Büyülü Yay (`rotate(aimDeg)`), her yeni dalgada 2 HP’li **WITHER BOSS** (`wither_spawn_egg.png`) ve garantili silah ganimeti eklendi.
   - `.gitignore`, `sw.js` (`leximaker-mc-v26-shell`): Kullanılmayan `11ch/trident.png` çıkarıldı, `wither_spawn_egg.png` eklendi (91/91 varlık, 0 kırık PNG, 0 404, 0 konsol hatası, 0 taşma doğrulandı).
 
+### Tur 49 & Tur 50 — 10 Mini Oyun + Modal Tam Piksel QA & Karanlık Minecraft Scrollbar Cilası
+- **Ne yakaladım (Headless Edge 1440px & 390px Tüm Modlar & Modallar QA):** 10 mini oyunun tamamı (`01–10` + `03B 2P Düello`) 0 kırık PNG, 0 SVG, 0 404 ve 0 taşma ile geçti; ancak Envanter ve Büyülü Sözlük modallarının sağ kenarında varsayılan parlak beyaz Windows kaydırma çubuğu (scrollbar) koyu Deepslate panel üzerinde sırıtıyordu.
+- **Ne değiştirdim:**
+  - `css/style.css`: `html { color-scheme: dark; scrollbar-color: #3a4659 #0d1117; scrollbar-width: thin; }` ve özel koyu Minecraft taş `::-webkit-scrollbar` (hover zümrüt) stilleri eklendi — tüm beyaz sistem kaydırma çubukları tamamen kaldırıldı.
+  - `sw.js` (`leximaker-mc-v27-shell`): Önbellek sürümü güncellendi; Red-Team QA + Tam Oynanış + Tüm Modlar QA 0 hatayla geçti.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
