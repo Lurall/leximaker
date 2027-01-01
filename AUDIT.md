@@ -178,6 +178,15 @@
   - `js/games.js`, `css/style.css`: `03 · Arena Düellosu` ve `08 · Ejderha Sınavı` sonuç ekranlarına **Kaçırılan Kelimeler Özeti** + **`HATA AVINA BAŞLA →`** eklendi; Ocean Monument (`.biome-en`) perdesine prizmarin taş dokusu eklendi.
   - `sw.js` (`leximaker-mc-v16-shell`): 61/61 PWA varlığı, 0 statik sorun, 0 konsol hatası, 0 404 ve 0 taşmayla Red-Team QA geçti.
 
+### Tur 30 & Tur 31 — Mobil 3D Kitap Çevirme & Modal Katman (`z-index`) P0 Düzeltmeleri + Sesli Kiril Tablosu
+- **Ne yakaladım (Headless Edge Görsel QA):**
+  1. `<960px` mobilde 3D Kitap tek sütuna düştüğünde `.codex-leaf` sol kenardan (`left center`) dönerek arka yüzü ekranın solundan dışarı fırlatıyordu.
+  2. `.search-modal` (`z-index: 860`) ve `.f3-overlay` (`z-index: 840`), Arena modalının (`z-index: 880`) altında kalıyordu; Arena içinden `REHBER` veya `F3` açıldığında görünmüyordu.
+- **Ne değiştirdim:**
+  - `css/style.css`: `<960px` mobilde `.codex-leaf { transform-origin: center center; }` + `.codex-underpage { display: none; }` ile arka yüz yerinde döner; `.search-modal` (`z-index: 910`) ve `.f3-overlay` (`z-index: 940`) Arena üstüne çıkarıldı.
+  - `js/app.js`, `css/style.css`: Rusça Rehber’deki 33 Kiril harfi tıklanınca sesli okunan etkileşimli Kiril ses tahtasına dönüştürüldü; rehber kapanışına gerçek `block/close.ogg` bağlandı.
+  - `sw.js` (`leximaker-mc-v17-shell`): Tüm 61 varlık doğrulandı; 390px mobil kitap arka yüzü ve 1440p/390p Kiril rehberi ekran görüntüleriyle 0 hatada onaylandı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

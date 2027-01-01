@@ -963,7 +963,7 @@ function openGrammar(langCode = currentLang) {
     let html = '';
     if (g.cyrillic) {
       html += `<div class="cyrillic-grid">${g.cyrillic
-        .map(([ch, tr]) => `<div class="cyr-cell"><strong>${ch}</strong><span>${tr}</span></div>`)
+        .map(([ch, tr]) => `<button type="button" class="cyr-cell" data-cyr="${ch.split(' ')[0]}" title="Dinlemek için tıkla: ${ch}"><strong>${ch}</strong><span>${tr}</span></button>`)
         .join('')}</div>`;
     }
     html += (g.sections || [])
@@ -1260,7 +1260,13 @@ function boot() {
   });
 
   document.getElementById('arena-grammar-btn')?.addEventListener('click', () => openGrammar(currentLang));
-  document.getElementById('grammar-close')?.addEventListener('click', closeGrammar);
+  document.getElementById('grammar-body')?.addEventListener('click', (e) => {
+    const cell = e.target.closest('.cyr-cell[data-cyr]');
+    if (!cell) return;
+    sfx.noteBlock(660);
+    sfx.speak(cell.dataset.cyr, 'ru-RU');
+  });
+  document.getElementById('grammar-close')?.addEventListener('click', () => { sfx.chestClose(); closeGrammar(); });
   document.getElementById('arena-close').addEventListener('click', closeArena);
   document.getElementById('arena-lang-select').addEventListener('change', (e) => {
     currentLang = e.target.value;
