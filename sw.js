@@ -1,5 +1,5 @@
 // Offline-First Service Worker for LEXIMAKER Minecraft Edition (GitHub Pages PWA)
-const CACHE_NAME = 'leximaker-mc-v25-shell';
+const CACHE_NAME = 'leximaker-mc-v26-shell';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,6 @@ const SHELL_ASSETS = [
   './data/ru-extra.js',
   './manifest.json',
   './assets/minecraft/optifine/cit/creeper/rocket1.png',
-  './assets/minecraft/optifine/cit/items/11ch/trident.png',
   './assets/minecraft/optifine/cit/items/18fl/bow.png',
   './assets/minecraft/optifine/cit/items/18fl/bow_pulling_0.png',
   './assets/minecraft/optifine/cit/items/18fl/bow_pulling_1.png',
@@ -84,6 +83,7 @@ const SHELL_ASSETS = [
   './assets/minecraft/textures/item/blaze_spawn_egg.png',
   './assets/minecraft/textures/item/pillager_spawn_egg.png',
   './assets/minecraft/textures/item/villager_spawn_egg.png',
+  './assets/minecraft/textures/item/wither_spawn_egg.png',
   './assets/minecraft/sounds/ambient/weather/rain1.ogg',
   './assets/minecraft/sounds/random/click.ogg',
   './assets/minecraft/sounds/block/open.ogg',

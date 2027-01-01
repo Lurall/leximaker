@@ -1181,9 +1181,11 @@ export class GameController {
       setTimeout(() => pop.remove(), 680);
     };
 
-    const spawnLootDrop = (xPct, yPct) => {
+    const spawnLootDrop = (xPct, yPct, forceWeapon = false) => {
       const roll = Math.random();
-      const type = lives < 3 && roll < 0.42 ? 'food' : roll < 0.72 ? 'trident' : 'tnt';
+      const type = forceWeapon
+        ? (roll < 0.5 ? 'trident' : 'tnt')
+        : (lives < 3 && roll < 0.42 ? 'food' : roll < 0.72 ? 'trident' : 'tnt');
       const labelMap = { trident: 'TRİDENT', tnt: 'TNT', food: '+1 CAN' };
       const el = document.createElement('button');
       el.type = 'button';
@@ -1209,10 +1211,19 @@ export class GameController {
       }, 5000);
     };
 
-    const spawnMob = () => {
+    const pickFreshWord = () => {
+      const used = new Set(mobs.map((m) => m.word.id));
+      const fresh = words.filter((w) => !used.has(w.id));
+      const src = fresh.length ? fresh : words;
+      return src[Math.floor(Math.random() * src.length)];
+    };
+
+    const spawnMob = (isBoss = false) => {
       const avail = MOB_CATALOG.filter((m) => m.minWave <= wave);
-      const spec = avail[Math.floor(Math.random() * avail.length)];
-      const word = words[Math.floor(Math.random() * words.length)];
+      const spec = isBoss
+        ? { key: 'mobWither', name: 'WITHER BOSS', speed: 5.2, minWave: 1 }
+        : avail[Math.floor(Math.random() * avail.length)];
+      const word = pickFreshWord();
       const edge = Math.floor(Math.random() * 4);
       let x = 8;
       let y = 55;
@@ -1222,9 +1233,10 @@ export class GameController {
       else { x = 14 + Math.random() * 72; y = 88; }
 
       const el = document.createElement('div');
-      el.className = 'siege-mob';
+      el.className = isBoss ? 'siege-mob is-boss' : 'siege-mob';
       el.innerHTML = `
         <span class="siege-mob-word">${escapeHtml(word.word)}</span>
+        ${isBoss ? '<span class="siege-boss-hp"><i style="width:100%"></i></span>' : ''}
         ${sprite(spec.key, 'px-lg')}
       `;
       el.style.left = `${x}%`;
@@ -1237,11 +1249,24 @@ export class GameController {
         word,
         x,
         y,
-        speed: spec.speed + wave * 1.15,
+        hp: isBoss ? 2 : 1,
+        maxHp: isBoss ? 2 : 1,
+        isBoss,
+        speed: spec.speed + wave * 1.05,
         el,
       };
       mobs.push(mob);
+      if (isBoss) {
+        sfx.portal();
+        this.cb.callout?.('WITHER BOSS DALGASI! 2 VURUŞTA DEVİR!');
+      }
       return mob;
+    };
+
+    const aimBowAt = (mob) => {
+      if (!bowImg || !mob) return;
+      const aimDeg = (Math.atan2(mob.y - 56, mob.x - 50) * 180) / Math.PI + 45;
+      bowImg.style.transform = `rotate(${aimDeg.toFixed(1)}deg)`;
     };
 
     const lockNearestMob = () => {
@@ -1255,11 +1280,17 @@ export class GameController {
           closest = m;
         }
       }
-      if (activeTargetId === closest.uid) return;
+      if (activeTargetId === closest.uid) {
+        aimBowAt(closest);
+        return;
+      }
       activeTargetId = closest.uid;
       mobs.forEach((m) => m.el.classList.toggle('is-locked', m.uid === activeTargetId));
+      aimBowAt(closest);
 
-      mobNameEl.textContent = `${closest.spec.name.toUpperCase()} YAKLAŞIYOR!`;
+      mobNameEl.textContent = closest.isBoss
+        ? `WITHER BOSS (${closest.hp}/${closest.maxHp} CAN) YAKLAŞIYOR!`
+        : `${closest.spec.name.toUpperCase()} YAKLAŞIYOR!`;
       wordEl.innerHTML = formatWordHTML(closest.word.word, langData.code);
       translitEl.textContent = closest.word.translit || '';
 
@@ -1286,13 +1317,19 @@ export class GameController {
       const my = mob.y;
       setTimeout(() => mob.el.remove(), 220);
 
+      const prevWave = wave;
       cleared++;
       wave = 1 + Math.floor(cleared / 5);
       document.getElementById('rain-score').textContent = String(cleared);
       document.getElementById('rain-wave').textContent = String(wave);
 
-      if (cleared % 4 === 0 || Math.random() < 0.35) {
-        spawnLootDrop(mx, my);
+      if (mob.isBoss) {
+        spawnLootDrop(mx, my, true);
+      } else if (cleared % 4 === 0 || Math.random() < 0.35) {
+        spawnLootDrop(mx, my, false);
+      }
+      if (wave > prevWave && !mobs.some((m) => m.isBoss)) {
+        spawnMob(true);
       }
     };
 
@@ -1400,9 +1437,31 @@ export class GameController {
         animateBowShot();
         sfx.bow();
         sfx.mobHit();
-        const gain = 30 + wave * 5 + Math.min(combo, 10) * 3;
+        const gain = (target.isBoss ? 55 : 30) + wave * 5 + Math.min(combo, 10) * 3;
         const rect = target.el.getBoundingClientRect();
         this.cb.onReward(gain, target.word.id, rect.left + rect.width / 2, rect.top + rect.height / 2, 4);
+
+        if (target.hp > 1) {
+          target.hp--;
+          fireProjectile(target, gain, false);
+          const hpFill = target.el.querySelector('.siege-boss-hp i');
+          if (hpFill) hpFill.style.width = `${Math.round((target.hp / target.maxHp) * 100)}%`;
+          const dx = target.x - 50;
+          const dy = target.y - 56;
+          const len = Math.max(1, Math.hypot(dx, dy));
+          target.x = Math.max(8, Math.min(92, target.x + (dx / len) * 14));
+          target.y = Math.max(26, Math.min(86, target.y + (dy / len) * 14));
+          target.el.style.left = `${target.x.toFixed(2)}%`;
+          target.el.style.top = `${target.y.toFixed(2)}%`;
+          target.word = pickFreshWord();
+          const wSpan = target.el.querySelector('.siege-mob-word');
+          if (wSpan) wSpan.textContent = target.word.word;
+          this.cb.callout?.('WITHER BOSS HASAR ALDI! 1 VURUŞ KALDI!');
+          activeTargetId = null;
+          lockNearestMob();
+          return;
+        }
+
         eliminateMob(target, gain, false);
 
         if (combo >= 6 && mobs.length > 0) {
@@ -1604,8 +1663,10 @@ export class GameController {
       const jCanvas = document.getElementById('jukebox-canvas');
       const jCtx = jCanvas.getContext('2d');
       const noteColors = ['#34d399', '#4aedd9', '#facc15', '#c084fc', '#fb7185'];
-      const discColors = { de: '#34d399', en: '#4aedd9', ru: '#f43f5e' };
-      const discCol = discColors[langData.code] || '#34d399';
+      const jukeWoodImg = new Image();
+      jukeWoodImg.src = './assets/minecraft/textures/block/dark_oak_planks.png';
+      const jukeDiscImg = new Image();
+      jukeDiscImg.src = './assets/minecraft/optifine/cit/items/mg/mg.png';
       let discSpin = 0;
       let discLift = 0;
 
@@ -1626,31 +1687,29 @@ export class GameController {
 
       const drawJukebox = () => {
         jCtx.clearRect(0, 0, 280, 120);
-        discSpin += 0.08 + discLift * 0.16;
+        jCtx.imageSmoothingEnabled = false;
+        discSpin += 0.06 + discLift * 0.14;
         discLift *= 0.96;
 
-        // Spinning Pixel Music Disc hovering into Jukebox slot
-        const discY = 48 - discLift * 22;
+        // Real Minecraft Enchanted Music Relic hovering above Jukebox
+        const discY = 42 - discLift * 18;
         jCtx.save();
-        jCtx.translate(140, discY);
-        jCtx.rotate(discSpin);
-        jCtx.fillStyle = '#18181b';
-        jCtx.fillRect(-16, -16, 32, 32);
-        jCtx.fillStyle = discCol;
-        jCtx.fillRect(-8, -8, 16, 16);
-        jCtx.fillStyle = '#09090b';
-        jCtx.fillRect(-3, -3, 6, 6);
+        jCtx.translate(140, Math.round(discY));
+        jCtx.rotate(Math.sin(discSpin) * 0.24);
+        if (jukeDiscImg.complete && jukeDiscImg.naturalWidth > 0) {
+          jCtx.drawImage(jukeDiscImg, -20, -20, 40, 40);
+        }
         jCtx.restore();
 
-        // Pixel Jukebox Wood Block
-        jCtx.fillStyle = '#4f2915';
-        jCtx.fillRect(114, 60, 52, 54);
-        jCtx.fillStyle = '#7c4223';
-        jCtx.fillRect(118, 64, 44, 46);
-        jCtx.fillStyle = '#0f172a';
-        jCtx.fillRect(126, 70, 28, 6);
-        jCtx.fillStyle = discCol;
-        jCtx.fillRect(136, 86, 8, 8);
+        // Real dark_oak_planks.png Minecraft Jukebox Cabinet
+        if (jukeWoodImg.complete && jukeWoodImg.naturalWidth > 0) {
+          jCtx.drawImage(jukeWoodImg, 114, 62, 52, 52);
+          jCtx.strokeStyle = '#07090c';
+          jCtx.lineWidth = 2;
+          jCtx.strokeRect(114, 62, 52, 52);
+          jCtx.fillStyle = '#090c10';
+          jCtx.fillRect(126, 70, 28, 6);
+        }
 
         jCtx.font = 'bold 18px monospace';
         jCtx.textAlign = 'center';

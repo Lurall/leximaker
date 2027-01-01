@@ -14,12 +14,9 @@ assets/minecraft/optifine/cit/*
 assets/minecraft/optifine/cit/creeper/*
 !assets/minecraft/optifine/cit/creeper/rocket1.png
 assets/minecraft/optifine/cit/items/*
-!assets/minecraft/optifine/cit/items/11ch/
 !assets/minecraft/optifine/cit/items/18fl/
 !assets/minecraft/optifine/cit/items/43efficiency/
 !assets/minecraft/optifine/cit/items/mg/
-assets/minecraft/optifine/cit/items/11ch/*
-!assets/minecraft/optifine/cit/items/11ch/trident.png
 assets/minecraft/optifine/cit/items/18fl/*
 !assets/minecraft/optifine/cit/items/18fl/bow.png
 !assets/minecraft/optifine/cit/items/18fl/bow_pulling_0.png
@@ -124,6 +121,7 @@ assets/minecraft/textures/item/*
 !assets/minecraft/textures/item/blaze_spawn_egg.png
 !assets/minecraft/textures/item/pillager_spawn_egg.png
 !assets/minecraft/textures/item/villager_spawn_egg.png
+!assets/minecraft/textures/item/wither_spawn_egg.png
 
 assets/minecraft/sounds/*
 !assets/minecraft/sounds/ambient/

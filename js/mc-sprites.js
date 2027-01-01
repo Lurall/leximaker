@@ -53,6 +53,7 @@ export const MC_PNG_SPRITES = {
   mobEnderman: './assets/minecraft/textures/item/enderman_spawn_egg.png',
   mobBlaze: './assets/minecraft/textures/item/blaze_spawn_egg.png',
   mobPillager: './assets/minecraft/textures/item/pillager_spawn_egg.png',
+  mobWither: './assets/minecraft/textures/item/wither_spawn_egg.png',
 };
 
 // Backwards-compatible alias map for audits

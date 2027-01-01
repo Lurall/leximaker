@@ -238,12 +238,25 @@
   - `js/games.js`, `js/audio.js`, `index.html`, `js/app.js`, `js/advancements.js`: Mod 06 komple **MOB KUŞATMASI** oldu — merkezdeki oyuncu + gerçek animasyonlu Büyülü Yay (`bow.png` → `bow_pulling_2.png`), 4 kenardan yaklaşan 7 gerçek Minecraft mobu (Zombi, İskelet, Örümcek, Creeper, Pillager, Enderman, Blaze), komboyla büyüyen yay gücü (`GÜÇ I → BÜYÜLÜ II → ALEVLİ III`), tıklanabilir + kısayollu (`T/B/H`) **Trident Yıldırımı**, **TNT Patlaması** ve **Altın Havuç (+1 Can)** ganimetleri + gerçek `endermen/hit1.ogg`, `death.ogg`, TNT ve yıldırım sesleri.
   - `.gitignore` & `sw.js` (`leximaker-mc-v24-shell`): Tüm 90 aktif varlık git’e ve PWA önbelleğine alındı.
 
+### Tur 46 — Headless Edge Piksel QA Düzeltmeleri (`trident.png`, `book.png` Ok Kırpma & Mobil `<select>`)
+- **Ne yakaladım (Headless Edge 1440px & 390px Piksel QA):** `optifine/cit/items/11ch/trident.png` 16×256 dikey animasyon şeridi olduğu için 16×16 kutuda eziliyordu; `book.png` sayfa okunda sağdan 2px fazlalık vardı; 390px mobilde `<select>` oku metne yakındı.
+- **Ne değiştirdim:**
+  - `js/mc-sprites.js`, `.gitignore`, `sw.js` (`leximaker-mc-v25-shell`): Tek kare 16×16 `textures/item/trident.png` bağlandı, `book.png` ok kırpması `18×11px` yapıldı, mobil `.mc-select` `padding-right: 24px` ile ferahlatıldı.
+
+### Tur 47 & Tur 48 — Sıfır Prosedürel Görsel Temizliği + MOB KUŞATMASI Hedeflenen Yay & Wither Boss Dalgası
+- **Ne düşündüm:** Kalan tüm prosedürel/el yapımı görselleri (favicon SVG, `.brand-cube` CSS karesi, `shaders.js` `createVoxelSprite` biyom küpleri, 07 Müzik Kutusu kahverengi Canvas kutusu) gerçek Minecraft PNG’lerine geçirelim; Mob Kuşatması’na her moba benzersiz kelime, hedefe gerçek zamanlı dönen Büyülü Yay ve her yeni dalgada 2 canlı **WITHER BOSS** (garantili Trident/TNT düşüren) ekleyelim.
+- **Ne değiştirdim:**
+  - `index.html`, `css/style.css`: Favicon ve `.brand-cube` gerçek `ef.png` büyülü kitap PNG’sine geçti; Hero metnindeki son "Okçu Kulesi" ifadesi "Mob Kuşatması" olarak güncellendi; 390px mobilde `.callout-toast` şıkları örtmeyecek şekilde üst banda taşındı.
+  - `js/shaders.js`: `createVoxelSprite` tamamen silindi (-109 satır); 3 Biyom Perdesi (`DE/EN/RU`) %100 gerçek Minecraft PNG’leriyle (`golden_carrot.png`, `ef.png`, `trident.png`, `diamond_sword.png`, `netherite_sword.png`, `ender_dragon_spawn_egg.png`) çiziliyor.
+  - `js/games.js`, `js/mc-sprites.js`: 07 Müzik Kutusu gerçek `dark_oak_planks.png` + `mg.png` dokularına geçti; Mob Kuşatması’nda benzersiz aktif mob kelimeleri, hedefe dönen Büyülü Yay (`rotate(aimDeg)`), her yeni dalgada 2 HP’li **WITHER BOSS** (`wither_spawn_egg.png`) ve garantili silah ganimeti eklendi.
+  - `.gitignore`, `sw.js` (`leximaker-mc-v26-shell`): Kullanılmayan `11ch/trident.png` çıkarıldı, `wither_spawn_egg.png` eklendi (91/91 varlık, 0 kırık PNG, 0 404, 0 konsol hatası, 0 taşma doğrulandı).
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)
-1. Google Chrome remote debugging (`chrome://inspect/#remote-debugging`) açıldığında canlı masaüstü (`1440×900`, `1366×768`) + mobil (`390×844`) ekran görüntülü piksel QA yapmak.
-2. Kullanıcının kendi özel kelimelerini veya favori destesini Base64 URL bağlantısıyla arkadaşıyla paylaşabileceği **Deste Paylaşım Linki** eklemek.
-3. Çok oyunculu yerel **2 Oyunculu Bölünmüş Ekran Arena Düellosu** (aynı klavyede `1-4` vs `7-0` tuşlarıyla arkadaşa karşı hız kapışması).
+1. Tüm 10 mini oyunun (özellikle `02 Çalışma Masası`, `04 Örs Şifresi`, `05 Tabela Mimarı`, `08 Ejderha Sınavı`, `09 Tüy & Mürekkep`, `10 Sandık Hafızası` ve `03B 2P Düello`) 1440×900, 1366×768 ve 390×844 mobil ekranlarında tam piksel QA denetimi.
+2. Envanter, Büyülü Sözlük, 3D Blok Atlası ve Dilbilgisi Rehberi modallarında mobil dokunmatik ergonomi ve karanlık Minecraft doku kontrastı denetimi.
+3. Red-Team dayanıklılık testi (bozuk localStorage, spam tıklama, offline PWA, 60–144 FPS) ve final GitHub Pages doğrulaması.
 
 ### Tek Komutluk Devam Promptu
 > `C:\XD\leximaker\AUDIT.md` dosyasını oku; sıradaki 3 iyileştirmeyi (canlı ekran görüntülü piksel QA, Base64 favori/özel deste paylaşım linki ve 2 oyunculu yerel düello modu) sırayla uygulayıp yeni checkpoint ile GitHub Pages'e gönder.

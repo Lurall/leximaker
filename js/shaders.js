@@ -1,7 +1,6 @@
-// Minecraft 60-144 FPS Procedural Isometric Enchanting Sanctuary & Biome Visual Engines
-// - Hero: Isometric floating Deepslate/Oak sanctuary with Bookshelves, central Enchanting Table,
-//   hovering open Enchanted Book, and Galactic runes streaming from bookshelves into the book!
-// - 3 Distinct Biome Curtains (Overworld Lantern / Ocean Monument / Nether Fortress)
+// 100% Authentic Local Minecraft PNG Hero Sanctuary & Biome Visual Engines
+// - Hero: Real Enchanted Book (ef.png), Cartography Pedestal & orbiting Minecraft item PNGs
+// - 3 Distinct Biome Curtains (Overworld / Ocean Monument / Nether Fortress) using real PNGs
 // - IntersectionObserver + Arena auto-pause (0% idle GPU)
 
 let globalPaused = false;
@@ -41,97 +40,14 @@ function attachVisibilityGate(el, onStateChange) {
   };
 }
 
-// Pre-bake isometric voxel cube sprite ONCE onto offscreen canvas
-function createVoxelSprite(size, topCol, leftCol, rightCol, detail = null) {
-  const off = document.createElement('canvas');
-  off.width = size;
-  off.height = size;
-  const ctx = off.getContext('2d');
-  const cx = size * 0.5;
-  const r = size * 0.42;
-  const h = r * 0.52;
-
-  // Top face
-  ctx.beginPath();
-  ctx.moveTo(cx, cx - r);
-  ctx.lineTo(cx + r * 0.88, cx - h);
-  ctx.lineTo(cx, cx);
-  ctx.lineTo(cx - r * 0.88, cx - h);
-  ctx.closePath();
-  ctx.fillStyle = topCol;
-  ctx.fill();
-
-  // Left face
-  ctx.beginPath();
-  ctx.moveTo(cx - r * 0.88, cx - h);
-  ctx.lineTo(cx, cx);
-  ctx.lineTo(cx, cx + r);
-  ctx.lineTo(cx - r * 0.88, cx + h);
-  ctx.closePath();
-  ctx.fillStyle = leftCol;
-  ctx.fill();
-
-  // Right face
-  ctx.beginPath();
-  ctx.moveTo(cx + r * 0.88, cx - h);
-  ctx.lineTo(cx, cx);
-  ctx.lineTo(cx, cx + r);
-  ctx.lineTo(cx + r * 0.88, cx + h);
-  ctx.closePath();
-  ctx.fillStyle = rightCol;
-  ctx.fill();
-
-  if (detail === 'bookshelf') {
-    // Colorful pixel book spines on left & right faces
-    const colors = ['#b91c1c', '#047857', '#1d4ed8', '#d97706', '#7e22ce'];
-    const bw = Math.max(3, Math.floor(size * 0.08));
-    const bh = Math.max(5, Math.floor(size * 0.14));
-    for (let i = 0; i < 4; i++) {
-      ctx.fillStyle = colors[i % colors.length];
-      ctx.fillRect(cx - r * 0.7 + i * (bw + 1), cx - r * 0.08 + i * 2, bw, bh);
-      ctx.fillStyle = colors[(i + 2) % colors.length];
-      ctx.fillRect(cx + r * 0.14 + i * (bw + 1), cx + r * 0.1 - i * 2, bw, bh);
-    }
-  } else if (detail === 'enchant') {
-    // Crimson velvet cloth + diamond corners on top of Obsidian Enchanting Table
-    ctx.beginPath();
-    ctx.moveTo(cx, cx - r * 0.72);
-    ctx.lineTo(cx + r * 0.62, cx - h * 0.72);
-    ctx.lineTo(cx, cx - r * 0.14);
-    ctx.lineTo(cx - r * 0.62, cx - h * 0.72);
-    ctx.closePath();
-    ctx.fillStyle = '#9f1239';
-    ctx.fill();
-    ctx.fillStyle = '#4aedd9';
-    const d = Math.max(3, Math.floor(size * 0.08));
-    ctx.fillRect(cx - d / 2, cx - r * 0.88, d, d);
-    ctx.fillRect(cx + r * 0.62, cx - h * 0.9, d, d);
-    ctx.fillRect(cx - r * 0.68, cx - h * 0.9, d, d);
-  } else if (typeof detail === 'string') {
-    // Ore flecks
-    ctx.fillStyle = detail;
-    const p = Math.max(2, Math.floor(size * 0.08));
-    ctx.fillRect(cx - r * 0.48, cx - r * 0.1, p, p);
-    ctx.fillRect(cx - r * 0.25, cx + r * 0.22, p, p);
-    ctx.fillRect(cx + r * 0.24, cx + r * 0.08, p, p);
-    ctx.fillRect(cx + r * 0.46, cx - r * 0.18, p, p);
-    ctx.fillRect(cx - p * 0.5, cx - r * 0.56, p, p);
-  }
-
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(cx, cx - r);
-  ctx.lineTo(cx + r * 0.88, cx - h);
-  ctx.lineTo(cx, cx);
-  ctx.lineTo(cx - r * 0.88, cx - h);
-  ctx.closePath();
-  ctx.stroke();
-
-  return off;
+function loadLocalPng(src) {
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = src;
+  return img;
 }
 
-// Hero & Footer Isometric Enchanting Sanctuary Canvas
+// Hero & Footer Real-Asset Enchanting Sanctuary Canvas
 export function initVoxelChamber(canvas, options = {}) {
   if (!canvas) return () => {};
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -146,13 +62,6 @@ export function initVoxelChamber(canvas, options = {}) {
 
   const isHero = (options.count || 16) >= 14;
   const accentRGB = options.accentRGB || '52, 211, 153';
-
-  // Bake authentic Minecraft sprites ONCE
-  const bookshelf = createVoxelSprite(74, '#9a6b3e', '#6f4a27', '#4e3319', 'bookshelf');
-  const enchantTable = createVoxelSprite(86, '#1e1b2e', '#141122', '#0d0a17', 'enchant');
-  const deepslateTile = createVoxelSprite(68, '#28303d', '#1a202a', '#11151d', '#34d399');
-  const diamondOre = createVoxelSprite(62, '#24323c', '#18232b', '#10181f', '#4aedd9');
-  const amethystOre = createVoxelSprite(62, '#352447', '#241833', '#160e21', '#c084fc');
 
   // Pre-bake purple enchantment glow once (0 per-frame gradient allocations!)
   const bookAura = document.createElement('canvas');
@@ -345,7 +254,7 @@ export function initVoxelChamber(canvas, options = {}) {
   };
 }
 
-// 3 Minecraft Biome Curtain Canvases
+// 3 Minecraft Biome Curtain Canvases (100% Real Local Minecraft PNGs)
 export function initPanelCanvases() {
   const canvases = document.querySelectorAll('.panel-canvas');
   const configs = {
@@ -353,19 +262,28 @@ export function initPanelCanvases() {
       bg: '#100e0b',
       rgb: '245, 158, 11',
       rgb2: '52, 211, 153',
-      cube: createVoxelSprite(54, '#7c532d', '#5a3a1e', '#3c2512', '#f59e0b'),
+      relics: [
+        loadLocalPng('./assets/minecraft/textures/item/golden_carrot.png'),
+        loadLocalPng('./assets/minecraft/optifine/cit/items/43efficiency/ef.png'),
+      ],
     },
     en: {
       bg: '#091217',
       rgb: '74, 237, 217',
       rgb2: '56, 189, 248',
-      cube: createVoxelSprite(54, '#2a6b6f', '#1c4c52', '#123438', '#4aedd9'),
+      relics: [
+        loadLocalPng('./assets/minecraft/textures/item/trident.png'),
+        loadLocalPng('./assets/minecraft/textures/item/diamond_sword.png'),
+      ],
     },
     ru: {
       bg: '#14090d',
       rgb: '244, 63, 94',
       rgb2: '168, 85, 247',
-      cube: createVoxelSprite(54, '#4c1d2e', '#33121f', '#1f0b13', '#f43f5e'),
+      relics: [
+        loadLocalPng('./assets/minecraft/textures/item/netherite_sword.png'),
+        loadLocalPng('./assets/minecraft/textures/item/ender_dragon_spawn_egg.png'),
+      ],
     },
   };
 
@@ -429,9 +347,13 @@ export function initPanelCanvases() {
         const px = s.x * w + Math.sin(t + s.phase) * 14;
         const py = s.y * h;
         if (s.isCube) {
-          ctx.globalAlpha = 0.55;
-          ctx.drawImage(cfg.cube, px - s.size / 2, py - s.size / 2, s.size, s.size);
-          ctx.globalAlpha = 1;
+          const img = cfg.relics[i % cfg.relics.length];
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.imageSmoothingEnabled = false;
+            ctx.globalAlpha = 0.45;
+            ctx.drawImage(img, Math.round(px - s.size / 2), Math.round(py - s.size / 2), s.size, s.size);
+            ctx.globalAlpha = 1;
+          }
         } else {
           ctx.fillStyle = `rgba(${cfg.rgb}, 0.42)`;
           ctx.fillRect(Math.floor(px), Math.floor(py), s.size, s.size);

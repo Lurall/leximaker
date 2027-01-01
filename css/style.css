@@ -251,10 +251,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
 /* Brand Block Emblem */
 .brand-cube {
-  width: 16px; height: 16px; display: inline-block; flex-shrink: 0;
-  background: linear-gradient(180deg, #34d399 0%, #34d399 34%, #6b4423 34%, #6b4423 100%);
-  border: 2px solid #06080b;
-  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.35);
+  width: 20px; height: 20px; display: inline-block; flex-shrink: 0;
+  background: url('../assets/minecraft/optifine/cit/items/43efficiency/ef.png') center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
 }
 
 /* Fixed Architectural Minecraft Header */
@@ -708,6 +708,15 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   opacity: 0; pointer-events: none; transition: opacity 0.22s, transform 0.22s;
 }
 .callout-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-width: 760px) {
+  .callout-toast {
+    bottom: auto; top: 108px; font-size: 10px; padding: 7px 14px;
+    max-width: calc(100vw - 24px); text-align: center;
+  }
+  .mc-adv-toast {
+    top: 10px; right: 10px; padding: 10px 14px; max-width: calc(100vw - 20px);
+  }
+}
 
 /* Shared Game Shell & Unified HUD */
 .mc-game-shell { width: min(860px, 100%); display: flex; flex-direction: column; gap: 14px; }
@@ -1259,6 +1268,18 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   font-family: var(--font-pixel); font-size: 9px; color: #e2e8f0; white-space: nowrap;
 }
 .siege-mob.is-locked .siege-mob-word { border-color: #facc15; color: #fef08a; }
+.siege-mob.is-boss {
+  filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.85));
+}
+.siege-mob.is-boss .siege-mob-word { border-color: #f43f5e; color: #fda4af; }
+.siege-boss-hp {
+  width: 44px; height: 5px; background: #1c1917; border: 1px solid #07090c; overflow: hidden;
+}
+.siege-boss-hp i {
+  display: block; height: 100%; background: linear-gradient(90deg, #f43f5e, #c084fc);
+  transition: width 0.2s ease;
+}
+#siege-bow-img { transition: transform 0.14s ease-out; }
 .siege-loot-drop {
   position: absolute; transform: translate(-50%, -50%); z-index: 11;
   display: flex; flex-direction: column; align-items: center; gap: 2px;
