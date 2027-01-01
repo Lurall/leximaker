@@ -257,6 +257,13 @@
   - `css/style.css`: `html { color-scheme: dark; scrollbar-color: #3a4659 #0d1117; scrollbar-width: thin; }` ve özel koyu Minecraft taş `::-webkit-scrollbar` (hover zümrüt) stilleri eklendi — tüm beyaz sistem kaydırma çubukları tamamen kaldırıldı.
   - `sw.js` (`leximaker-mc-v27-shell`): Önbellek sürümü güncellendi; Red-Team QA + Tam Oynanış + Tüm Modlar QA 0 hatayla geçti.
 
+### Tur 51 — Stüdyo Hero Yeniden Tasarımı, Gerçek Su Altı Ocean Monument Biyomu & 3D Büyülü Kitap Sayfa Çevirme + Dolu Sağ Sayfa
+- **Ne düşündüm:** `C:\XD\Minecraft Site` (`3d-trim-forge`) referansıyla Ana Sayfa (Hero) boş siyah ekrandan çıkarılıp yaşayan 320×180 piksel-sanat Minecraft Overworld dünyasına dönüştürülsün; Biyom 02 (Ocean Monument) gri taş yerine gerçek su altı okyanus derinliği, ışık huzmeleri, Prizmarin tapınak, Sea Lantern, yosun, tropik balık, mercan ve kabarcıklarla kurulsun (Nether aynen korunsun); 3D Büyülü Kitap’ta sonraki/önceki sayfa geçişlerine fiziksel 3D sayfa çevirme animasyonu + ses eklensin ve çevrilen sağ sayfa asla boş kalmasın.
+- **Ne değiştirdim:**
+  - `js/shaders.js`, `css/style.css`: `3d-trim-forge` ilhamlı 320×180 nearest-neighbor yaşayan Minecraft Overworld (bloklu Ay, yıldızlar, bulutlar, dağlar, fenerli köy, meşaleler + üst solda başlıkla çakışmayan Büyülü Kitap kürsüsü ve 4 simetrik eşya) Hero’ya kuruldu; Hero sol/sağ bilgi kartları Deepslate çerçeveyle güçlendirildi. Biyom 01 Overworld sıcak gün batımı köyüne, Biyom 02 Ocean Monument gerçek su altı okyanus sahnesine (gri `stone.png` tamamen kaldırıldı) geçirildi; Biyom 03 Nether (`nether.png`) aynen korundu.
+  - `js/book-engine.js`, `css/style.css`: `SONRAKİ YAPRAK →` / `← ÖNCEKİ YAPRAK` / `← →` / sayfa noktalarında gerçek 3D parşömen sayfa çevirme animasyonu (`.codex-turn-sheet.turn-next` / `turn-prev`) + `sfx.pageFlip()` eklendi. Çevrilmiş durumda sağ sayfa (`.codex-underpage.is-revealed`) dolu ve etkileşimli bir çalışma kartına dönüştürüldü (Örnek Cümle + Türkçe çeviri + `CÜMLEYİ DİNLE (E)` + SM-2 Durum/Tekrar/Kategori kutuları + `SONRAKİ` butonu); mobilde (390×844) arka yüz tek ekrana tam sığıyor.
+  - `sw.js` (`leximaker-mc-v28-shell`): Headless Edge QA (`1440×900` + `390×844`) 0 konsol hatası, 0 404, 0 kırık PNG ve 0 taşmayla doğrulandı.
+
 ---
 
 ## Sıradaki 3 Somut İyileştirme Fikri (İleriki Turlar İçin)

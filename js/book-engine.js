@@ -81,6 +81,10 @@ export class BookEngine {
       const intHard = st ? getNextIntervalLabel(st, item.id, 3) : '1 gün';
       const intGood = st ? getNextIntervalLabel(st, item.id, 4) : '1 gün';
       const intEasy = st ? getNextIntervalLabel(st, item.id, 5) : '4 gün';
+      const srsRec = st?.srs?.[item.id];
+      const repsCount = srsRec?.reps || 0;
+      const statusLabel = learned ? 'USTALAŞILDI' : repsCount > 0 ? 'ÖĞRENİLİYOR' : 'YENİ';
+      const nextWord = deck[(idx + 1) % deck.length];
 
       const levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
@@ -154,11 +158,28 @@ export class BookEngine {
 
               <!-- RIGHT INTERACTIVE PHYSICAL TURNING LEAF (EXACT 1:1 WIDTH!) -->
               <div class="codex-leaf-slot" id="book-leaf-slot" title="Sola sürükle veya tıkla">
-                <div class="codex-underpage" aria-hidden="true">
-                  <div class="underpage-emblem">${sprite('book', 'px-md')}</div>
-                  <span class="underpage-label">SONRAKİ · SAYFA ${((idx + 1) % deck.length) + 1} / ${deck.length}</span>
-                  <span class="underpage-next-cat">${escapeHtml((deck[(idx + 1) % deck.length]?.cat) || level)}</span>
-                  <span class="underpage-hint">Devam etmek için SM-2 (1–4) seç veya → tuşuna bas</span>
+                <div class="codex-underpage ${flipped ? 'is-revealed' : ''}" id="codex-underpage">
+                  <div class="leaf-top-bar">
+                    <span class="ink-tag">ÖRNEK CÜMLE & BAĞLAM</span>
+                    <span class="ink-tag">${langData.native} · ${level}</span>
+                  </div>
+                  <div class="codex-right-body">
+                    <div class="codex-right-quote">
+                      <span class="ink-kicker">KULLANIM ÖRNEĞİ</span>
+                      <p class="cq-target">“${escapeHtml(item.ex)}”</p>
+                      <p class="cq-tr">${escapeHtml(item.exTr)}</p>
+                      <button class="ink-btn small" id="book-right-speak-ex">${sprite('noteblock')} CÜMLEYİ DİNLE (E)</button>
+                    </div>
+                    <div class="codex-right-stats">
+                      <div class="codex-stat-box"><span>DURUM</span><strong>${statusLabel}</strong></div>
+                      <div class="codex-stat-box"><span>TEKRAR</span><strong>${repsCount}x</strong></div>
+                      <div class="codex-stat-box"><span>KATEGORİ</span><strong>${escapeHtml((item.cat || level).slice(0, 12))}</strong></div>
+                    </div>
+                  </div>
+                  <div class="leaf-bot-bar">
+                    <span class="ink-shortcut">Sonraki: ${escapeHtml(nextWord?.cat || level)}</span>
+                    <button class="mc-page-turn-btn" id="book-right-next" title="Sonraki Sayfa (→)">SONRAKİ ${sprite('mcPageNext')}</button>
+                  </div>
                 </div>
                 <div class="book-riffle-layer" id="book-riffle-layer" aria-hidden="true"></div>
 
@@ -185,14 +206,15 @@ export class BookEngine {
                     </div>
                   </div>
 
-                  <!-- BACK FACE -->
+                  <!-- BACK FACE (Left page when flipped!) -->
                   <div class="leaf-face codex-back">
                     <div class="leaf-top-bar">
                       <span class="ink-tag">TÜRKÇE KARŞILIĞI</span>
                       <span class="ink-tag">SM-2 (1–4)</span>
                     </div>
+                    <div class="codex-back-word-chip">${formatWordHTML(item.word, langData.code)}</div>
                     <div class="codex-tr">${escapeHtml(item.tr)}</div>
-                    <div class="codex-quote">
+                    <div class="codex-quote mobile-only-quote">
                       <p class="cq-target">“${escapeHtml(item.ex)}”</p>
                       <p class="cq-tr">${escapeHtml(item.exTr)}</p>
                       <button class="ink-btn small" id="book-speak-ex">${sprite('noteblock')} CÜMLEYİ DİNLE</button>
@@ -270,6 +292,7 @@ export class BookEngine {
         void slot.offsetWidth;
         slot.classList.add('pulse-turn');
         leaf.classList.toggle('turned', flipped);
+        document.getElementById('codex-underpage')?.classList.toggle('is-revealed', flipped);
         updateDynamicLighting(flipped ? -180 : 0);
         const btn = document.getElementById('book-flip-btn');
         if (btn) btn.textContent = flipped ? 'ÖN YÜZE DÖN' : 'SAYFAYI ÇEVİR ↻';
@@ -282,7 +305,7 @@ export class BookEngine {
       let moved = false;
 
       slot.addEventListener('pointerdown', (e) => {
-        if (busy || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex') || e.target.closest('#book-inline-next')) return;
+        if (busy || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex') || e.target.closest('#book-inline-next') || e.target.closest('#book-right-speak-ex') || e.target.closest('#book-right-next')) return;
         dragId = e.pointerId;
         startX = e.clientX;
         moved = false;
@@ -325,27 +348,33 @@ export class BookEngine {
       slot.addEventListener('pointerup', finishDrag);
       slot.addEventListener('pointercancel', finishDrag);
       slot.addEventListener('click', (e) => {
-        if (moved || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex') || e.target.closest('#book-inline-next')) {
+        if (moved || e.target.closest('#leaf-actions') || e.target.closest('#book-speak-ex') || e.target.closest('#book-inline-next') || e.target.closest('#book-right-speak-ex') || e.target.closest('#book-right-next')) {
           moved = false;
           return;
         }
         setFlipped(!flipped);
       });
 
-      const goNext = () => {
+      const turnToIndex = (nextIdx, dir) => {
         if (busy) return;
-        sfx.pageFlip(1.06);
-        idx = (idx + 1) % deck.length;
+        busy = true;
+        sfx.pageFlip(dir === 'next' ? 1.06 : 0.92);
+        idx = nextIdx;
         flipped = false;
         render();
+        const riffleWrap = document.getElementById('book-riffle-layer');
+        if (riffleWrap) {
+          riffleWrap.innerHTML = `<div class="codex-turn-sheet ${dir === 'next' ? 'turn-next' : 'turn-prev'}"></div>`;
+          setTimeout(() => {
+            riffleWrap.innerHTML = '';
+            busy = false;
+          }, 380);
+        } else {
+          busy = false;
+        }
       };
-      const goPrev = () => {
-        if (busy) return;
-        sfx.pageFlip(0.92);
-        idx = (idx - 1 + deck.length) % deck.length;
-        flipped = false;
-        render();
-      };
+      const goNext = () => turnToIndex((idx + 1) % deck.length, 'next');
+      const goPrev = () => turnToIndex((idx - 1 + deck.length) % deck.length, 'prev');
 
       document.getElementById('book-flip-btn').addEventListener('click', () => setFlipped(!flipped));
       document.getElementById('book-next').addEventListener('click', goNext);
@@ -353,6 +382,15 @@ export class BookEngine {
       document.getElementById('book-inline-next')?.addEventListener('click', (e) => {
         e.stopPropagation();
         goNext();
+      });
+      document.getElementById('book-right-next')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goNext();
+      });
+      document.getElementById('book-right-speak-ex')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sfx.noteBlock(580);
+        sfx.speakExample(item.ex, langData.speechLang, item.id);
       });
       document.getElementById('book-inline-prev')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -367,10 +405,9 @@ export class BookEngine {
       document.getElementById('book-dots')?.addEventListener('click', (e) => {
         const dot = e.target.closest('.book-dot');
         if (!dot || busy) return;
-        idx = Number(dot.dataset.bidx);
-        flipped = false;
-        sfx.pageFlip();
-        render();
+        const target = Number(dot.dataset.bidx);
+        if (target === idx) return;
+        turnToIndex(target, target > idx ? 'next' : 'prev');
       });
       document.getElementById('book-speak').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -429,7 +466,7 @@ export class BookEngine {
       } else if (e.key.toLowerCase() === 's') {
         document.getElementById('book-speak')?.click();
       } else if (e.key.toLowerCase() === 'e') {
-        document.getElementById('book-speak-ex')?.click();
+        (document.getElementById('book-right-speak-ex') || document.getElementById('book-speak-ex'))?.click();
       } else if (e.key.toLowerCase() === 'v') {
         document.getElementById('book-fav')?.click();
       } else if (e.key.toLowerCase() === 'r') {

@@ -420,7 +420,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .bg-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; contain: strict; }
 .hero-vignette {
   position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(circle at 60% 45%, transparent 18%, rgba(11,14,18,0.86) 100%);
+  background:
+    linear-gradient(180deg, rgba(8, 11, 18, 0.36) 0%, rgba(8, 11, 18, 0.14) 44%, rgba(8, 11, 18, 0.84) 100%),
+    radial-gradient(circle at 65% 42%, transparent 24%, rgba(8, 11, 18, 0.56) 100%);
+}
+.hero-left-meta {
+  background: rgba(11, 14, 20, 0.72);
+  border: 2px solid #07090c;
+  box-shadow: var(--bevel), 0 18px 40px rgba(0, 0, 0, 0.55);
+  padding: 22px 24px;
+  border-radius: 3px;
+}
+.hero-stats-row {
+  background: rgba(11, 14, 20, 0.72);
+  border: 2px solid #07090c;
+  box-shadow: var(--bevel);
+  padding: 14px 18px;
+  border-radius: 3px;
 }
 .hero-grid {
   position: relative; z-index: 2; width: 100%; max-width: 1380px; margin: 0 auto;
@@ -504,16 +520,15 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 .lvl-pill:hover { background: var(--emerald); background-image: none; color: #05160e; text-shadow: none; transform: translateY(-3px); }
 .lvl-pill.is-sealed { border-color: #facc15; color: #fef08a; }
 .biome-de .panel-overlay {
-  background-image: linear-gradient(180deg, rgba(11,14,18,0.68), rgba(11,14,18,0.82)), url('../assets/minecraft/textures/gui/advancements/backgrounds/stone.png');
-  background-size: auto, 64px 64px;
-  image-rendering: pixelated;
-  opacity: 0.88;
+  background:
+    linear-gradient(180deg, rgba(16, 12, 24, 0.34) 0%, rgba(12, 10, 16, 0.22) 48%, rgba(10, 12, 18, 0.78) 100%);
+  opacity: 1;
 }
 .biome-en .panel-overlay {
-  background-image: linear-gradient(180deg, rgba(6,24,36,0.74), rgba(11,14,18,0.86)), url('../assets/minecraft/textures/gui/advancements/backgrounds/stone.png');
-  background-size: auto, 64px 64px;
-  image-rendering: pixelated;
-  opacity: 0.88;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(6, 38, 58, 0.16) 0%, rgba(4, 18, 30, 0.68) 100%),
+    linear-gradient(180deg, rgba(5, 28, 44, 0.32) 0%, rgba(4, 16, 28, 0.74) 100%);
+  opacity: 1;
 }
 .biome-ru .panel-overlay {
   background-image: linear-gradient(180deg, rgba(22,8,12,0.72), rgba(11,14,18,0.86)), url('../assets/minecraft/textures/gui/advancements/backgrounds/nether.png');
@@ -942,11 +957,66 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
 .codex-leaf-slot:active { cursor: grabbing; }
 .codex-underpage {
   position: absolute; inset: 0;
-  background: #e9dbb8; border: 2px solid #2b1a0c; border-left: none;
-  box-shadow: inset 18px 0 0 #d7c498, inset 0 -6px 0 #d5c295, 0 5px 0 #d5c295, 0 8px 0 #a99264;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  padding: 24px 28px; text-align: center;
-  font-family: var(--font-pixel); color: #5b4730;
+  background: #f3e8cb; border: 2px solid #2b1a0c; border-left: none;
+  box-shadow:
+    inset -4px 4px 0 #fcf6e6,
+    inset 18px 0 0 #e0cfa6,
+    inset 0 -6px 0 #d5c295,
+    0 5px 0 #d5c295,
+    0 8px 0 #a99264;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  padding: 20px 24px 16px 26px; text-align: left;
+  font-family: var(--font-pixel); color: #241b12;
+  z-index: 2;
+  pointer-events: none;
+}
+.codex-underpage.is-revealed {
+  z-index: 5;
+  pointer-events: auto;
+}
+.codex-right-body {
+  display: flex; flex-direction: column; gap: 12px; flex: 1; justify-content: center;
+}
+.codex-right-quote {
+  padding: 12px 14px; background: #eadbb7; border: 2px solid #c9b282; border-left: 4px solid #7c441c;
+}
+.codex-right-quote .cq-target { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: #16100a; }
+.codex-right-quote .cq-tr { margin: 0 0 10px; font-size: 12px; color: #5b4730; }
+.codex-right-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+}
+.codex-stat-box {
+  padding: 8px 6px; background: #ebe0c3; border: 2px solid #cbb587; text-align: center;
+}
+.codex-stat-box span { display: block; font-size: 8px; color: #7c441c; margin-bottom: 4px; }
+.codex-stat-box strong { display: block; font-size: 11px; color: #1c1610; }
+.codex-back-word-chip {
+  font-family: var(--font-pixel); font-size: 12px; color: #7c441c;
+  padding: 3px 10px; background: #eadbb7; border: 1px solid #cbb587;
+}
+.mobile-only-quote { display: none; }
+.codex-turn-sheet {
+  position: absolute; inset: 0; z-index: 12; pointer-events: none;
+  background: #f5ebd1; border: 2px solid #2b1a0c; border-left: none;
+  box-shadow: inset 18px 0 0 #e6d7b2, -8px 0 22px rgba(0, 0, 0, 0.35);
+  transform-origin: left center;
+  backface-visibility: visible;
+}
+.codex-turn-sheet.turn-next {
+  animation: bookPageNext 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.codex-turn-sheet.turn-prev {
+  animation: bookPagePrev 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes bookPageNext {
+  0% { transform: rotateY(0deg) translateZ(4px); opacity: 1; }
+  50% { transform: rotateY(-92deg) translateZ(14px); opacity: 0.96; }
+  100% { transform: rotateY(-180deg) translateZ(2px); opacity: 0; }
+}
+@keyframes bookPagePrev {
+  0% { transform: rotateY(-180deg) translateZ(2px); opacity: 0.92; }
+  50% { transform: rotateY(-88deg) translateZ(14px); opacity: 0.98; }
+  100% { transform: rotateY(0deg) translateZ(4px); opacity: 0; }
 }
 .underpage-emblem { opacity: 0.72; }
 .underpage-label { font-size: 11px; color: #6c573c; letter-spacing: 0.08em; }
@@ -1741,6 +1811,7 @@ body.is-ready .reveal-line:nth-child(3) > span { transition-delay: 0.16s; }
   .codex-spine, .codex-ribbon { display: none; }
   .codex-leaf { transform-origin: center center; }
   .codex-underpage { display: none; }
+  .mobile-only-quote { display: block; }
   .codex-hardcover { padding: 10px; }
   .codex-left { padding: 12px 14px; }
   .codex-marginalia { margin: 6px 0 8px; padding: 8px 10px; }
